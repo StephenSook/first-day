@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# Convex local backend state and local deployment config
+.convex/
+
+# Environment files (keep only the example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+.local-logs/
+
+# Test artifacts
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+# Playwright MCP console logs (written to the working directory)
+.playwright-mcp/
+
+
+# OS and editor files
+.DS_Store
+.AppleDouble
+._*
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Caches
+.cache/
+.eslintcache
+.prettiercache
+
+

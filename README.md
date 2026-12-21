@@ -1,0 +1,49 @@
+# First Day
+
+Visits with Dad go quiet, so a cartoon beginner turns up and does his old job all wrong. Dad tells
+him how it's really done. The beginner writes it down in Dad's words, then does it right. The family
+keeps a short film and a card.
+
+The job on the front page is planting a sunflower. It has five steps. You can talk, type or tap.
+There is no login, score or timer.
+
+## Run it
+
+You need Node 22.18 or later. No accounts are needed for typing and tapping.
+
+```sh
+npm install
+npm run dev:backend   # a local Convex backend, first terminal
+npm run dev           # http://127.0.0.1:5173, second terminal
+```
+
+Talking needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`.
+
+## Check it
+
+```sh
+npm run check   # format, lint, types, unit tests, build
+npm run e2e     # a whole visit in a real browser, on a laptop and a phone
+```
+
+## How it works
+
+| What you see                                      | Where it is                                                 |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| The visit, live on every screen that joins it     | `convex/visits.ts`, a Convex query and mutations            |
+| Deciding if a sentence is about his mistake       | `convex/listen.ts`, plain rules that run in the browser too |
+| Words appearing while somebody talks              | `src/ears.ts`, AssemblyAI streaming with a one-use token    |
+| His voice                                         | `public/voice`, made once with AssemblyAI text to speech    |
+| The ten clips of him getting it wrong, then right | `public/clips`, made once with Hedra                        |
+
+## What it keeps
+
+- What he writes in the notebook, for 30 days after anyone last touches the visit. "Erase all of it"
+  removes it at once.
+- It never stores sound. The browser sends sound straight to AssemblyAI.
+- A visit can be opened only with its link. The film link can't talk to him or change anything.
+
+## What it doesn't claim
+
+It is not a treatment, and it has not been tested with people who have dementia. The 540 test
+sentences in `convex/sentences.fixture.tsv` were written by two AI models, not by families.

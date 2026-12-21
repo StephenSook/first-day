@@ -1,0 +1,41 @@
+step	what_a_person_might_say	expect
+1-dig	The shovel is upside down	match
+1-dig	Turn it round, mate	match
+1-dig	you're holding the wrong end	match
+1-dig	Use the metal end	match
+1-dig	flip the spade over	match
+1-dig	that's the handle!	match
+1-dig	blade goes in the dirt	match
+1-dig	I like your apron	unknown
+2-plant	It's upside down	match
+2-plant	roots go in the ground	match
+2-plant	flower should be at the top	match
+2-plant	other way up son	match
+2-plant	You've buried the flower	match
+2-plant	turn the plant over	match
+2-plant	He put it in backwards	match
+2-plant	what time is lunch	unknown
+3-soil	Too much soil	match
+3-soil	you've buried it	match
+3-soil	I can't see the flower	match
+3-soil	take some of that dirt off	match
+3-soil	just up to the stem	match
+3-soil	Not so much!	match
+3-soil	that's a mountain	match
+3-soil	asdf	unknown
+4-water	You're watering the gnome	match
+4-water	water the plant not the statue	match
+4-water	wrong one	match
+4-water	The flower is thirsty	match
+4-water	pour it on the roots	match
+4-water	that little man doesn't need a drink	match
+4-water	aim lower	match
+4-water	my sister has a gnome like that	unknown
+5-sun	Take the box off	match
+5-sun	it needs sun	match
+5-sun	plants need light	match
+5-sun	uncover it	match
+5-sun	It'll die in the dark	match
+5-sun	get rid of that carton	match
+5-sun	don't cover it up	match
+5-sun	I don't know	unknown

@@ -1,0 +1,211 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import {
+  internalMutation,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
+import { garden } from "./jobs/garden";
+import { limiter } from "./limits";
+import { landsOn, tidy } from "./listen";
+import { how, phase } from "./schema";
+
+const KEY = /^[A-Za-z0-9_-]{22,64}$/;
+const DAY = 24 * 60 * 60 * 1000;
+/** Visits nobody has opened for this long are erased. */
+export const KEEP_DAYS = 30;
+/** He asks "which bit do I change?" once. After that he works it out from whatever he is told. */
+const ASIDES_BEFORE_HE_WORKS_IT_OUT = 1;
+/** He writes at most two notes a step, so this is never reached. It keeps the read bounded. */
+const MAX_NOTES = 40;
+
+const findVisit = (ctx: QueryCtx, token: string) =>
+  ctx.db
+    .query("visits")
+    .withIndex("by_token", (q) => q.eq("token", token))
+    .unique();
+
+const notesOf = (ctx: QueryCtx, visit: Doc<"visits">) =>
+  ctx.db
+    .query("notes")
+    .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
+    .take(MAX_NOTES);
+
+/** The browser makes both keys, so the first correction needs no round trip before it. */
+async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey: string }) {
+  const found = await findVisit(ctx, keys.token);
+  if (found) return found;
+  if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
+    throw new ConvexError("This visit link is not complete.");
+  }
+  const taken = await ctx.db
+    .query("visits")
+    .withIndex("by_film", (q) => q.eq("filmKey", keys.filmKey))
+    .first();
+  if (taken) throw new ConvexError("This visit link is not complete.");
+  await limiter.limit(ctx, "newVisit", { throws: true });
+  const id = await ctx.db.insert("visits", {
+    ...keys,
+    job: garden.slug,
+    step: 0,
+    phase: "wrong",
+    asides: 0,
+    touchedAt: Date.now(),
+  });
+  return (await ctx.db.get("visits", id))!;
+}
+
+const noteShape = v.object({ step: v.number(), words: v.string(), how, acted: v.boolean() });
+const noteView = ({ step, words, how, acted }: Doc<"notes">) => ({ step, words, how, acted });
+
+/** The live moment, for every screen in the room. Null until somebody first speaks to him. */
+export const get = query({
+  args: { token: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      step: v.number(),
+      phase,
+      asides: v.number(),
+      teacher: v.optional(v.string()),
+      notes: v.array(noteShape),
+    }),
+  ),
+  handler: async (ctx, { token }) => {
+    const visit = await findVisit(ctx, token);
+    if (!visit) return null;
+    const { step, phase, asides, teacher } = visit;
+    return { step, phase, asides, teacher, notes: (await notesOf(ctx, visit)).map(noteView) };
+  },
+});
+
+/** Opens the visit without saying anything, so a second screen has something to join. */
+export const open = mutation({
+  args: { token: v.string(), filmKey: v.string() },
+  returns: v.null(),
+  handler: async (ctx, keys) => {
+    await openVisit(ctx, keys);
+    return null;
+  },
+});
+
+/** Somebody tells him what he is doing wrong. He writes it down either way. */
+export const tell = mutation({
+  args: { token: v.string(), filmKey: v.string(), step: v.number(), words: v.string(), how },
+  returns: v.null(),
+  handler: async (ctx, { token, filmKey, step, words, how }) => {
+    const said = tidy(words);
+    if (!said) return null;
+    const visit = await openVisit(ctx, { token, filmKey });
+    // Two screens can answer at once. The first one counts and the second changes nothing.
+    if (visit.phase !== "wrong" || visit.step !== step) return null;
+    await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
+    const acted =
+      visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(garden.steps[step], said);
+    await ctx.db.insert("notes", { visitId: visit._id, step, words: said, how, acted });
+    await ctx.db.patch("visits", visit._id, {
+      ...(acted ? { phase: "right" as const, asides: 0 } : { asides: visit.asides + 1 }),
+      touchedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** Moves on without a correction. Nobody has to know the answer. */
+export const letHim = mutation({
+  args: { token: v.string(), filmKey: v.string(), step: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { token, filmKey, step }) => {
+    const visit = await openVisit(ctx, { token, filmKey });
+    if (visit.phase !== "wrong" || visit.step !== step) return null;
+    await ctx.db.patch("visits", visit._id, { phase: "right", asides: 0, touchedAt: Date.now() });
+    return null;
+  },
+});
+
+/** The clip of him getting it right has finished. Safe to call from every screen. */
+export const next = mutation({
+  args: { token: v.string(), step: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { token, step }) => {
+    const visit = await findVisit(ctx, token);
+    if (!visit || visit.phase !== "right" || visit.step !== step) return null;
+    const last = step + 1 >= garden.steps.length;
+    await ctx.db.patch("visits", visit._id, {
+      ...(last ? { phase: "done" as const } : { phase: "wrong" as const, step: step + 1 }),
+      touchedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** Puts a name on the card. */
+export const sign = mutation({
+  args: { token: v.string(), teacher: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { token, teacher }) => {
+    const visit = await findVisit(ctx, token);
+    if (!visit) return null;
+    const name = tidy(teacher).slice(0, 40).trim();
+    await ctx.db.patch("visits", visit._id, {
+      teacher: name || undefined,
+      touchedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** The finished film and card, for anyone they send the link to. */
+export const film = query({
+  args: { filmKey: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({ teacher: v.optional(v.string()), notes: v.array(noteShape) }),
+  ),
+  handler: async (ctx, { filmKey }) => {
+    const visit = await ctx.db
+      .query("visits")
+      .withIndex("by_film", (q) => q.eq("filmKey", filmKey))
+      .unique();
+    if (visit?.phase !== "done") return null;
+    return { teacher: visit.teacher, notes: (await notesOf(ctx, visit)).map(noteView) };
+  },
+});
+
+async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
+  const notes = await ctx.db
+    .query("notes")
+    .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
+    .collect();
+  for (const note of notes) await ctx.db.delete("notes", note._id);
+  await ctx.db.delete("visits", visit._id);
+}
+
+/** Erases the visit, the notebook, the film and the card straight away. */
+export const erase = mutation({
+  args: { token: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { token }) => {
+    const visit = await findVisit(ctx, token);
+    if (visit) await eraseVisit(ctx, visit);
+    return null;
+  },
+});
+
+/** Runs every night. Erases visits nobody has touched for KEEP_DAYS, 50 at a time. */
+export const sweep = internalMutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const old = await ctx.db
+      .query("visits")
+      .withIndex("by_touched", (q) => q.lt("touchedAt", Date.now() - KEEP_DAYS * DAY))
+      .take(50);
+    for (const visit of old) await eraseVisit(ctx, visit);
+    if (old.length === 50) await ctx.scheduler.runAfter(0, internal.visits.sweep, {});
+    return old.length;
+  },
+});

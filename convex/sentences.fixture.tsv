@@ -1,0 +1,541 @@
+step	words	expect	from
+1-dig	Turn it round!	match	codex
+1-dig	You've got the wrong end, love.	match	codex
+1-dig	The blade goes in the dirt.	match	codex
+1-dig	Oh, for heaven's sake, he's digging with the handle.	match	codex
+1-dig	Wouldn't it work a bit better the other way round?	match	codex
+1-dig	Other end, mate!	match	codex
+1-dig	Now, you want that wide metal bit down in the soil.	match	codex
+1-dig	He's got the shovel upside down, hasn't he?	match	codex
+1-dig	Flip it over, sweetheart.	match	codex
+1-dig	You ain't gonna dig much with that end.	match	codex
+1-dig	Here, take hold of the handle and put the spade end down.	match	codex
+1-dig	Oh dear, somebody tell him he's got it backwards.	match	codex
+1-dig	That's a lovely sunflower.	unknown	codex
+1-dig	We used to have a little garden like that.	unknown	codex
+1-dig	What's that little fellow by the flowerpot?	unknown	codex
+1-dig	Your dad had an apron just like his.	unknown	codex
+1-dig	I wonder what he's going to plant.	unknown	codex
+1-dig	Did you water the tomatoes this morning?	unknown	codex
+2-plant	You've got it upside down!	match	codex
+2-plant	Oh, love, the roots go in the ground.	match	codex
+2-plant	Turn it round, lad.	match	codex
+2-plant	Well, I don't think that sunflower's going to see much sun down there.	match	codex
+2-plant	Roots down, flower up.	match	codex
+2-plant	For goodness' sake, man, you've buried the wrong end.	match	codex
+2-plant	Now, wouldn't you want the flower sticking up out of the soil?	match	codex
+2-plant	Other way up, dear.	match	codex
+2-plant	Ah, you've gone and planted it headfirst.	match	codex
+2-plant	You're supposed to take it out of the pot and put it in the hole the same way it was growing.	match	codex
+2-plant	Whoa, turn that thing over first!	match	codex
+2-plant	Bless him, he's got the roots waving about in the air. They should be underneath.	match	codex
+2-plant	We used to grow those along the back fence.	unknown	codex
+2-plant	Look at that little garden gnome.	unknown	codex
+2-plant	Do you remember where we put my spade?	unknown	codex
+2-plant	That's a nice big patch of garden he's got.	unknown	codex
+2-plant	Your granddad had an apron just like that.	unknown	codex
+2-plant	Shall I put the kettle on?	unknown	codex
+3-soil	You're burying the flower!	match	codex
+3-soil	Oh, love, that's plenty of soil now.	match	codex
+3-soil	Stop! That's enough!	match	codex
+3-soil	Leave the poor thing some daylight.	match	codex
+3-soil	He's supposed to put the dirt round the bottom of it.	match	codex
+3-soil	Well, how's it going to get any sun under all that?	match	codex
+3-soil	Take some of that dirt off, for goodness' sake.	match	codex
+3-soil	Easy there, son, you've got a flower in there.	match	codex
+3-soil	Lord almighty, you're covering the whole blessed thing up.	match	codex
+3-soil	Round the roots, dear, round the roots.	match	codex
+3-soil	Whoa, too much!	match	codex
+3-soil	I'd get that shovel back out and uncover that sunflower before you finish it off altogether.	match	codex
+3-soil	We used to grow sunflowers along the back fence.	unknown	codex
+3-soil	Is that a little gnome down there?	unknown	codex
+3-soil	I like his green apron.	unknown	codex
+3-soil	Your granddad had a shovel just like that.	unknown	codex
+3-soil	Did you ever find those flowerpots we bought?	unknown	codex
+3-soil	Looks like a lovely day to be outside.	unknown	codex
+4-water	Water the flower, not the gnome!	match	codex
+4-water	Oh, a little to your left, love.	match	codex
+4-water	You've missed it.	match	codex
+4-water	That little fellow's made of stone. He doesn't need a drink.	match	codex
+4-water	For heaven's sake, look where you're pouring it.	match	codex
+4-water	Over a bit, dear. The poor sunflower's wilting.	match	codex
+4-water	Get it round the roots.	match	codex
+4-water	I reckon that gnome's had enough now.	match	codex
+4-water	Wrong one!	match	codex
+4-water	You want to tip that can back a little so the water lands in the bed.	match	codex
+4-water	Well, the flower could do with some of that.	match	codex
+4-water	Oh, you're giving the little chap a bath there. Move it over to the sunflower.	match	codex
+4-water	Your granddad had a watering can just like that.	unknown	codex
+4-water	I do like those wooden beds.	unknown	codex
+4-water	What time's your sister coming round?	unknown	codex
+4-water	We used to grow sunflowers along the back fence.	unknown	codex
+4-water	Is that a spade he's got there?	unknown	codex
+4-water	I think I'll put the kettle on.	unknown	codex
+5-sun	Take that box off!	match	codex
+5-sun	Oh, honey, it needs the sunshine.	match	codex
+5-sun	How's it supposed to grow under there?	match	codex
+5-sun	You've gone and shut out all the light.	match	codex
+5-sun	Leave the poor thing uncovered.	match	codex
+5-sun	Well, I'd be taking that box right back off again.	match	codex
+5-sun	It's a sunflower, for heaven's sake! Let it see the sun.	match	codex
+5-sun	You don't want to cover it up like that, love.	match	codex
+5-sun	Off with the box.	match	codex
+5-sun	All that trouble watering it and now you're going to leave it in the dark?	match	codex
+5-sun	That flower needs a bit of sun on it, lad.	match	codex
+5-sun	I reckon it'd do a whole lot better without that box over it.	match	codex
+5-sun	We used to grow those along the back fence.	unknown	codex
+5-sun	Isn't that a funny little garden gnome?	unknown	codex
+5-sun	I've got a watering can just like that.	unknown	codex
+5-sun	Did you ever get your shovel back from Jim?	unknown	codex
+5-sun	Looks like a lovely day out there.	unknown	codex
+5-sun	Your granddad always wore an apron in the garden.	unknown	codex
+1-dig	Wrong end!	match	gemini
+1-dig	Turn the darn shovel around, you're digging with the handle.	match	gemini
+1-dig	Oh sweetheart, flip it over, the metal part goes in the dirt.	match	gemini
+1-dig	Well, you're gonna be out there till Tuesday trying to dig with a stick.	match	gemini
+1-dig	Good grief, nobody ever showed this fella which end of a spade goes in the ground.	match	gemini
+1-dig	Bless his heart, he's got the business end pointing straight up at the clouds.	match	gemini
+1-dig	Put the blade down, love, you'll never shift any soil with the handle.	match	gemini
+1-dig	Now hold on a second, look at how he flipped the whole thing upside down before he even started, so no wonder he's just poking little holes in the dirt instead of scooping it.	match	gemini
+1-dig	Flip it round, the scoop goes on the bottom.	match	gemini
+1-dig	Think he's trying to plant the shovel or dig with it?	match	gemini
+1-dig	Just turn that blade down toward the soil, buddy, it'll go a whole lot easier.	match	gemini
+1-dig	Other way round!	match	gemini
+1-dig	Look at that nice clear day he's got for working outside.	unknown	gemini
+1-dig	Your grandfather used to keep a little stone gnome just like that next to our tomatoes.	unknown	gemini
+1-dig	Did we remember to water the porch plants before we sat down?	unknown	gemini
+1-dig	That sure is a bright, healthy sunflower sitting in that pot.	unknown	gemini
+1-dig	Are those wooden raised beds hard to put together, do you think?	unknown	gemini
+1-dig	Reminds me, I ought to pick up a bag of potting soil when we go into town tomorrow.	unknown	gemini
+2-plant	Upside down.	match	gemini
+2-plant	You buried the flower, roots go in the dirt!	match	gemini
+2-plant	Oh, bless him, he just needs to turn it round so the roots are tucked into the soil.	match	gemini
+2-plant	I don't think sunflowers catch much light with their heads stuck down in the mud.	match	gemini
+2-plant	Honestly, does nobody teach young folks which end of a plant goes in the ground anymore?	match	gemini
+2-plant	Lord have mercy, he's fixin' to grow that sunflower straight down to China, put them roots under!	match	gemini
+2-plant	You've got it all back to front, love; the roots go down in the earth and the yellow head stays on top.	match	gemini
+2-plant	Hold on now, pull that right back out before you pack the dirt in, because you're supposed to set the roots in the hole and leave the bloom facing the sky.	match	gemini
+2-plant	Well, that's certainly one way to keep the roots from getting muddy.	match	gemini
+2-plant	Turn it right side up, the roots need the dirt and the flower needs the sun.	match	gemini
+2-plant	Look at him scratching his head like he doesn't know why the roots are waving at the sky.	match	gemini
+2-plant	No, no, flip it over before it smothers!	match	gemini
+2-plant	My dad used to keep a little stone gnome just like that one beside his tomatoes.	unknown	gemini
+2-plant	Did you remember to put the kettle on, or should I get up and do it?	unknown	gemini
+2-plant	Reminds me I ought to get out and tidy up the flowerbed before the rain comes in.	unknown	gemini
+2-plant	I still have a green canvas apron like that hanging on the back of the shed door.	unknown	gemini
+2-plant	Who drew this little picture, anyway, is it somebody you know?	unknown	gemini
+2-plant	My knees ache just watching him bend over like that.	unknown	gemini
+3-soil	You buried the flower!	match	gemini
+3-soil	Stop, you're covering up the whole sunflower!	match	gemini
+3-soil	Oh, sweetheart, you've gone and buried your pretty flower under all that dirt.	match	gemini
+3-soil	Well, I don't think that poor sunflower's going to get much sunlight under there.	match	gemini
+3-soil	What on earth is he doing, just dumping dirt right on top of a blooming plant?	match	gemini
+3-soil	Bless his heart, he done smothered that sunflower clean out of sight.	match	gemini
+3-soil	Wait a minute, you're supposed to put the soil gently around the base, not pile a mountain right over the top of it!	match	gemini
+3-soil	You'd better brush that dirt off right away before the stem snaps.	match	gemini
+3-soil	Unless you're trying to grow an underground sunflower, you put the dirt in the wrong place.	match	gemini
+3-soil	Careful there, dear, just tuck a little soil around the roots and leave the petals out.	match	gemini
+3-soil	Look at him, he's gone and covered the whole thing in muck!	match	gemini
+3-soil	Not on top of it!	match	gemini
+3-soil	My father used to keep a little stone gnome just like that one by our back steps.	unknown	gemini
+3-soil	What's that empty terracotta pot sitting out front for?	unknown	gemini
+3-soil	Remind me to water the tomatoes on the porch before it gets dark.	unknown	gemini
+3-soil	We grew tall sunflowers along the back fence one summer when you kids were little.	unknown	gemini
+3-soil	That's a nice sturdy apron he's got on.	unknown	gemini
+3-soil	Did your sister ever text you back about Sunday dinner?	unknown	gemini
+4-water	Not the gnome!	match	gemini
+4-water	You're drowning a piece of concrete and letting your sunflower dry up.	match	gemini
+4-water	Oh dear, move your hand back a little, the flower's the one that's thirsty.	match	gemini
+4-water	I don't think that little fella's going to sprout any bigger no matter how much you give him.	match	gemini
+4-water	Typical, pouring water everywhere except where the roots actually are.	match	gemini
+4-water	Bless his heart, he's fixin' to wash that yard gnome clean away while the bloom's wilting.	match	gemini
+4-water	Eh up, lad, you're giving the gnome a shower instead of the plant.	match	gemini
+4-water	Ope, he's overshooting the whole box, bring that spout back to the left a bit.	match	gemini
+4-water	Hold on now, look where you're aiming, you need to tip that can right over the dirt by the stem, not out there in the grass on the statue, or you won't have a sunflower left by tonight.	match	gemini
+4-water	Back up a foot, you're missing the whole bed.	match	gemini
+4-water	You might want to check where that spout's pointed before the poor thing flops right over.	match	gemini
+4-water	Stop pouring on the ornament and put it on the soil!	match	gemini
+4-water	Your granddad had a green apron just like that one for out in the shed.	unknown	gemini
+4-water	Is that my tea getting cold on the table, or did you take yours already?	unknown	gemini
+4-water	Reminds me, I ought to ask the neighbor if he's still got that spare shovel.	unknown	gemini
+4-water	Did your sister say what time she's coming by on Sunday?	unknown	gemini
+4-water	My knees start aching just watching somebody bend down to pick up a heavy can like that.	unknown	gemini
+4-water	Remember those big sunflowers we grew along the back fence back on Elm Street?	unknown	gemini
+5-sun	Take that box off, it needs the sun.	match	gemini
+5-sun	Oh sweetheart, that sunflower won't grow in the dark, lift the box up so it can catch the light.	match	gemini
+5-sun	Wait a minute, how's a sunflower supposed to see the sun under a cardboard box?	match	gemini
+5-sun	What in the world is he doing? You don't put a box over a flower after you just watered it, you're gonna kill the poor thing.	match	gemini
+5-sun	Lord have mercy, son, you're fixin' to smother that sunflower, get that box offa there and let the sunshine hit it.	match	gemini
+5-sun	Aye, brilliant idea, lad, stick a great big box over it so it gets no sun at all.	match	gemini
+5-sun	Wrong way, buddy, sunlight!	match	gemini
+5-sun	Well now, you've got to take that cardboard off right away, because a sunflower needs all the daylight it can get, and leaving it trapped under there in the dark is just going to wilt it in no time.	match	gemini
+5-sun	Hey, take the box off, flowers need sunshine, not shade like that.	match	gemini
+5-sun	Look at him leaning on that shovel so proud of himself while the poor flower's suffocating in the dark.	match	gemini
+5-sun	Ope, I think he forgot that sunflowers actually like the sun, might wanna pull that carton off there, fella.	match	gemini
+5-sun	Oh dear, don't leave that box sitting on top of it, it'll never survive without a little sun.	match	gemini
+5-sun	Did we leave the kitchen window cracked before we sat down?	unknown	gemini
+5-sun	That little stone gnome reminds me of the one your Aunt Ruth used to keep by her porch steps.	unknown	gemini
+5-sun	What time did Sarah say she was dropping by with the groceries?	unknown	gemini
+5-sun	My knees are starting to ache a bit, must be going to rain later tonight.	unknown	gemini
+5-sun	Your grandfather had a green canvas apron just like that one when he used to tend his tomatoes.	unknown	gemini
+5-sun	Have you got the TV guide handy, or did it end up under the couch cushions again?	unknown	gemini
+1-dig	Blade goes down.	match	codex
+1-dig	Turn it around.	match	codex
+1-dig	Wrong end, lad.	match	codex
+1-dig	You're supposed to put the metal end in the soil.	match	codex
+1-dig	Hold the handle and dig with the blade.	match	codex
+1-dig	Which end do you reckon they sharpened for you?	match	codex
+1-dig	How much dirt do you expect to lift with that handle?	match	codex
+1-dig	Are you digging a hole or testing the depth?	match	codex
+1-dig	That's a fine way to plant a shovel.	match	codex
+1-dig	Mate, you've got the bloody thing upside down.	match	codex
+1-dig	Flip it over, buddy, and put your boot on the blade.	match	codex
+1-dig	Ah, sure, you'll be there till Christmas digging with that end.	match	codex
+1-dig	Give it a turn, my boy. The broad end goes into the earth.	match	codex
+1-dig	In forty years of gardening, I've yet to wear out a handle that way.	match	codex
+1-dig	Did your mum get home all right last night?	unknown	codex
+1-dig	My granddaughter's starting school on Monday.	unknown	codex
+1-dig	We used to grow some lovely sweet peas along that fence.	unknown	codex
+1-dig	Looks like we'll get a bit of rain before supper.	unknown	codex
+1-dig	I could fancy a cup of tea about now.	unknown	codex
+1-dig	Your gran used to make the best lemon cake I've ever tasted.	unknown	codex
+2-plant	Roots go down!	match	codex
+2-plant	Turn it over!	match	codex
+2-plant	Flower goes up!	match	codex
+2-plant	You've planted that sunflower upside down.	match	codex
+2-plant	Take it out and put the roots in the hole.	match	codex
+2-plant	Which end do you reckon drinks the water?	match	codex
+2-plant	How's it going to see the sun down there?	match	codex
+2-plant	Are we growing sunflowers or burying them?	match	codex
+2-plant	The worms don't need a bouquet, lad.	match	codex
+2-plant	You've got it the wrong way round, mate.	match	codex
+2-plant	Ah, sure, give the poor flower a look at the sky.	match	codex
+2-plant	Put the roots in the soil first, y'all.	match	codex
+2-plant	Arre, the roots belong under the soil, my boy!	match	codex
+2-plant	Forty years in the garden and that's the first time I've seen someone plant the sunshine end.	match	codex
+2-plant	Did your mum get home all right?	unknown	codex
+2-plant	Looks like we're in for rain this afternoon.	unknown	codex
+2-plant	I could murder a cup of tea.	unknown	codex
+2-plant	My grandad used to keep a little shed just over there.	unknown	codex
+2-plant	How's your daughter getting on at school?	unknown	codex
+2-plant	We had a summer back in '86 when the grass went brown by June.	unknown	codex
+3-soil	Mind the sunflower!	match	codex
+3-soil	That's enough soil.	match	codex
+3-soil	Uncover that flower.	match	codex
+3-soil	You're supposed to put the soil around the plant, lad.	match	codex
+3-soil	How's it going to get any sun down there?	match	codex
+3-soil	Are we growing sunflowers or burying them?	match	codex
+3-soil	Easy there, mate. Leave a bit of green showing.	match	codex
+3-soil	You've built the poor thing a mountain.	match	codex
+3-soil	Take some of that dirt off the flower, will you?	match	codex
+3-soil	Just cover the roots, love. Leave the rest above ground.	match	codex
+3-soil	Ah sure, give the poor thing a chance to breathe.	match	codex
+3-soil	Put the soil round the base only, please.	match	codex
+3-soil	You reckon that sunflower's got a ladder?	match	codex
+3-soil	Better dig her out again before you knock off for the day.	match	codex
+3-soil	Did your mum get home all right?	unknown	codex
+3-soil	Looks like we'll have rain by teatime.	unknown	codex
+3-soil	My dad used to wear a hat just like that gnome's.	unknown	codex
+3-soil	Is there any tea left in the pot?	unknown	codex
+3-soil	I met my wife at the village fair back in '82.	unknown	codex
+3-soil	Our youngest rang last night. She's got the job!	unknown	codex
+4-water	Water the sunflower.	match	codex
+4-water	Aim for roots.	match	codex
+4-water	Wrong bloke, mate.	match	codex
+4-water	Pour it on the soil around the stem.	match	codex
+4-water	You reckon that little fella's going to grow any taller?	match	codex
+4-water	The flower's thirsty, son. The gnome's made of stone.	match	codex
+4-water	Would you mind giving the sunflower a turn?	match	codex
+4-water	A wee bit to your left, lad.	match	codex
+4-water	That poor old gnome's had his bath for the week.	match	codex
+4-water	You're watering the garden ornament, love.	match	codex
+4-water	How about getting some of that water into the bed, eh?	match	codex
+4-water	Ag, man, give the plant a drink!	match	codex
+4-water	Bring the spout back over the roots and tip it slowly.	match	codex
+4-water	In forty years I've yet to see one of those little fellas bloom.	match	codex
+4-water	Did your mum get home all right last night?	unknown	codex
+4-water	Looks like we'll have a warm afternoon.	unknown	codex
+4-water	I could go for a nice strong cup of tea.	unknown	codex
+4-water	My dad used to wear an apron just like that.	unknown	codex
+4-water	What time are the grandkids coming round?	unknown	codex
+4-water	I remember when that whole hillside was an apple orchard.	unknown	codex
+5-sun	Take that off.	match	codex
+5-sun	It needs sunshine.	match	codex
+5-sun	Let the sunshine in, lad.	match	codex
+5-sun	How's it supposed to get any light under there?	match	codex
+5-sun	You've watered it nicely, now let the sun do its bit.	match	codex
+5-sun	It's a sunflower, mate. The clue's in the name.	match	codex
+5-sun	Are you growing sunflowers or mushrooms?	match	codex
+5-sun	Get that box off before the poor thing starts to wilt.	match	codex
+5-sun	Sure, you'll have it thinking it's night already.	match	codex
+5-sun	You're shading the very thing that wants the sun.	match	codex
+5-sun	Take the box off, son, and give that flower some sun.	match	codex
+5-sun	Ag, man, leave the poor flower out in the sunshine.	match	codex
+5-sun	What's the box for? Is it moving house?	match	codex
+5-sun	Forty years I've grown these, and I've yet to tuck one in for an afternoon nap.	match	codex
+5-sun	Did your mum get home all right?	unknown	codex
+5-sun	I reckon we'll get a bit of rain tonight.	unknown	codex
+5-sun	My grandad had a little garden just like this one.	unknown	codex
+5-sun	Put the kettle on when you go in, will you?	unknown	codex
+5-sun	Our youngest starts school on Monday.	unknown	codex
+5-sun	Lovely breeze today, isn't it?	unknown	codex
+1-dig	Flip it round.	match	gemini
+1-dig	Wrong end, lad.	match	gemini
+1-dig	Turn that over.	match	gemini
+1-dig	Put the metal blade in the soil and hold onto the wooden grip.	match	gemini
+1-dig	You'll be out here till next Tuesday trying to turn a bed with the handle.	match	gemini
+1-dig	Planning to poke holes for runner beans, or did you mean to dig?	match	gemini
+1-dig	What exactly is the iron blade supposed to be digging up there in the air?	match	gemini
+1-dig	Have you ever seen anyone shift soil with the D-handle before?	match	gemini
+1-dig	Careful now, you might mildly annoy an earthworm with that blunt stick.	match	gemini
+1-dig	Forty years in the garden and that's a brand-new technique to me.	match	gemini
+1-dig	Mate, turn the spade the right way round before the neighbours start watching.	match	gemini
+1-dig	Son, you've got the business end pointed straight up at the clouds.	match	gemini
+1-dig	Arre yaar, flip the shovel over, the metal part goes into the earth.	match	gemini
+1-dig	Aye, lad, the sharp bit goes down into the dirt, not over your shoulder.	match	gemini
+1-dig	Tell your mum I'll pick up some fresh milk on the way back.	unknown	gemini
+1-dig	I've got a flask of hot tea sitting on the bench if you fancy a cuppa.	unknown	gemini
+1-dig	Looks like we're in for a proper downpour before teatime with those grey clouds.	unknown	gemini
+1-dig	My dad built these raised beds out of old orchard timber back in eighty-two.	unknown	gemini
+1-dig	Did your sister say whether she's bringing the kids round on Sunday?	unknown	gemini
+1-dig	I remember the frost back in ninety-one that kept the ground hard as iron till April.	unknown	gemini
+2-plant	Roots go down.	match	gemini
+2-plant	Wrong way up.	match	gemini
+2-plant	Flip it round.	match	gemini
+2-plant	Turn that sunflower right side up before you smother the poor bloom.	match	gemini
+2-plant	Bless your heart, son, you buried the pretty part and left the roots out to dry.	match	gemini
+2-plant	Planning on growing that flower all the way through to the other side of the earth, are we?	match	gemini
+2-plant	How is it meant to drink with its roots waving at the clouds?	match	gemini
+2-plant	Did nobody tell you which end of a plant likes the dirt?	match	gemini
+2-plant	Well, the earthworms are certainly in for a lovely yellow surprise.	match	gemini
+2-plant	Forty years in this garden and you've just invented the subterranean sunflower.	match	gemini
+2-plant	Hold on, mate, you've put it in topsy-turvy, roots in the earth, bloom in the air.	match	gemini
+2-plant	Strewth, cobber, flip her over, the roots belong in the dirt, not out in the breeze.	match	gemini
+2-plant	Ah, fair play to you, lad, only the roots go under the sod and the head goes toward the sky.	match	gemini
+2-plant	Arre, beta, what are you doing, put the root side inside the soil, not the flower!	match	gemini
+2-plant	Put the kettle on in a minute, will you? My tea's gone stone cold.	unknown	gemini
+2-plant	Feels like rain rolling over that ridge before five o'clock.	unknown	gemini
+2-plant	Tell your sister I'll drop those spare jam jars round to her house tonight.	unknown	gemini
+2-plant	My old dad built these wooden beds back in eighty-four, and the timber hasn't budged an inch.	unknown	gemini
+2-plant	There's a grand breeze off the hills today, reminds me of the summer we took the family down to the coast.	unknown	gemini
+2-plant	Maggie baked a ginger cake this morning and left two slices in the tin by the back door.	unknown	gemini
+3-soil	Uncover that sunflower.	match	gemini
+3-soil	Clear the stem.	match	gemini
+3-soil	Mind the flower!	match	gemini
+3-soil	Spread the soil evenly around the roots instead of piling it over the leaves.	match	gemini
+3-soil	You need to pull that mound back gently so you don't snap the stalk.	match	gemini
+3-soil	Soil feeds the roots at the bottom; the stem and head stay out in the air.	match	gemini
+3-soil	How is that sunflower supposed to catch any light under a mountain of dirt?	match	gemini
+3-soil	Shouldn't the yellow part be sticking out above the ground, not buried beneath it?	match	gemini
+3-soil	Were you filling that terracotta pot, or trying to hide the flower altogether?	match	gemini
+3-soil	Well, on the bright side, the slugs will never find it under there.	match	gemini
+3-soil	That's a grand molehill you've made, though I liked it better when we had a flower.	match	gemini
+3-soil	Crikey, mate, you've buried the poor thing, scrape that dirt back off before it wilts.	match	gemini
+3-soil	Ach, laddie, you've smothered the bloom completely; rake that heap out to the edges.	match	gemini
+3-soil	Eish, my friend, you covered the whole plant, level that soil down around the base.	match	gemini
+3-soil	Did your sister say what time she's bringing the kids over for dinner on Sunday?	unknown	gemini
+3-soil	Remind me to ring your aunt Margaret before six, it's her birthday tomorrow.	unknown	gemini
+3-soil	My first boss back in eighty-four could tell when rain was coming just by the smell of the air.	unknown	gemini
+3-soil	I remember the summer of ninety-five when the grass turned brown clear across the valley.	unknown	gemini
+3-soil	That breeze off the hills has a real chill to it; wouldn't surprise me if it drizzles soon.	unknown	gemini
+3-soil	I've got a fresh pot of tea brewing inside with two biscuits waiting if you want a break.	unknown	gemini
+4-water	Water the sunflower.	match	gemini
+4-water	Not the gnome.	match	gemini
+4-water	Aim for roots.	match	gemini
+4-water	Think that stone dwarf is going to sprout?	match	gemini
+4-water	Do you see the sunflower drooping while you wash the ornament?	match	gemini
+4-water	Are ye trying to grow a taller gnome, laddie?	match	gemini
+4-water	Forty years on the plots, and I've never seen a concrete gnome take root.	match	gemini
+4-water	Mate, the little bloke's made of stone, give the poor flower a drink instead.	match	gemini
+4-water	Tilt the spout back toward the soil bed, because the sunflower's roots are bone dry.	match	gemini
+4-water	Oga, leave that statue alone and pour the water into the soil where the flower is dying.	match	gemini
+4-water	Arre, you are giving bath to the stone fellow while the real plant is wilting!	match	gemini
+4-water	Sure the poor gnome doesn't need a shower half as much as that flower needs a drop, does he?	match	gemini
+4-water	Honey, you can pour all day on that lawn ornament and it still won't bloom, get the base of that stem.	match	gemini
+4-water	Bring the can back a foot and soak the dirt around the sunflower, not the statue on the corner.	match	gemini
+4-water	Put the kettle on in a minute, I left two mugs and the biscuits by the back porch.	unknown	gemini
+4-water	Looks like that breeze is swinging round from the east, so we might get a proper chill before supper.	unknown	gemini
+4-water	Back in eighty-six, my old foreman used to whistle the same tune every single morning until noon.	unknown	gemini
+4-water	Tell your auntie I'll drop off those spare jars when I drive past her lane this evening.	unknown	gemini
+4-water	I remember my grandfather sitting right on this bench with a flask of strong tea, watching the clouds roll over the hill.	unknown	gemini
+4-water	Did your little sister remember her coat before school, with the sky looking gray like that?	unknown	gemini
+5-sun	Lift that box.	match	gemini
+5-sun	Sunflowers need sun.	match	gemini
+5-sun	Uncover the flower.	match	gemini
+5-sun	Pull that cardboard off before you smother it; a sunflower lives for the light.	match	gemini
+5-sun	Forty years on the job and I've never seen someone put a lid on a bloom.	match	gemini
+5-sun	How's it meant to drink up the sunshine with a box on its head?	match	gemini
+5-sun	You do know that's a sunflower and not a mushroom, right?	match	gemini
+5-sun	What are you doing, tucking it in for a nap or mailing it to your aunt?	match	gemini
+5-sun	Sun's finally out and you've built the poor thing a windowless flat.	match	gemini
+5-sun	Oi, mate, shift that box off the bed, you're blocking all the daylight.	match	gemini
+5-sun	Get that carton off it, cobber, the poor bloom's starving for a bit of sun.	match	gemini
+5-sun	Ah here, lad, whip that box off now; you can't keep a sunflower in the dark.	match	gemini
+5-sun	Take that carton off, yaar, without proper sunlight the whole plant will wilt.	match	gemini
+5-sun	Son, pull that box off there, that flower can't see the sky to grow.	match	gemini
+5-sun	Kettle's probably boiled dry by now, any chance you fancy a cup of tea?	unknown	gemini
+5-sun	Feels like rain blowing in from the west later, even with the sky clearing up.	unknown	gemini
+5-sun	Back in eighty-six I used to keep a little radio hanging right on the shed door.	unknown	gemini
+5-sun	Remind me to ring Sarah after we finish; it's her grandson's fifth birthday tomorrow.	unknown	gemini
+5-sun	My old foreman could sharpen a spade edge in three strokes and never break a sweat.	unknown	gemini
+5-sun	My wife packed two ginger biscuits in my tin today, I'll split one with you when the brew's ready.	unknown	gemini
+1-dig	Turn that shovel around, honey.	match	codex
+1-dig	Well how do you expect to dig with the handle?	match	codex
+1-dig	No, no, you had it right the first time.	match	codex
+1-dig	The metal bit goes in the ground, dear.	match	codex
+1-dig	What are you... oh for heaven's sake, it's upside down.	match	codex
+1-dig	You're gonna be there till Christmas poking at it with that end.	match	codex
+1-dig	Here, switch ends with that thing, will you?	match	codex
+1-dig	Uh, isn't the shovel supposed to be the other way up?	match	codex
+1-dig	You've got the blade up by your ear, son.	match	codex
+1-dig	Put your hand where you've got the dirt and put the other end in the dirt.	match	codex
+1-dig	Oh I used to have a little fellow like that in my garden.	unknown	codex
+1-dig	That's a lovely sunflower.	unknown	codex
+1-dig	Did you want the rest of this tea?	unknown	codex
+1-dig	He's got his good white shirt on to do the gardening.	unknown	codex
+1-dig	Where'd I put my... oh, I'm sitting on the remote.	unknown	codex
+1-dig	I like those raised beds. Saves your back a bit.	unknown	codex
+2-plant	Oh, honey, you've got it upside down.	match	codex
+2-plant	The roots go in the dirt, dear. The roots.	match	codex
+2-plant	Wait a minute, you're not gonna put the flower end in there, are you?	match	codex
+2-plant	Turn it over, for heaven's sake!	match	codex
+2-plant	Well, how's it supposed to get any sun down there?	match	codex
+2-plant	No, no, the other way round. There you... oh, too late.	match	codex
+2-plant	You want that ball of dirt down in the hole you dug.	match	codex
+2-plant	Oh, I wish I could reach in there and turn that thing right side up.	match	codex
+2-plant	What are you scratching your head for? You've buried the bloom!	match	codex
+2-plant	Now pull it back out and, uh, get those little roots down in the ground where they belong.	match	codex
+2-plant	That's a pretty little sunflower.	unknown	codex
+2-plant	We've got a gnome just like that out by the garage.	unknown	codex
+2-plant	Can you move your foot a bit? I'm trying to put the recliner up.	unknown	codex
+2-plant	Is there supposed to be sound on this?	unknown	codex
+2-plant	I used to have an apron that color.	unknown	codex
+2-plant	Did you finish the tea or is there some left in the pot?	unknown	codex
+3-soil	Oh, for heaven's sake, you've buried the poor sunflower!	match	codex
+3-soil	That's enough dirt, son. That's plenty.	match	codex
+3-soil	You want the dirt down around the roots, dear, leave the top sticking out.	match	codex
+3-soil	Wait a minute, you're going to... well, there goes the flower.	match	codex
+3-soil	How's that thing supposed to get any sun under all that?	match	codex
+3-soil	Oh no no no, take some of that back off.	match	codex
+3-soil	You had a perfectly good sunflower there till you got going with that shovel.	match	codex
+3-soil	I think you've got a little too much, uh, soil on there. Quite a bit too much.	match	codex
+3-soil	Watch where you're dumping that stuff, will you? There's a plant there.	match	codex
+3-soil	Well, I'd get down there and dig him out if I were you.	match	codex
+3-soil	I've got a little fellow just like that one with the pointy hat.	unknown	codex
+3-soil	Is there any more tea in the pot?	unknown	codex
+3-soil	Oh, I like that green apron he's got on.	unknown	codex
+3-soil	Did you hear a car pull up?	unknown	codex
+3-soil	My knees ache just looking at all that digging.	unknown	codex
+3-soil	Where'd I put my... oh, here they are, I'm sitting on them.	unknown	codex
+4-water	Oh, you're watering the little fellow instead of the flower.	match	codex
+4-water	Move it back a bit, love. You've gone right past it.	match	codex
+4-water	That gnome's had enough to drink, I think.	match	codex
+4-water	No, no, the sunflower, the poor thing's hanging its head.	match	codex
+4-water	You're missing it by a mile there, son.	match	codex
+4-water	Well, unless you're hoping to grow another gnome...	match	codex
+4-water	Tip it a little less and you'll get the water down around the roots.	match	codex
+4-water	Oh dear, look where the water's going.	match	codex
+4-water	You've got to... here, bring that spout back towards you a bit.	match	codex
+4-water	What's the matter with you? That little man's made of stone. He doesn't need watering.	match	codex
+4-water	I used to have a watering can just like that.	unknown	codex
+4-water	Is that the last of the tea in there?	unknown	codex
+4-water	He's got a nice little patch of ground, hasn't he?	unknown	codex
+4-water	Where did I put my glasses? I had them a minute ago.	unknown	codex
+4-water	Oh, I do like sunflowers.	unknown	codex
+4-water	Could you pull that curtain across a little? I've got the sun right in my eyes.	unknown	codex
+5-sun	Oh, take that box off. It needs the sunshine.	match	codex
+5-sun	What are you covering it up for? It's a sunflower!	match	codex
+5-sun	Well, you've watered it and now you're going to... how's it going to get any light?	match	codex
+5-sun	Honey, you'll kill that poor thing under there.	match	codex
+5-sun	No, no, leave it out in the sun.	match	codex
+5-sun	I wouldn't put a box over it if I were you. I'd let it get some sun.	match	codex
+5-sun	Oh for goodness sake, get that off there before you break the flower.	match	codex
+5-sun	You want the sun to shine on it, dear. That's the whole idea.	match	codex
+5-sun	Now wait a minute, that was doing just fine till you put that box on it.	match	codex
+5-sun	Take the, uh, the cardboard thing off so it can get some daylight.	match	codex
+5-sun	I've got a little fellow just like that in my garden.	unknown	codex
+5-sun	Can you turn that fan down a bit?	unknown	codex
+5-sun	That's a nice size for a flower bed.	unknown	codex
+5-sun	Did you ever find your glasses?	unknown	codex
+5-sun	We used to have one of those metal watering cans.	unknown	codex
+5-sun	Oh, there's my tea. I was sitting here wondering where I'd put it.	unknown	codex
+1-dig	Hey now, you've got that shovel completely upside down.	match	gemini
+1-dig	Wait, wait, you're holding it, no, the metal part goes down in the dirt.	match	gemini
+1-dig	Oh, for goodness' sake, turn it around, you can't dig with the...	match	gemini
+1-dig	Uh, honey, the blade is supposed to be on the bottom, not waving up by your head.	match	gemini
+1-dig	Well, look at him... son, flip that thing over before you wear yourself out.	match	gemini
+1-dig	No, no, wrong end, put the scoop part in the soil, not the handle.	match	gemini
+1-dig	You're gonna be out there till dark if you don't, uh, turn the spade the right way.	match	gemini
+1-dig	Why on earth are you poking the bed with the grip? Turn it over!	match	gemini
+1-dig	Bless your heart, you've got the handle in the ground and the blade in the air.	match	gemini
+1-dig	Hold on a second, just flip the shovel around and it'll actually go in, see?	match	gemini
+1-dig	That sure is a nice tall sunflower he's got sitting in that pot.	unknown	gemini
+1-dig	Did you remember to put the kettle on, or was that just me thinking about tea?	unknown	gemini
+1-dig	Look at that little stone gnome over on the corner, my sister used to have one just like it.	unknown	gemini
+1-dig	I like those cedar raised beds, much easier on your knees than bending all the way down.	unknown	gemini
+1-dig	Can you turn the volume up a smidge, or is there no talking on this one?	unknown	gemini
+1-dig	Wait, hand me my reading glasses off the side table, would you?	unknown	gemini
+2-plant	No, no, no, you can't just tip the pot straight over like that, the flower's gonna...	match	gemini
+2-plant	Wait a minute, hold on, you've got the roots sticking right up in the air there, fella.	match	gemini
+2-plant	Oh dear, uh, you're supposed to put the roots down in the dirt, not the...	match	gemini
+2-plant	Turn it around! You're burying the blossom, young man, roots go underneath.	match	gemini
+2-plant	Well now what are you scratching your head for, you dumped it upside down, didn't you?	match	gemini
+2-plant	Um, I don't think sunflowers grow with their heads buried in the soil like, oh boy.	match	gemini
+2-plant	Wait, why'd you flip it, no, slide the rootball out into your hand first, don't just...	match	gemini
+2-plant	Goodness, you've got the roots waving at the sky and the poor flower stuck in the mud.	match	gemini
+2-plant	Hey, you planted the whole thing backwards there, uh, completely upside down.	match	gemini
+2-plant	You gotta support the stem with your fingers when you take it out, otherwise... well, you see.	match	gemini
+2-plant	Is the kettle boiled yet, or did I forget to flick the switch again?	unknown	gemini
+2-plant	Oh, look at that little stone gnome by the box, my sister had one just like it on her porch.	unknown	gemini
+2-plant	Could you pass my reading glasses from the side table? Wait, never mind, they're on my head.	unknown	gemini
+2-plant	That's a nice sturdy raised bed he's got there, keeps you from having to kneel in the grass.	unknown	gemini
+2-plant	Did Martha call back about Thursday's appointment, or are we still waiting on her?	unknown	gemini
+2-plant	I swear the volume on this thing drops every time a commercial ends, let me turn it up a hair.	unknown	gemini
+3-soil	Whoa, whoa, hold on there, you're, you're dumping it right on top of the flower!	match	gemini
+3-soil	Uh, excuse me, young man, if you keep piling that dirt up you're gonna smother the whole sunflower.	match	gemini
+3-soil	No, no, wait, put it in the pot or, um, around the bottom, not over the top like that.	match	gemini
+3-soil	Oh dear, look what you did, you buried the poor thing completely, there's just one little petal left.	match	gemini
+3-soil	Hey, watch where you're throwing that shovel, you're covering up the, well, now it's gone.	match	gemini
+3-soil	Wait a minute, why on earth are you heaping all that soil right onto the, oh for goodness sake.	match	gemini
+3-soil	Listen, you don't bury a sunflower after it's already bloomed, you're supposed to just pack it gently around the stem.	match	gemini
+3-soil	Oh, honey, stop, stop, you're burying that yellow flower in dirt, what are you even trying to do?	match	gemini
+3-soil	Um, I think you got a little carried away with the shovel there, fella, your plant's under a whole hill now.	match	gemini
+3-soil	Now why'd you go and dump all that dirt on top of it, you can't... yeah, now you're gonna have to dig it back out.	match	gemini
+3-soil	Did you take your blood pressure pill yet, or was that with dinner?	unknown	gemini
+3-soil	Hold on, let me pause this a second, I think the kettle's whistling.	unknown	gemini
+3-soil	Arthur, is it chilly in here to you, or did the thermostat drop again?	unknown	gemini
+3-soil	My knee's starting to ache just sitting in this recliner, hand me that cushion.	unknown	gemini
+3-soil	Wait, who was that texting you just now, was it Sarah about Sunday?	unknown	gemini
+3-soil	Look at that little stone gnome sitting there, we ought to put something like that out by our steps.	unknown	gemini
+4-water	Wait a minute, honey, you're pouring it right on the little statue, the flower's behind it.	match	gemini
+4-water	Oh for Pete's sake, that's a stone gnome, it's not gonna grow.	match	gemini
+4-water	Uh, look at your sunflower there, it's drooping... you gotta move the can back a bit.	match	gemini
+4-water	Hey! No, no, not on the, you're missing the dirt completely, bring it over to the left.	match	gemini
+4-water	Well I don't think that little fella needs a bath, your plant's dying right behind him.	match	gemini
+4-water	Dear, do you have your glasses on? Because you're watering the grass and the gnome instead of the flower.	match	gemini
+4-water	Hold on, stop pouring, stop, look, the poor sunflower is hanging its head already.	match	gemini
+4-water	I think you've got the spout aimed way too far forward there, buddy, aim it at the roots.	match	gemini
+4-water	Goodness, all that water's just running off the gnome's hat while the bed stays bone dry.	match	gemini
+4-water	You're, um... yeah, you're pouring right past the box, fella, pull your arm back toward you.	match	gemini
+4-water	Did you remember to turn the kettle off, or is that still humming in the kitchen?	unknown	gemini
+4-water	My left knee's acting up again, I think it's gonna rain before supper.	unknown	gemini
+4-water	Hand me the remote if you're not using it, I want to check the weather at five.	unknown	gemini
+4-water	Wait, is that the same actor from that mystery show we watched on Tuesday?	unknown	gemini
+4-water	Could you crack that blind a little? There's a glare right across the bottom of the screen.	unknown	gemini
+4-water	Oh, remind me to call Sarah back after this, she left a message about Sunday dinner.	unknown	gemini
+5-sun	Wait a minute, what are you putting that box over it for? It's a sunflower, it needs the sun!	match	gemini
+5-sun	Uh, sweetheart, no, you can't... why would you cover a flower up like that when the sun just came out?	match	gemini
+5-sun	Hold on, hold on, take that cardboard off, you're gonna kill the poor thing, it's got no light in there.	match	gemini
+5-sun	Oh, for heaven's sake, what are you doing? You're blocking the sunshine, lift the box back up!	match	gemini
+5-sun	Wait, why did you, no, don't put it all the way down! Flowers need sunlight, not a dark box.	match	gemini
+5-sun	Well now, look at you standing there proud, and the poor sunflower can't even... hey, take that carton off it!	match	gemini
+5-sun	Mm, no, that's all backwards, son, sunflowers follow the sun, they don't grow in the dark under cardboard.	match	gemini
+5-sun	Hey, wait a second, you just watered it and now you're... why are you smothering it with a box?	match	gemini
+5-sun	Oh dear, no no no, lift that right back up, you're gonna suffocate it without any sun or air.	match	gemini
+5-sun	What in the world are you doing? It's called a sunflower for a reason, take the box off so it can see the sky!	match	gemini
+5-sun	Did I leave my reading glasses on the kitchen counter, or are they under the paper?	unknown	gemini
+5-sun	Oh, look at that little garden gnome in the corner, my sister used to have two just like it.	unknown	gemini
+5-sun	Could you turn the thermostat up a notch? My knees are feeling the draft.	unknown	gemini
+5-sun	What time did Susan say she was stopping by with the groceries?	unknown	gemini
+5-sun	I put the kettle on a minute ago, do you want chamomile or regular tea?	unknown	gemini
+5-sun	My goodness, that shovel looks heavy, I haven't done any real digging since we moved out of the old house.	unknown	gemini

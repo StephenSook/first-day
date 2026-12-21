@@ -1,0 +1,106 @@
+import type { Step } from "./jobs/types";
+
+/** Longest correction he can fit on a line of the notebook. */
+export const MAX_WORDS = 200;
+
+/** Ways people correct somebody without naming a thing: "other way up", "not like that". */
+const CORRECTIONS = [
+  "upside down",
+  "wrong",
+  "other way",
+  "other end",
+  "other side",
+  "way round",
+  "way up",
+  "backwards",
+  "back to front",
+  "turn it",
+  "turn that",
+  "turn the",
+  "flip",
+  "not",
+  "stop",
+  "too much",
+  "too many",
+  "far too",
+  "enough",
+  "instead",
+  "easy there",
+  "careful",
+  "take it",
+  "take that",
+  "take some",
+  "take the",
+  "get rid",
+  "should be",
+  "supposed to",
+];
+
+/**
+ * Chat, a memory or a question about something else. It is still written down, because it is often
+ * the best thing said all afternoon. He just does not change anything because of it.
+ */
+const CHAT = [
+  /^(i )?(dont|do not) know\b/,
+  /^(no idea|not sure)\b/,
+  /\bused to\b/,
+  /\bremind(s|ed)? (me|us)\b/,
+  /\bremember\b/,
+  /\b(my|your|our) (own )?(dad|dads|father|mother|mum|mom|granddad|grandad|grandfather|grandma|gran|nan|aunt|uncle|sister|brother|wife|husband|neighbou?r|knees?|back|tea)\b/,
+  /^(did|has|shall|are|do) (we|you|your|i|those|these|they)\b/,
+  /^have (we|you) (got|still)\b/,
+  /^(what time|who|i wonder|i (do )?like|i love|look at (that|his) (nice|little|lovely))\b/,
+  /^(is|isnt|whats) (that|it) (a|my|your|funny|little|empty)\b/,
+  /\bwe (grew|had|bought)\b/,
+  /\b(like|as) (that one|ours|mine)\b/,
+  // The room they are sitting in, rather than the garden on the screen.
+  /\b(kettle|tea|coffee|biscuits?|dinner|supper|lunch|glasses|curtains?|blinds?|fan|remote|volume|telly|tv|commercials?|adverts?|glare|texting)\b/,
+  /\b(weather|knees?|hip) (is|at|for|are|hurts?|aches?|acting)\b/,
+  /\b(any|no|be) (sound|talking)\b/,
+  /^(oh |well )?(thats|its) (a|such a) (very )?(pretty|nice|lovely|beautiful|good)\b/,
+  /^(oh |well )?i (do )?(like|love)\b/,
+];
+
+/** Corrections strong enough to act on even in the middle of chat, sarcasm included. */
+const PLAINLY_WRONG = [
+  /\b(upside down|wrong (end|way|side)|other (way|end) (up|round|around))\b/,
+  /^(are|were) (you|we) \w+ing\b.* or /,
+  /\b(forty|thirty|twenty|fifty|all my) years?\b.* (never|yet|new)\b/,
+];
+
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/['\u2019]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/** The person's own words, unchanged apart from spaces, unprintable characters and length. */
+export const tidy = (text: string) =>
+  text
+    .replace(/[\p{Cc}\p{Cf}]+/gu, (run) => (/\s/.test(run) ? " " : ""))
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_WORDS)
+    .trim();
+
+/**
+ * Is this sentence about the mistake in front of them? It only decides whether he fixes it now
+ * or asks which bit to change. Nobody is ever told that they were not understood.
+ */
+export function landsOn(step: Step, words: string): boolean {
+  const text = plain(words);
+  if (PLAINLY_WRONG.some((phrase) => phrase.test(text))) return true;
+  if (CHAT.some((chat) => chat.test(text))) return false;
+  if (CORRECTIONS.some((phrase) => ` ${text} `.includes(` ${phrase} `))) return true;
+  // Matches the start of a word, so "root" also hears "roots" and "water" hears "watering".
+  return step.about.some((word) => ` ${text}`.includes(` ${word}`));
+}
+
+/** True when somebody has only repeated his line, or the microphone has heard him say it. */
+export function sameWords(line: string, words: string): boolean {
+  const his = new Set(plain(line).split(" "));
+  return plain(words)
+    .split(" ")
+    .every((word) => his.has(word));
+}

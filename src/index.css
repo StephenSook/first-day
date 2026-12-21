@@ -1,0 +1,629 @@
+/* The page is the garden. Sky and grass are sampled from the drawing, so the picture has no frame. */
+:root {
+  --sky: #f1e8d4;
+  --grass: #a3aa69;
+  --grass-deep: #8f995a;
+  --ink: #2a2a22;
+  --apron: #3b5233;
+  --sun: #f3bd2f;
+  --paper: #fcf8ee;
+  --rule: #c3d0df;
+  --margin: #d98d7c;
+  --biro: #233f92;
+  --serif: "Young Serif", Georgia, serif;
+  --plain: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
+  --hand: "Kalam", "Comic Sans MS", cursive;
+  /* The picture is 7:4. It takes the height that is left after the question. */
+  --h: clamp(18rem, 100svh - 18.3rem, 48rem);
+  --w: calc(var(--h) * 1.75);
+  color: var(--ink);
+  background: var(--grass);
+  /* Grows on a television, where people sit further away. */
+  font-size: clamp(16px, 1.11vw, 30px);
+}
+body {
+  font: 400 1.125rem/1.45 var(--plain);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.world {
+  min-height: 100svh;
+  overflow: clip;
+}
+.world[aria-busy="true"] {
+  background: linear-gradient(var(--sky) 58%, var(--grass) 60%);
+}
+
+/* Sky */
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 1.1rem clamp(1rem, 3vw, 2.5rem) 0.9rem;
+  background: var(--sky);
+}
+.mark {
+  font: 400 1.75rem/1 var(--serif);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+h1 {
+  font: 400 1.125rem/1.35 var(--plain);
+}
+nav {
+  margin-left: auto;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+nav .quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Horizon: the left edge of the drawing meets the grass at 57% of its height. */
+.row-scene {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: linear-gradient(var(--sky) 55.5%, #b2b67b 57.5%, var(--grass) 80%);
+}
+.stage {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  margin-right: -3.5rem;
+}
+.picture {
+  height: 100%;
+  mask-image:
+    linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(to bottom, #000 90%, transparent);
+  mask-composite: intersect;
+}
+.picture > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.picture > video.on {
+  z-index: 1;
+}
+.picture > img {
+  animation: arrive 0.6s;
+}
+
+/* What he says is written straight on the sky. */
+.says {
+  position: absolute;
+  left: 52%;
+  top: 6%;
+  width: 37%;
+  font: 400 clamp(1.4rem, calc(var(--h) * 0.062), 2.45rem) / 1.12 var(--serif);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  animation: arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.film-words .hand {
+  font-size: 1.05em;
+  line-height: 1.2;
+}
+@keyframes turn {
+  from {
+    translate: 0 40%;
+    rotate: 5deg;
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.4rem;
+  }
+}
+.go {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  padding: 0.9rem 2rem;
+  font: 400 1.5rem/1 var(--serif);
+  background: var(--sun);
+  border: 0;
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+/* Notebook and card: ruled paper, blue pen. */
+.notebook,
+.card {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: min(23rem, 27vw);
+  margin-top: 1rem;
+  padding: 1.35rem 1.25rem 1.2rem 3.4rem;
+  background:
+    linear-gradient(
+      to right,
+      transparent 2.75rem,
+      var(--margin) 2.75rem 2.85rem,
+      transparent 2.85rem
+    ),
+    var(--paper);
+  border-radius: 0.2rem 0.5rem 0.5rem 0.2rem;
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 0.1rem 0.2rem #5a4a2540,
+    0 1.4rem 2.2rem -1rem #4a4a1f80;
+  rotate: 1.1deg;
+}
+.notebook h2,
+.card h2 {
+  font: 400 1.3rem/1.15 var(--serif);
+  text-wrap: balance;
+}
+.notebook ol,
+.card ol {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.75rem;
+  counter-reset: line;
+}
+.notebook li,
+.card li {
+  position: relative;
+  min-height: 3.2rem;
+  padding: 0.55rem 0 0.35rem;
+  border-bottom: 1px solid var(--rule);
+  counter-increment: line;
+}
+.notebook li::before,
+.card li::before {
+  content: counter(line);
+  position: absolute;
+  left: -2.35rem;
+  top: 0.6rem;
+  font: 400 1.2rem/1.4 var(--serif);
+  opacity: 0.45;
+}
+.notebook li[aria-current]::before {
+  opacity: 1;
+}
+.hand {
+  font: 400 1.35rem/1.3 var(--hand);
+  color: var(--biro);
+  overflow-wrap: anywhere;
+}
+.aside {
+  opacity: 0.62;
+  font-size: 1.15rem;
+}
+.notebook .hand {
+  animation: write 1.1s steps(24) both;
+}
+@keyframes write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% 0);
+  }
+}
+.card {
+  padding-left: 2.6rem;
+  background: var(--paper);
+}
+.card .by {
+  font: 400 1.1rem/1.3 var(--hand);
+  color: var(--biro);
+}
+.card li {
+  display: grid;
+  grid-template-columns: 5.4rem 1fr;
+  gap: 0.8rem;
+  align-items: center;
+}
+.card li::before {
+  left: -1.6rem;
+}
+.card img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.2rem;
+}
+.card .hand {
+  font-size: 1.15rem;
+}
+
+/* Grass: the one question */
+.tell,
+.keep {
+  position: relative;
+  z-index: 2;
+  width: min(100% - 2rem, 62rem);
+  margin: 0 auto;
+  padding: 0.35rem 0 1.4rem;
+  transition: opacity 0.3s;
+}
+.tell[data-busy="true"] {
+  opacity: 0.35;
+}
+.tell label,
+.keep label {
+  display: block;
+  font: 400 1.6rem/1.2 var(--serif);
+  margin-bottom: 0.55rem;
+}
+.line {
+  display: flex;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0.45rem;
+}
+.line:focus-within {
+  outline: 3px solid var(--sun);
+}
+.line input {
+  flex: 1;
+  min-width: 0;
+  height: 3.6rem;
+  padding: 0 1.1rem;
+  font: 400 1.5rem/1 var(--hand);
+  color: var(--biro);
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.line button {
+  padding: 0 1.6rem;
+  font-weight: 700;
+  background: var(--sun);
+  border: 0;
+  border-left: 2px solid var(--ink);
+  border-radius: 0 0.3rem 0.3rem 0;
+  cursor: pointer;
+}
+.line .plain {
+  background: none;
+}
+.line .talk {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.3rem 0 1rem;
+  border-left: 0;
+  border-right: 2px solid var(--ink);
+  border-radius: 0.3rem 0 0 0.3rem;
+}
+.talk[data-ears="on"] {
+  color: var(--paper);
+  background: var(--apron);
+}
+.talk[data-ears="on"] .icon {
+  animation: hear 1.6s ease-in-out infinite;
+}
+@keyframes hear {
+  50% {
+    scale: 1.18;
+  }
+}
+.line input::placeholder {
+  color: var(--biro);
+  opacity: 0.45;
+}
+.taps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+.taps button:not(.quiet),
+dialog button:not(.quiet) {
+  min-height: 2.9rem;
+  padding: 0.35rem 1.1rem;
+  background: var(--sky);
+  border: 0;
+  border-radius: 1.6rem;
+  cursor: pointer;
+}
+.taps button:not(.quiet):hover:enabled,
+dialog button:not(.quiet):hover {
+  background: var(--paper);
+}
+dialog button.yes {
+  font-weight: 700;
+  background: var(--sun);
+}
+.quiet {
+  min-height: 2.75rem;
+  padding: 0 0.2rem;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.quiet:hover {
+  text-decoration-thickness: 2px;
+}
+header .quiet {
+  min-height: 0;
+}
+.taps .quiet {
+  margin-left: auto;
+}
+.keep {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 1rem 2rem;
+}
+.said:not(:empty) {
+  overflow-wrap: anywhere;
+}
+.trouble {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 1.25rem;
+  translate: -50% 0;
+  padding: 0.8rem 1.4rem;
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 0.4rem;
+}
+
+/* Deeper grass: what it is for */
+.about {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) 2fr;
+  gap: 1.25rem 3rem;
+  padding: 3.5rem max(1rem, (100% - 62rem) / 2) 4rem;
+  background: linear-gradient(var(--grass), var(--grass-deep) 5rem);
+}
+.about h2 {
+  font: 400 2.1rem/1.1 var(--serif);
+  text-wrap: balance;
+}
+.about ol {
+  padding-left: 1.4rem;
+  font-size: 1.3rem;
+}
+.about li + li {
+  margin-top: 0.5rem;
+}
+.about li::marker {
+  font-family: var(--serif);
+}
+.about p {
+  grid-column: 2;
+  max-width: 38rem;
+}
+
+dialog.paper {
+  margin: auto;
+  width: min(26rem, 100% - 2rem);
+  padding: 1.8rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 0.5rem;
+}
+dialog::backdrop {
+  background: #2a2a2299;
+}
+dialog h2 {
+  font: 400 1.7rem/1.1 var(--serif);
+  margin-bottom: 0.6rem;
+}
+dialog img {
+  display: block;
+  width: 100%;
+  margin: 1rem 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.2rem;
+}
+
+/* Phones and narrow windows: his words, the picture, the question, then the notebook. */
+@media (max-width: 60rem) {
+  :root {
+    --w: min(100vw, (100svh - 25rem) * 1.75);
+    --h: calc(var(--w) / 1.75);
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    padding-block: 0.8rem 0.3rem;
+  }
+  h1 {
+    order: 3;
+    width: 100%;
+  }
+  /* The names of these buttons stay for screen readers. There is no room to show them. */
+  nav {
+    gap: 0.25rem;
+  }
+  nav button {
+    width: 2.75rem;
+    height: 2.75rem;
+    justify-content: center;
+    font-size: 0;
+  }
+  header {
+    align-items: center;
+  }
+  .tell label,
+  .keep label {
+    font-size: 1.45rem;
+  }
+  /* Talking comes first on a phone, so it gets the whole width. */
+  .tell .line {
+    flex-wrap: wrap;
+  }
+  .tell .line .talk {
+    width: 100%;
+    height: 3.6rem;
+    justify-content: center;
+    border-right: 0;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 0.3rem 0.3rem 0 0;
+    font-size: 1.25rem;
+  }
+  .tell .line button[type="submit"] {
+    border-radius: 0 0 0.3rem 0;
+  }
+  .world {
+    display: flex;
+    flex-direction: column;
+  }
+  /* While he writes, his notebook takes the place of the question. */
+  .world[data-phase="right"] .tell {
+    display: none;
+  }
+  .world[data-phase="right"] .notebook {
+    order: 1;
+    margin-top: 0.5rem;
+    animation: turn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .row-scene {
+    display: contents;
+  }
+  .stage {
+    width: 100%;
+    height: auto;
+    margin: -1px 0 0;
+    padding-top: 4.6rem;
+    background: linear-gradient(var(--sky) calc(100% - var(--h) * 0.44), var(--grass) 100%);
+  }
+  .picture {
+    position: relative;
+    width: var(--w);
+    height: var(--h);
+    margin: 0 auto;
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 92%, transparent);
+  }
+  .says {
+    left: 1rem;
+    right: 1rem;
+    top: 0.5rem;
+    width: auto;
+    font-size: 1.6rem;
+  }
+  .go {
+    top: 1rem;
+    left: 1rem;
+  }
+  .tell,
+  .keep {
+    order: 1;
+  }
+  .notebook,
+  .card {
+    order: 2;
+    width: min(100% - 2rem, 30rem);
+    margin: 1rem auto 3rem;
+  }
+  .about {
+    order: 3;
+    grid-template-columns: 1fr;
+    padding-block: 2.5rem 3rem;
+  }
+  .about p {
+    grid-column: 1;
+  }
+  .keep {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .keep .line button {
+    padding: 0 0.9rem;
+  }
+  .taps .quiet {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Paper: only the card. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :root,
+  .world,
+  .row-scene {
+    background: none;
+  }
+  header,
+  .stage,
+  .keep,
+  .about,
+  .trouble {
+    display: none;
+  }
+  .card {
+    width: 100%;
+    margin: 0;
+    rotate: none;
+    box-shadow: none;
+  }
+  .card h2 {
+    font-size: 2rem;
+  }
+  .card li {
+    grid-template-columns: 11rem 1fr;
+    break-inside: avoid;
+  }
+  .card .hand {
+    font-size: 1.7rem;
+  }
+}
