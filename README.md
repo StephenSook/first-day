@@ -6,7 +6,8 @@ keeps a short film and a card.
 
 Try it: https://wary-mule-300.convex.site
 
-The job on the front page is planting a sunflower. It has five steps. You can talk, type or tap.
+Pick a job: planting a sunflower, baking a loaf of bread or painting a fence. Each has five steps.
+You can talk, type or tap.
 There is no login, score or timer.
 
 ## Run it

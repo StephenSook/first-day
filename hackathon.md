@@ -13,13 +13,13 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T21:10:06Z
+- **Last updated:** 2026-12-21T22:38:11Z
 
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
-- **Hedra:** every scene, made ahead of time by a script the app never calls (`scripts/make_clips.py`, `public/clips/`)
+- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`)
 
 ## Log
 
@@ -60,3 +60,13 @@ then checks the words are back in the box and the next try lands in his notebook
 (`e2e/trouble.spec.ts`). The page has a main region, so screen reader users can jump straight to it
 (`src/App.tsx`); Lighthouse accessibility was 98 before this, on phone and laptop. Backend tests moved
 to `tests/convex`, so `convex/` holds only the app's own functions.
+
+### 2026-12-21 - 7e1ca57
+
+Three jobs instead of one: planting a sunflower, baking a loaf of bread and painting a fence. The
+first screen offers all three, garden first, and `?job=bread` skips it. The server keeps each visit
+on the job it started with and refuses a job it does not know (`jobs/index.ts`, `convex/visits.ts`,
+`src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. In the
+kitchen and the field his line sits where he never stands, on a paper card (`src/index.css`). The
+AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`). 111
+unit tests and 18 browser tests each on laptop and phone pass.
