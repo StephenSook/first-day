@@ -69,6 +69,40 @@ test("a second screen joins the bread, not the garden", async ({ page, browser }
   await phone.context().close();
 });
 
+test("a job picked by mistake can be changed before he is told anything", async ({ page }) => {
+  await start(page, bread);
+  await expect(page.locator(".says")).toContainText(bread.steps[0].doing);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("button", { name: fence.title }).click();
+  await expect(page.locator(".says")).toContainText(fence.steps[0].doing);
+});
+
+test("two tabs that pick different jobs both end on the job the visit started with", async ({
+  context,
+}) => {
+  const first = await context.newPage();
+  await first.goto("/");
+  const second = await context.newPage();
+  const asked: string[] = [];
+  const errors: string[] = [];
+  second.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  second.on("pageerror", (error) => errors.push(error.message));
+  await start(second, garden);
+  await expect(second.locator(".world")).toHaveAttribute("data-job", "garden");
+
+  await first.getByRole("button", { name: bread.title }).click();
+  await first.getByRole("button", { name: bread.steps[0].taps[0], exact: true }).click();
+  await expect(second.locator(".world")).toHaveAttribute("data-job", "bread");
+  await expect(second.getByLabel("His notebook").getByRole("heading")).toHaveText(bread.title);
+  // No garden clip is asked for from the bread's folder.
+  const strays = asked.filter(
+    (path) =>
+      path.startsWith("/clips/bread/") && garden.steps.some(({ key }) => path.includes(key)),
+  );
+  expect(strays).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("an address that names a job skips the first screen, then tidies itself", async ({ page }) => {
   await page.goto("/?job=fence");
   await expect(page.locator(".says")).toContainText(fence.steps[0].doing);

@@ -63,8 +63,17 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
   const visit = useVisit(keys, resumed, picked);
   if (visit.now === undefined) return <main className="world" aria-busy="true" />;
   if (visit.now === null) return <Front onPick={onPick} />;
+  // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
+  // starts over from it, so no clip from the other job is left playing.
   return (
-    <Moment keys={keys} {...visit} now={visit.now} joined={joined} onStartAgain={onStartAgain} />
+    <Moment
+      key={visit.now.job}
+      keys={keys}
+      {...visit}
+      now={visit.now}
+      joined={joined}
+      onStartAgain={onStartAgain}
+    />
   );
 }
 
@@ -197,12 +206,11 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
             <Icon name="screens" />
             <span>Two screens</span>
           </button>
-          {(step > 0 || notes.length > 0) && (
-            <button className="quiet" onClick={onStartAgain}>
-              <Icon name="again" />
-              <span>Start again</span>
-            </button>
-          )}
+          {/* From the first step, so a job picked by mistake can be changed at once. */}
+          <button className="quiet" onClick={onStartAgain}>
+            <Icon name="again" />
+            <span>Start again</span>
+          </button>
         </nav>
       </header>
       <main>
