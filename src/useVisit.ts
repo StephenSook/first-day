@@ -10,7 +10,14 @@ export type Visit = NonNullable<FunctionReturnType<typeof api.visits.get>>;
 export type Note = Visit["notes"][number];
 export type How = Note["how"];
 
-const FRESH: Visit = { step: 0, phase: "wrong", asides: 0, teacher: undefined, notes: [] };
+const FRESH: Visit = {
+  job: garden.slug,
+  step: 0,
+  phase: "wrong",
+  asides: 0,
+  teacher: undefined,
+  notes: [],
+};
 
 /** Changes what this screen shows at once. The server's answer replaces it a moment later. */
 function draft(store: OptimisticLocalStore, token: string, change: (now: Visit) => Visit) {

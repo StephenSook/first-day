@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import { action, internalMutation } from "./_generated/server";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
-import { openVisit } from "./visits";
+import { jobArg, openVisit } from "./visits";
 
 // The browser's type check reads this file through the generated API and has no Node types.
 declare const process: { env: Record<string, string | undefined> };
@@ -27,10 +27,11 @@ const STREAMING_ONLY = {
 
 /** Only a visit that is still going can open the microphone, and only so often. */
 export const allow = internalMutation({
-  args: { token: v.string(), filmKey: v.string() },
+  args: { token: v.string(), filmKey: v.string(), job: jobArg },
   returns: v.null(),
-  handler: async (ctx, keys) => {
-    const visit = await openVisit(ctx, keys);
+  handler: async (ctx, { job, ...keys }) => {
+    // Talking can be the first thing anybody does, so this can start the visit and pick its job.
+    const visit = await openVisit(ctx, keys, job);
     if (visit.phase === "done") throw new ConvexError("He has finished for the day.");
     await limiter.limit(ctx, "listen", { key: visit._id, throws: true });
     await limiter.limit(ctx, "listenCaller", { key: await callerGroup(ctx), throws: true });
@@ -45,12 +46,12 @@ export const allow = internalMutation({
  * It never reaches Convex.
  */
 export const token = action({
-  args: { token: v.string(), filmKey: v.string() },
+  args: { token: v.string(), filmKey: v.string(), job: jobArg },
   returns: v.string(),
-  handler: async (ctx, keys): Promise<string> => {
+  handler: async (ctx, visit): Promise<string> => {
     const key = process.env.ASSEMBLYAI_API_KEY;
     if (!key) throw new ConvexError("Talking is switched off here. Typing works.");
-    await ctx.runMutation(internal.speech.allow, keys);
+    await ctx.runMutation(internal.speech.allow, visit);
     const answer = await fetch(TOKEN_URL, {
       method: "POST",
       headers: { Authorization: key, "Content-Type": "application/json" },

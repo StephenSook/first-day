@@ -8,8 +8,9 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { callerGroup } from "./caller";
+import { isJob, jobFor } from "../jobs";
 import { garden } from "../jobs/garden";
+import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
 import { how, phase } from "./schema";
@@ -35,8 +36,19 @@ const notesOf = (ctx: QueryCtx, visit: Doc<"visits">) =>
     .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
     .take(MAX_NOTES);
 
-/** The browser makes both keys, so the first correction needs no round trip before it. */
-export async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey: string }) {
+/** The job to start, for the call that starts the visit. A visit keeps its job to the end. */
+export const jobArg = v.optional(v.string());
+
+/**
+ * The browser makes both keys, so the first correction needs no round trip before it. Whichever
+ * screen starts the visit picks the job. Calls without one are from before there was a choice.
+ */
+export async function openVisit(
+  ctx: MutationCtx,
+  keys: { token: string; filmKey: string },
+  job = garden.slug,
+) {
+  if (!isJob(job)) throw new ConvexError("He doesn't know that job.");
   const found = await findVisit(ctx, keys.token);
   if (found) return found;
   if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
@@ -51,7 +63,7 @@ export async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey
   await limiter.limit(ctx, "newVisitAll", { throws: true });
   const id = await ctx.db.insert("visits", {
     ...keys,
-    job: garden.slug,
+    job,
     step: 0,
     phase: "wrong",
     asides: 0,
@@ -69,6 +81,7 @@ export const get = query({
   returns: v.union(
     v.null(),
     v.object({
+      job: v.string(),
       step: v.number(),
       phase,
       asides: v.number(),
@@ -80,16 +93,17 @@ export const get = query({
     const visit = await findVisit(ctx, token);
     if (!visit) return null;
     const { step, phase, asides, teacher } = visit;
-    return { step, phase, asides, teacher, notes: (await notesOf(ctx, visit)).map(noteView) };
+    const notes = (await notesOf(ctx, visit)).map(noteView);
+    return { job: jobFor(visit.job).slug, step, phase, asides, teacher, notes };
   },
 });
 
 /** Opens the visit without saying anything, so a second screen has something to join. */
 export const open = mutation({
-  args: { token: v.string(), filmKey: v.string() },
+  args: { token: v.string(), filmKey: v.string(), job: jobArg },
   returns: v.null(),
-  handler: async (ctx, keys) => {
-    await openVisit(ctx, keys);
+  handler: async (ctx, { job, ...keys }) => {
+    await openVisit(ctx, keys, job);
     return null;
   },
 });
@@ -104,17 +118,18 @@ export const tell = mutation({
     asides: v.number(),
     words: v.string(),
     how,
+    job: jobArg,
   },
   returns: v.null(),
-  handler: async (ctx, { token, filmKey, step, asides, words, how }) => {
+  handler: async (ctx, { token, filmKey, step, asides, words, how, job }) => {
     const said = tidy(words);
     if (!said) return null;
-    const visit = await openVisit(ctx, { token, filmKey });
+    const visit = await openVisit(ctx, { token, filmKey }, job);
     // Two screens can answer at once. The first one counts and the second changes nothing.
     if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
     await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
     const acted =
-      visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(garden.steps[step], said);
+      visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(jobFor(visit.job).steps[step], said);
     await ctx.db.insert("notes", { visitId: visit._id, step, words: said, how, acted });
     await ctx.db.patch("visits", visit._id, {
       ...(acted ? { phase: "right" as const, asides: 0 } : { asides: visit.asides + 1 }),
@@ -126,10 +141,10 @@ export const tell = mutation({
 
 /** Moves on without a correction. Nobody has to know the answer. */
 export const letHim = mutation({
-  args: { token: v.string(), filmKey: v.string(), step: v.number() },
+  args: { token: v.string(), filmKey: v.string(), step: v.number(), job: jobArg },
   returns: v.null(),
-  handler: async (ctx, { token, filmKey, step }) => {
-    const visit = await openVisit(ctx, { token, filmKey });
+  handler: async (ctx, { token, filmKey, step, job }) => {
+    const visit = await openVisit(ctx, { token, filmKey }, job);
     if (visit.phase !== "wrong" || visit.step !== step) return null;
     await ctx.db.patch("visits", visit._id, { phase: "right", asides: 0, touchedAt: Date.now() });
     return null;
@@ -143,7 +158,7 @@ export const next = mutation({
   handler: async (ctx, { token, step }) => {
     const visit = await findVisit(ctx, token);
     if (!visit || visit.phase !== "right" || visit.step !== step) return null;
-    const last = step + 1 >= garden.steps.length;
+    const last = step + 1 >= jobFor(visit.job).steps.length;
     await ctx.db.patch("visits", visit._id, {
       ...(last ? { phase: "done" as const } : { phase: "wrong" as const, step: step + 1 }),
       touchedAt: Date.now(),
@@ -173,7 +188,7 @@ export const film = query({
   args: { filmKey: v.string() },
   returns: v.union(
     v.null(),
-    v.object({ teacher: v.optional(v.string()), notes: v.array(noteShape) }),
+    v.object({ job: v.string(), teacher: v.optional(v.string()), notes: v.array(noteShape) }),
   ),
   handler: async (ctx, { filmKey }) => {
     const visit = await ctx.db
@@ -181,7 +196,8 @@ export const film = query({
       .withIndex("by_film", (q) => q.eq("filmKey", filmKey))
       .unique();
     if (visit?.phase !== "done") return null;
-    return { teacher: visit.teacher, notes: (await notesOf(ctx, visit)).map(noteView) };
+    const notes = (await notesOf(ctx, visit)).map(noteView);
+    return { job: jobFor(visit.job).slug, teacher: visit.teacher, notes };
   },
 });
 

@@ -45,6 +45,19 @@ describe("the microphone token", () => {
     });
   });
 
+  test("talking first starts the visit with the job that was picked", async () => {
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key");
+    const fetch = vi.fn(async () => Response.json({ token: "one-use" }));
+    vi.stubGlobal("fetch", fetch);
+    const t = start();
+    await expect(t.action(api.speech.token, { ...KEYS, job: "pottery" })).rejects.toThrow(
+      "that job",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+    await t.action(api.speech.token, { ...KEYS, job: "bread" });
+    expect(await t.query(api.visits.get, { token: KEYS.token })).toMatchObject({ job: "bread" });
+  });
+
   test("says typing works when there is no key", async () => {
     vi.stubEnv("ASSEMBLYAI_API_KEY", "");
     await expect(start().action(api.speech.token, KEYS)).rejects.toThrow("Typing works");
