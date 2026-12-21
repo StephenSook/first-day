@@ -103,7 +103,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     run(tell(step, words, how));
   };
 
-  const ears = useEars(keys.token, {
+  const ears = useEars(keys, {
     onWords: (heard) => phase === "wrong" && setWords(heard),
     onSentence: (heard) => {
       // He never answers himself, and he doesn't write down people chatting to each other.
@@ -243,6 +243,7 @@ function About() {
         Only people you send a link to can see a visit. It is erased 30 days after you last touch
         it, or straight away if you ask.
       </p>
+      <p>The drawing was made with Hedra and his voice with AssemblyAI. Both are AI.</p>
     </section>
   );
 }

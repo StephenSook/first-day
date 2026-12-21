@@ -8,6 +8,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
+import { callerGroup } from "./caller";
 import { garden } from "./jobs/garden";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
@@ -35,7 +36,7 @@ const notesOf = (ctx: QueryCtx, visit: Doc<"visits">) =>
     .take(MAX_NOTES);
 
 /** The browser makes both keys, so the first correction needs no round trip before it. */
-async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey: string }) {
+export async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey: string }) {
   const found = await findVisit(ctx, keys.token);
   if (found) return found;
   if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
@@ -46,7 +47,8 @@ async function openVisit(ctx: MutationCtx, keys: { token: string; filmKey: strin
     .withIndex("by_film", (q) => q.eq("filmKey", keys.filmKey))
     .first();
   if (taken) throw new ConvexError("This visit link is not complete.");
-  await limiter.limit(ctx, "newVisit", { throws: true });
+  await limiter.limit(ctx, "newVisit", { key: await callerGroup(ctx), throws: true });
+  await limiter.limit(ctx, "newVisitAll", { throws: true });
   const id = await ctx.db.insert("visits", {
     ...keys,
     job: garden.slug,

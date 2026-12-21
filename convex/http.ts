@@ -3,7 +3,7 @@ import { httpAction } from "./_generated/server";
 
 const http = httpRouter();
 
-/** Answers as soon as the functions are live. Used by the uptime check and the browser tests. */
+/** Answers as soon as the functions are live. The browser tests wait for it. */
 http.route({
   path: "/health",
   method: "GET",

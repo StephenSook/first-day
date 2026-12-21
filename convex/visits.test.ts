@@ -161,3 +161,22 @@ describe("limits and erasing", () => {
     }
   });
 });
+
+describe("limits", () => {
+  test("one caller opening visit after visit does not shut everybody else out", async () => {
+    const { t } = start();
+    const from = (ip: string) => t.withRequestMetadata({ ip });
+    for (let n = 0; n < 40; n++) await from("203.0.113.7").mutation(api.visits.open, keys(n));
+    await expect(from("203.0.113.7").mutation(api.visits.open, keys(40))).rejects.toThrow(
+      /RateLimited/,
+    );
+    await from("198.51.100.9").mutation(api.visits.open, keys(41));
+  });
+
+  test("the caller's address is not stored with the visit", async () => {
+    const { t } = start();
+    await t.withRequestMetadata({ ip: "203.0.113.7" }).mutation(api.visits.open, keys());
+    const visit = await t.run((ctx) => ctx.db.query("visits").first());
+    expect(JSON.stringify(visit)).not.toContain("203.0.113");
+  });
+});

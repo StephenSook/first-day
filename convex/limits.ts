@@ -1,14 +1,17 @@
 import { DAY, HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { components } from "./_generated/api";
 
-/** Caps on everything a stranger could flood. */
+/** Nobody signs in, so these limits stop a script from filling the notebook or the bill. */
 export const limiter = new RateLimiter(components.rateLimiter, {
-  // Somebody talking fast, on one visit.
-  tellHim: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 15 },
-  // New visits across the whole site.
-  newVisit: { kind: "token bucket", rate: 600, period: HOUR, capacity: 120 },
-  // Opening the microphone, on one visit.
+  // Sentences said to him, on one visit.
+  tellHim: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 20 },
+  // New visits from one group of callers. A care home may share one address.
+  newVisit: { kind: "token bucket", rate: 60, period: HOUR, capacity: 40 },
+  // New visits from everybody together. It only bounds storage.
+  newVisitAll: { kind: "token bucket", rate: 3000, period: HOUR, capacity: 600, shards: 4 },
+  // Opening the microphone: on one visit, from one group of callers, and everybody together.
+  // Each one can cost up to ten minutes of speech.
   listen: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 4 },
-  // Every microphone on the site together. Each one can cost up to ten minutes of speech.
-  listenToday: { kind: "fixed window", rate: 200, period: DAY },
+  listenCaller: { kind: "fixed window", rate: 24, period: DAY },
+  listenAll: { kind: "fixed window", rate: 100, period: DAY },
 });

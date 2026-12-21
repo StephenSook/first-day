@@ -2,6 +2,7 @@ import { useAction } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { listen } from "./ears";
+import type { Keys } from "./keys";
 
 type Heard = {
   onWords: (words: string) => void;
@@ -10,7 +11,7 @@ type Heard = {
 };
 
 /** The microphone, on or off. It stays on from one step to the next. */
-export function useEars(visit: string, heard: Heard) {
+export function useEars({ token, filmKey }: Keys, heard: Heard) {
   const getToken = useAction(api.speech.token);
   const [state, setState] = useState<"off" | "opening" | "on">("off");
   const close = useRef<() => void>(undefined);
@@ -23,7 +24,7 @@ export function useEars(visit: string, heard: Heard) {
   const start = useCallback(async () => {
     setState("opening");
     try {
-      close.current = await listen(() => getToken({ visit }), {
+      close.current = await listen(() => getToken({ token, filmKey }), {
         onWords: (words) => now.current.onWords(words),
         onSentence: (words) => now.current.onSentence(words),
         onClose: (problem) => {
@@ -41,7 +42,7 @@ export function useEars(visit: string, heard: Heard) {
           : "He can't hear just now. Typing works.",
       );
     }
-  }, [getToken, visit]);
+  }, [getToken, token, filmKey]);
 
   return { state, start, stop: () => close.current?.() };
 }
