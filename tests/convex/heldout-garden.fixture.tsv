@@ -1,0 +1,181 @@
+key	words	expected
+1-dig	Flip it round, love, you've got the wrong end pointing down.	match
+1-dig	Turn the spade over before you poke a hole in your chin.	match
+1-dig	No, mate, the flat iron part goes into the earth.	match
+1-dig	Put the sharp edge down, not the stick.	match
+1-dig	Upside down, kiddo.	match
+1-dig	Swap ends, that wooden pole won't shift any dirt.	match
+1-dig	Oh dear, turn that thing the right way up first.	match
+1-dig	Other way round, son, scoop with the bottom bit.	match
+1-dig	Wait, why is the pointy part up by your ear? My dad always said hold the wood and push the iron in.	match
+1-dig	Hang on, you'll never dig a pit with the grip.	match
+1-dig	Try gripping the top and pushing the metal into the mud.	match
+1-dig	Well that's one way to clean the turf, try flipping it.	match
+1-dig	You're poking the lawn with the wrong side, sweetheart.	match
+1-dig	Turn it over, you're going to whack yourself in the face with that blade.	match
+1-dig	Not like that, push the wide bit into the patch.	match
+1-dig	Goodness me, hold the shaft and dig with the head.	match
+1-dig	Flip that tool round, you silly sausage.	match
+1-dig	Wrong end down, pal.	match
+1-dig	Stop jabbing it with the handle, spin it around.	match
+1-dig	Use the scoop, dear, the pole is for your hands.	match
+1-dig	No, no, if you poke it with that end you'll just...	match
+1-dig	Ah, twist it the other way so the edge cuts in.	match
+1-dig	Look at your hands, you're holding the business end in the sky.	match
+1-dig	Turn it the opposite way from how you've got it now.	match
+1-dig	Oh, I remember we used to grow tall ones by the back fence.	unknown
+1-dig	Is it supposed to be raining out today, or did the forecast change?	unknown
+1-dig	Bless him, he always looks so keen when he starts out.	unknown
+1-dig	Did someone leave the kettle on, or is that the radiator ticking?	unknown
+1-dig	My late husband had a cap just like that blue one.	unknown
+1-dig	Look at how green the grass looks behind him.	unknown
+1-dig	What time is Sarah dropping by with the groceries?	unknown
+1-dig	Wait, is this the garden at our old house, or is it on the telly?	unknown
+1-dig	Nice sunny morning for it, isn't it, dear?	unknown
+1-dig	Oh, I do like the colours on this little screen.	unknown
+1-dig	You're doing your best, mate, and that's what counts.	unknown
+1-dig	Honestly, he reminds me of my brother Arthur on a Sunday afternoon.	unknown
+2-plant	No, love, the roots belong under the dirt, not waving at the sky.	match
+2-plant	Pull it back up, you've buried the pretty yellow head!	match
+2-plant	Other way up, mate, flowers like the sun, not the worms.	match
+2-plant	Turn the plant right way round before you squash the petals.	match
+2-plant	Those stringy bits at the top need to go down in the soil.	match
+2-plant	Wait a second, why are the whiskers sticking out? Flip it.	match
+2-plant	Turn it over, son, it won't grow standing on its nose.	match
+2-plant	You've got it head over heels, dear, put the bottom in first.	match
+2-plant	Now hang on a tick, when we did the front beds years ago we always put the tangled part down in the mud first.	match
+2-plant	Not face down, kiddo, stand it upright.	match
+2-plant	Those brown threads are supposed to drink underground.	match
+2-plant	Wrong way up!	match
+2-plant	Lift it out and flip it so the green stalk points up.	match
+2-plant	That's upside down, sweetheart, the fluffy yellow face goes on top.	match
+2-plant	Stop burying the petals, turn it around.	match
+2-plant	You're planting it on its crown, stand the stem upright.	match
+2-plant	Put the rooty end into the hole, not the bloom.	match
+2-plant	Oh dear, the yellow bit goes...	match
+2-plant	Hang on, the leafy side goes above ground!	match
+2-plant	Take it out, you've got its toes in the breeze.	match
+2-plant	Flip that stem over, dear, it needs to look at the clouds.	match
+2-plant	Reverse it, the underground bits are dangling in the air.	match
+2-plant	Not on its head like that, put it the right way up.	match
+2-plant	Pull the flower out, you want the bottom part tucked away instead.	match
+2-plant	Yellow was always your mum's favourite colour, wasn't it?	unknown
+2-plant	I think the postman just walked past the front window.	unknown
+2-plant	Have you had lunch yet, or are we waiting until one?	unknown
+2-plant	That's a lovely bright shirt he's wearing today.	unknown
+2-plant	We used to pick big bunches of daisies down by the creek.	unknown
+2-plant	Look at the little clouds drifting across the background.	unknown
+2-plant	Oh, my knees ache just watching someone kneel down like that.	unknown
+2-plant	Who's that singing in the kitchen, is the radio still playing?	unknown
+2-plant	Well, you certainly got it in fast, I'll give you that.	unknown
+2-plant	I wonder if the neighbours still keep those noisy chickens.	unknown
+2-plant	Where did I put my reading glasses, they were right here a minute ago.	unknown
+2-plant	He's got such a cheerful little smile, hasn't he?	unknown
+3-soil	Steady on, love, you've buried the whole thing!	match
+3-soil	Whoa, that's way too much earth, scrape some off.	match
+3-soil	Stop piling it on, mate, you've built a mountain over it.	match
+3-soil	You're smothering it, leave the green stem sticking out.	match
+3-soil	Easy now, only cover the bottom, not the entire plant.	match
+3-soil	Goodness me, you're making a whole hill there, just brush some off the top so we can still see where the poor thing is.	match
+3-soil	Hold on, you can't see a single leaf under that pile.	match
+3-soil	Too heavy, son, it'll never poke through all that dirt.	match
+3-soil	Take half of that heap off before you drown it in mud.	match
+3-soil	Not over the top, dear, just pat a little around the base.	match
+3-soil	Goodness, are you planting a seed or digging a bunker? Pull some back.	match
+3-soil	You've covered the flower itself, brush the extra off.	match
+3-soil	Too much dirt!	match
+3-soil	Hey, where did it go? Dig the poor thing back out a bit.	match
+3-soil	That's a molehill, sweetheart, flatten it down so the top shows.	match
+3-soil	Way overdone, just tuck the roots in and stop.	match
+3-soil	Don't bury the petals, leave the head above ground.	match
+3-soil	Whoa, stop piling it on, you're...	match
+3-soil	Slow down with the spade, you've hidden the whole stalk.	match
+3-soil	Too deep, pal, uncover the green bits so it can breathe.	match
+3-soil	Stop shovelling, there's nothing left to see!	match
+3-soil	Just a light blanket round the stem, not a whole hillock.	match
+3-soil	Brush off the top layer, you went way overboard.	match
+3-soil	Leave the leaves in the open air, don't cover them up.	match
+3-soil	That reminds me of the sandcastles we used to make at Blackpool.	unknown
+3-soil	Is it warm in here to you, or should I crack a window?	unknown
+3-soil	My dad could spend all Saturday afternoon out in his shed.	unknown
+3-soil	Did we finish the biscuits from yesterday?	unknown
+3-soil	Goodness, he certainly puts his back into his work, doesn't he?	unknown
+3-soil	I think the cat's scratching at the back door again.	unknown
+3-soil	Oh, look how nice and tidy that fence looks behind him.	unknown
+3-soil	What day of the week is it today, Tuesday?	unknown
+3-soil	He looks so proud of himself standing there.	unknown
+3-soil	I always liked the smell of fresh rain in the spring.	unknown
+3-soil	Have we done this bit already, or did I miss the start?	unknown
+3-soil	Well, nobody could say you're lazy, mate.	unknown
+4-water	Not the little statue, love, water the flower next to it!	match
+4-water	You're giving the ornament a bath instead of your plant.	match
+4-water	Aim to the side, mate, that stone fellow isn't going to grow.	match
+4-water	Poor thing's wilting over there while you soak the lawn figure.	match
+4-water	Wrong target, dear.	match
+4-water	That's a cement elf, son, the thirsty one is right next to you.	match
+4-water	Look where you're tipping that jug, over onto the stem, please!	match
+4-water	Stop drowning the little man with the pointy hat and shift left.	match
+4-water	The blossom's wilting, kiddo, give the soil around it a drink.	match
+4-water	Oh bless my soul, that little painted chap doesn't need a bath, move your arm over to the drooping one beside him.	match
+4-water	Move the spout over to the wilted stalk.	match
+4-water	You're missing completely, pour it at the base of the sunflower.	match
+4-water	Not on the bearded fella, sweetheart, sprinkle the patch beside him.	match
+4-water	Wait, he's made of stone, you're supposed to...	match
+4-water	Turn your arm, pal, the poor seedling's parched.	match
+4-water	Why are you washing the decoration? Aim for the dirt round the stem.	match
+4-water	Over here, not on his little red cap!	match
+4-water	You've got the wrong customer, tip the can onto the flowerbed.	match
+4-water	Look at it drooping right beside you, give that a splash instead.	match
+4-water	The clay statue doesn't drink, dear, the drooping one needs it.	match
+4-water	Shift the stream over, you're soaking gravel and stone.	match
+4-water	Come on, give the thirsty bloom a drop, not the yard ornament.	match
+4-water	Stop pouring on the gnome, the plant's gasping right next door.	match
+4-water	Aim the spray at the roots over there, he's clean enough already.	match
+4-water	Oh, Grandma used to have three of those little fellows by her pond.	unknown
+4-water	Doesn't the sound of running water make you want a cup of tea?	unknown
+4-water	Look how cheerful his little painted coat is.	unknown
+4-water	Is that my cardigan hanging over the chair in the hall?	unknown
+4-water	We never had fancy ornaments like that when I was a girl.	unknown
+4-water	That's a bright blue tin he's carrying, very smart.	unknown
+4-water	Did the doctor say Tuesday or Thursday for the check-up?	unknown
+4-water	I always thought those little garden figures looked rather cheeky.	unknown
+4-water	Someone left a mug on the side table, is that yours?	unknown
+4-water	Bless him, at least he's keeping the place clean.	unknown
+4-water	My neighbour Bob collects funny hats just like that one.	unknown
+4-water	Are we having chicken tonight or fish?	unknown
+5-sun	Take that box off, love, it needs light to grow!	match
+5-sun	You can't lock it in the dark like that, lift the carton up.	match
+5-sun	Move the lid away, mate, plants need sunshine, not a roof.	match
+5-sun	Why are you hiding it in a cave? Pull that off!	match
+5-sun	It'll die without daylight, son, take the cover away.	match
+5-sun	Oh no, you're blocking all the rays, let it breathe in the open!	match
+5-sun	Get that brown crate off the top of it, dear.	match
+5-sun	Don't shut it inside a parcel, it wants the warm sky.	match
+5-sun	Lift that off!	match
+5-sun	It isn't a present, kiddo, uncover it so the sun hits the leaves.	match
+5-sun	Wait a minute, my roses always went yellow in the shade, you have to take that carton away so the morning rays hit it.	match
+5-sun	What are you packing it up for? Let the daylight reach it.	match
+5-sun	Pull that cardboard clear, sweetheart, you're starving it of light.	match
+5-sun	No shade like that, pal, open it back up to the afternoon.	match
+5-sun	It's not going through the post, take the crate off!	match
+5-sun	You've put a tent over it, clear that away so it warms up.	match
+5-sun	Let the sun shine on the petals, don't trap it underneath.	match
+5-sun	You can't leave it in the dark like that, it'll...	match
+5-sun	Why's it under a cover? Open air and sunshine, please.	match
+5-sun	Shift the parcel box, it needs to see the sky.	match
+5-sun	Stop putting it in pitch black, lift that lid off.	match
+5-sun	You've walled it in, mate, give it back its daylight.	match
+5-sun	Uncover the blossom, it can't grow inside a cupboard.	match
+5-sun	Get rid of the hood, it's called a sunflower for a reason!	match
+5-sun	Oh, I've got stacks of old delivery boxes waiting in the garage too.	unknown
+5-sun	Doesn't the afternoon light look lovely through the curtains?	unknown
+5-sun	My grandson used to climb inside big cartons and pretend they were rockets.	unknown
+5-sun	Is it nearly time for the evening news?	unknown
+5-sun	You've kept everything so neat on that lawn, haven't you?	unknown
+5-sun	Wait, did we remember to bring the washing in off the line?	unknown
+5-sun	That's a sturdy bit of packaging, wherever it came from.	unknown
+5-sun	I used to love sitting out on the porch around four o'clock.	unknown
+5-sun	Who sent us that parcel last week, was it Tom?	unknown
+5-sun	He always finishes what he starts, you have to admire that.	unknown
+5-sun	My eyes are getting tired, maybe I'll have a little nap soon.	unknown
+5-sun	Well, it certainly looks like a neat little package ready for the postie!	unknown

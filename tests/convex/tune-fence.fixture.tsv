@@ -1,0 +1,181 @@
+key	words	expected
+1-dip	That's your coffee, love.	match
+1-dip	In the blue stuff, son.	match
+1-dip	No, the tin by your foot.	match
+1-dip	You're dipping it in your drink!	match
+1-dip	Other one, mate.	match
+1-dip	Use the paint, dear.	match
+1-dip	That cup's for drinking out of.	match
+1-dip	See that can down there? That's the one you want.	match
+1-dip	Oh, get it out of your coffee!	match
+1-dip	The brush goes in the paint pot.	match
+1-dip	You've got the wrong one there, darling.	match
+1-dip	Try the one sitting on the lawn.	match
+1-dip	Unless you're doing the fence in decaf, I'd try the other one.	match
+1-dip	Leave your mug alone.	match
+1-dip	Just put the hairy end in the blue.	match
+1-dip	No, no, that's your cuppa.	match
+1-dip	That stuff you're stirring, that's what you were drinking a minute ago.	match
+1-dip	Down a bit, where the paint is.	match
+1-dip	Honey, you're about to paint with coffee.	match
+1-dip	Put the cup down and use the can.	match
+1-dip	In the tin, in the... down there beside you.	match
+1-dip	What are you doing sticking that in your drink?	match
+1-dip	It's the blue you want, sweetheart, not the brown.	match
+1-dip	Get some paint on that thing first.	match
+1-dip	I could do with a coffee myself.	unknown
+1-dip	We've got a mug just like that.	unknown
+1-dip	Did you put sugar in yours?	unknown
+1-dip	Oh, I do like that shade of blue.	unknown
+1-dip	Your grandad used to have three cups before he even got dressed.	unknown
+1-dip	Where did I put my glasses?	unknown
+1-dip	You're up bright and early, aren't you?	unknown
+1-dip	That looks like a nice little garden.	unknown
+1-dip	I wonder if there's any milk left.	unknown
+1-dip	He's got a lovely smile, hasn't he?	unknown
+1-dip	Anybody else want a biscuit?	unknown
+1-dip	Well, you've got a steadier hand than I have.	unknown
+2-paint	It's the fence you're meant to be doing!	match
+2-paint	Up a bit, love, on the wood.	match
+2-paint	Leave the grass green.	match
+2-paint	You're painting the lawn, you silly thing.	match
+2-paint	On those planks there, son.	match
+2-paint	Wrong place, mate.	match
+2-paint	Stand up and do the fence.	match
+2-paint	What on earth are you colouring the ground for?	match
+2-paint	Those bits of wood in front of you need a coat.	match
+2-paint	No, honey, get that brush off the grass.	match
+2-paint	A little higher, dear, where the boards are.	match
+2-paint	You've missed the fence altogether.	match
+2-paint	Well, that'll look nice till somebody mows it. Get it on the wood.	match
+2-paint	You're supposed to be doing the bit that keeps the dog in.	match
+2-paint	Not down there!	match
+2-paint	Look up, that's what you're painting.	match
+2-paint	We don't want a blue yard, sweetheart.	match
+2-paint	Go up and down those wooden slats.	match
+2-paint	You've got it all over the lawn instead.	match
+2-paint	See where it's still brown? Put some on there.	match
+2-paint	The fence, the fence, over there!	match
+2-paint	Stop dragging that thing through the grass.	match
+2-paint	You want to be painting what's in front of you, not what's under your knees.	match
+2-paint	Give that bare wood a lick of paint.	match
+2-paint	That's a lovely straight line you've done.	unknown
+2-paint	Oh, my knees hurt just watching him.	unknown
+2-paint	We used to have a little patch of lawn out back.	unknown
+2-paint	Has anybody seen the remote?	unknown
+2-paint	Blue's my favourite colour too.	unknown
+2-paint	Do you reckon he's left-handed?	unknown
+2-paint	My dad could spend a whole Saturday out in the yard.	unknown
+2-paint	That's quite a long garden, isn't it?	unknown
+2-paint	You've got a good pair of boots there, mate.	unknown
+2-paint	I can hear next door's mower going again.	unknown
+2-paint	Was it last summer we got our fence put in?	unknown
+2-paint	He'll be wanting a sandwich soon, I expect.	unknown
+3-rain	Stop till it dries up, love.	match
+3-rain	You can't paint in this weather.	match
+3-rain	Get yourself indoors, son.	match
+3-rain	It's all washing off!	match
+3-rain	Pack it in for today.	match
+3-rain	Wait for the rain to let up.	match
+3-rain	Look at it running down the wood, dear.	match
+3-rain	Put that brush away for now.	match
+3-rain	You're wasting your time out there in a downpour.	match
+3-rain	Come back when the sun's out.	match
+3-rain	No, mate, give it a rest till that's passed.	match
+3-rain	The water's taking it straight off again.	match
+3-rain	Well, you might as well pour the whole lot down the drain if you keep going.	match
+3-rain	Call it a day, honey.	match
+3-rain	You've got to let those boards dry out first.	match
+3-rain	Quick, get under cover!	match
+3-rain	Leave it till tomorrow, eh?	match
+3-rain	It's too wet to do any more.	match
+3-rain	Oh, don't carry on, look at the state of it already.	match
+3-rain	Have a cup of tea while the shower blows over.	match
+3-rain	All that lovely blue's coming off as fast as you put it on.	match
+3-rain	Down tools, lad, it's chucking it down.	match
+3-rain	I'd wait for a nice dry day if I were you.	match
+3-rain	No more painting till this stops.	match
+3-rain	Oh, listen to that rain.	unknown
+3-rain	Just like our holiday in Wales.	unknown
+3-rain	Did I leave the washing out?	unknown
+3-rain	The roses will be glad of that.	unknown
+3-rain	We had a storm last night about half past ten.	unknown
+3-rain	Are those clouds coming this way?	unknown
+3-rain	I love that smell you get when it rains.	unknown
+3-rain	There goes my hairdo!	unknown
+3-rain	Can you shut that window behind me, please?	unknown
+3-rain	Our old dog used to hide in the bathtub when it thundered.	unknown
+3-rain	He's a determined little fellow, isn't he?	unknown
+3-rain	Was that thunder or was it the bin lorry?	unknown
+4-wet	Don't lean on it, love!	match
+4-wet	That's still wet.	match
+4-wet	Get your hands off there, son.	match
+4-wet	You'll get blue all over yourself.	match
+4-wet	Give it a chance to dry first.	match
+4-wet	Go sit on a chair, dear.	match
+4-wet	You've just painted that bit!	match
+4-wet	Stand away from the fence.	match
+4-wet	Watch your sleeves, mate.	match
+4-wet	Oh, you're rubbing it all off onto your clothes.	match
+4-wet	Find somewhere dry to have a rest.	match
+4-wet	Don't touch it yet.	match
+4-wet	Well, that's one way to ruin a perfectly good shirt. Get off there.	match
+4-wet	You're getting more on you than you're leaving on the wood.	match
+4-wet	Keep your elbows clear of that.	match
+4-wet	No, sweetheart, sit down on the grass instead.	match
+4-wet	You've gone and put your arm right in the fresh paint.	match
+4-wet	Back up a little, you're touching it.	match
+4-wet	That apron of yours is picking up the blue.	match
+4-wet	Oh no, not against there, it's only just gone on.	match
+4-wet	You'll leave handprints if you do that.	match
+4-wet	Rest somewhere else, lad.	match
+4-wet	Look where you've put your hands, they're in the paint!	match
+4-wet	I'd leave that well alone for a good while yet.	match
+4-wet	Blue suits you, actually.	unknown
+4-wet	I think I need a little sit-down myself.	unknown
+4-wet	Where'd you get that apron?	unknown
+4-wet	You've earned a break, love.	unknown
+4-wet	My mother had one of those with a great big pocket in the front.	unknown
+4-wet	Oh, he's got stripes like a little zebra now.	unknown
+4-wet	Is it nearly lunchtime?	unknown
+4-wet	That's a nice spot to catch the sun.	unknown
+4-wet	I used to get such a bad back doing odd jobs.	unknown
+4-wet	Did you hear the phone go just then?	unknown
+4-wet	You're a right fashion plate, you are.	unknown
+4-wet	I wonder what he's got in that pocket.	unknown
+5-finish	You've only done a little bit!	match
+5-finish	What about the rest of the fence?	match
+5-finish	Get that lid back off, son.	match
+5-finish	There's loads left to do.	match
+5-finish	Keep going till it's all blue.	match
+5-finish	You missed a spot, mate. About half the garden's worth.	match
+5-finish	No, love, you've barely started.	match
+5-finish	Do those other boards as well.	match
+5-finish	I can still see an awful lot of wood.	match
+5-finish	Open it back up and finish the job.	match
+5-finish	All done? You haven't even got to the middle yet!	match
+5-finish	The whole thing needs a coat, dear.	match
+5-finish	There's a great big stretch there you haven't touched.	match
+5-finish	Pick that brush back up.	match
+5-finish	Nearly all of it's still brown, honey.	match
+5-finish	You've got all the way along there to go.	match
+5-finish	Don't put the paint away yet.	match
+5-finish	How about doing the rest while you're at it?	match
+5-finish	Nope, plenty more where that came from. Get painting.	match
+5-finish	See those plain ones there? You need to do those too.	match
+5-finish	You've left most of it bare.	match
+5-finish	Carry on down to the end, lad.	match
+5-finish	That's just the first bit, there's all that other... over there.	match
+5-finish	I'd save that thumbs up till you've covered the lot.	match
+5-finish	That's a lovely big grin.	unknown
+5-finish	Thumbs up to you too, mate!	unknown
+5-finish	I do like the bit you've done.	unknown
+5-finish	What's on after this?	unknown
+5-finish	Your uncle used to pay me a dollar to wash his car.	unknown
+5-finish	Fancy a cup of tea now?	unknown
+5-finish	He's very pleased with himself, isn't he?	unknown
+5-finish	Where's the dog got to?	unknown
+5-finish	That lid went on with a nice little pop.	unknown
+5-finish	We had a white picket fence at our first house.	unknown
+5-finish	Oh, you do make me laugh, dear.	unknown
+5-finish	Do we get to see him again tomorrow?	unknown

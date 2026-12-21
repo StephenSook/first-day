@@ -1,0 +1,181 @@
+key	words	expected
+1-flour	Not on your head, love!	match
+1-flour	Wrong way round, mate, the stuff goes down there, not up top.	match
+1-flour	Stop, not up there!	match
+1-flour	You missed the mixing basin completely.	match
+1-flour	Put it in the pot on the counter, dear.	match
+1-flour	What are you doing? Get that out of your hair and use the dish!	match
+1-flour	Wait, wait, tip it down into the...	match
+1-flour	Don't dump the whole sack on your face!	match
+1-flour	Eh, no, that's supposed to go inside the round thing in front of you.	match
+1-flour	Hang on, son, you're wearing it instead of mixing it.	match
+1-flour	Try again, sweetie, aim for the empty dish.	match
+1-flour	Oh no, dear, my word, you've tipped it straight onto your curls instead of the pot, put it down here!	match
+1-flour	Stop! You need to measure that into the container, not your noggin.	match
+1-flour	Not like that, bend down and pour it where the water goes.	match
+1-flour	Buddy, the container is sitting right there waiting for it.	match
+1-flour	You've got none in the vessel at all, start over.	match
+1-flour	Quit showering yourself and put some in the pan.	match
+1-flour	No, no, don't tip it upside down above your nose.	match
+1-flour	That's not how you start, dear, put it down in the basin.	match
+1-flour	Look where you're pouring, you've left the dish totally bare!	match
+1-flour	Come on now, aim lower, straight into the mixing dish.	match
+1-flour	Uh, no, keep it off your shirt and drop it in there.	match
+1-flour	Wrong target, pour the white stuff right onto the table or in the dish.	match
+1-flour	Hold it! Empty that packet down below, not over your scalp.	match
+1-flour	Cute apron.	unknown
+1-flour	My gran used to bake two loaves every single Tuesday.	unknown
+1-flour	Did you remember to put the kettle on?	unknown
+1-flour	Now where did I put my...	unknown
+1-flour	You've got such a friendly smile today, dear.	unknown
+1-flour	What's the weather doing outside right now?	unknown
+1-flour	You know, my sister tried making soda bread once back in seventy-eight and forgot she even turned the radio on.	unknown
+1-flour	Nice clean shirt you've got on there, mate!	unknown
+1-flour	I wonder what time the postman comes round here.	unknown
+1-flour	Ooh, I always liked baking days when I was little.	unknown
+1-flour	Is that a window behind him or a cupboard?	unknown
+1-flour	Well, you certainly know how to make an entrance, son.	unknown
+2-knead	Not the pillow, dear, press the lump on the tabletop!	match
+2-knead	Wrong thing, mate!	match
+2-knead	Put that seat pad back and work the sticky ball instead.	match
+2-knead	No, leave the chair alone and push the mixture around.	match
+2-knead	Hey, you haven't even touched the blob right next to you.	match
+2-knead	Stop punching the upholstery and roll the paste out!	match
+2-knead	Not the sofa bit, use the...	match
+2-knead	Look to your side, love, that round lump needs your hands.	match
+2-knead	Don't mash the fabric, use your palms on the real mix.	match
+2-knead	Eh, no, that's for sitting on, not baking!	match
+2-knead	Put the scarlet pad down and knead what's on the wood.	match
+2-knead	Come on, son, push your knuckles into the sticky mound, not the seat.	match
+2-knead	You're working the wrong thing altogether, grab the pale round one.	match
+2-knead	Oh, you're miles off, love, that's the chair pad you're pushing, the real stuff is right beside your elbow.	match
+2-knead	Hang on, buddy, you forgot the lump sitting on the worktop.	match
+2-knead	Drop that throw pillow and stretch out your batch!	match
+2-knead	Quit wrestling the chair thing, it won't turn into a loaf.	match
+2-knead	Try over here instead, dear, the real stuff hasn't moved an inch.	match
+2-knead	That's cloth, love, not what we're eating, push the blob down.	match
+2-knead	Wrong object! Press and fold the round mass on the counter.	match
+2-knead	Stop squeezing that velvet thing and touch the wet mix.	match
+2-knead	Not the padding, sweetie, get your fingers into the ball on the bench.	match
+2-knead	Look at the bench, your mixture is just sitting there waiting.	match
+2-knead	Leave the backrest alone and press the sticky stuff flat.	match
+2-knead	Nice red chair.	unknown
+2-knead	My hands used to ache something terrible in the winter.	unknown
+2-knead	Have you spoken to your sister yet this week?	unknown
+2-knead	Did I tell you what Margaret said...	unknown
+2-knead	You've got strong arms, haven't you, mate?	unknown
+2-knead	Wait, didn't we used to have dining chairs just like that?	unknown
+2-knead	Did anyone feed the cat before we sat down?	unknown
+2-knead	He reminds me so much of my nephew when he was young.	unknown
+2-knead	Ooh, I could really go for a cup of tea right now.	unknown
+2-knead	That's a lovely sunny spot by his window.	unknown
+2-knead	You look like you're getting a good workout anyway, son!	unknown
+2-knead	What was that programme we watched last night?	unknown
+3-rise	Not in the icebox, love, it needs somewhere cosy to puff up!	match
+3-rise	Too cold in there!	match
+3-rise	Take it right back out of the chiller and leave it on the counter.	match
+3-rise	No! It'll never grow if you freeze it like that.	match
+3-rise	Put a towel over the dish and keep it in the warm, dear.	match
+3-rise	Don't shut it in the...	match
+3-rise	Get that batch out of the refrigerator, son, it wants heat.	match
+3-rise	Oh no, you're going to stop the yeast completely in there!	match
+3-rise	Not on the icy rack, set it near the stove where it's snug.	match
+3-rise	Now listen, sweetie, yeast hates the frost, you've got to set that dish somewhere nice and cosy instead.	match
+3-rise	Pull that pot back out and put it by a sunny window instead.	match
+3-rise	No, dear, cover the top with a cloth and leave it out here.	match
+3-rise	You can't rest it next to the milk, buddy, it has to stay toasty.	match
+3-rise	Wrong appliance! Keep it out in the open where it's mild.	match
+3-rise	Don't chill it yet, let it swell up on the worktop first.	match
+3-rise	Wait a second, why are you putting it with the ice cubes?	match
+3-rise	Take it out, sweetie, cold air stops it from rising.	match
+3-rise	No, not behind that chilly door, leave it by the heater.	match
+3-rise	That's the cooler, mate, it wants a snug corner, not frost.	match
+3-rise	Stop! Bring that basin back onto the warm bench.	match
+3-rise	You'll ruin the rise if you lock it in the cold, love.	match
+3-rise	Put it somewhere draught-free and warm, not next to the butter!	match
+3-rise	Not in the chilled cabinet, cover it up on the table.	match
+3-rise	Hey, take it out of there before it turns solid!	match
+3-rise	Tidy kitchen.	unknown
+3-rise	Remember when we used to keep milk on the windowsill?	unknown
+3-rise	Are you feeling a bit chilly in here, dear?	unknown
+3-rise	Remind me after this to...	unknown
+3-rise	You're very neat and careful with your things, mate.	unknown
+3-rise	What day of the week is the bin collection again?	unknown
+3-rise	My mum never even owned a proper mixer, she did it all by hand.	unknown
+3-rise	Ooh, the light's gone a bit dim in the corner there.	unknown
+3-rise	Did you hear that bird singing outside just now?	unknown
+3-rise	I always forget where I put my reading glasses.	unknown
+3-rise	Well, at least he's keeping everything tidy, isn't he!	unknown
+3-rise	Tell me again what we're having for dinner tonight.	unknown
+4-oven	Open the door, love, it goes inside, not on the roof!	match
+4-oven	Inside, mate, inside!	match
+4-oven	Put the pan right into the middle rack, dear.	match
+4-oven	No, don't just park it on the stovetop and wait!	match
+4-oven	You have to slide the tray inside the hot box, son.	match
+4-oven	Pull the door open, it goes...	match
+4-oven	Not on top of the cooker, sweetie, underneath where the heat is.	match
+4-oven	That'll take till next Tuesday if you leave it on the flat top!	match
+4-oven	Open the front hatch and push the loaf dish onto the shelf.	match
+4-oven	Come on, buddy, you forgot to actually put it inside the range.	match
+4-oven	Take it off the surface and pop it behind the glass door.	match
+4-oven	Oh, you can stand there waiting all afternoon, dear, it won't bake unless you slide it behind the glass.	match
+4-oven	You need to slide that mould into the warm chamber, love.	match
+4-oven	Not up on the burners, mate, down inside the main box!	match
+4-oven	Stop waiting around, open the cooker and set it on the grill.	match
+4-oven	Wrong way! Lift the pan down and tuck it inside the heat.	match
+4-oven	Wait a minute, you haven't even opened the hatch yet!	match
+4-oven	Don't leave the case sitting in the cold air on top.	match
+4-oven	Put it right inside the stove, dear, or it'll stay raw forever.	match
+4-oven	Hey, it doesn't bake on the roof, get it onto the inner shelf!	match
+4-oven	Pull that front flap down and slide the tray in, son.	match
+4-oven	Uh, no, the heat's behind the glass, not up where you set it.	match
+4-oven	Stop resting up there and put the batch inside to roast.	match
+4-oven	You've left it outside the cooker altogether, try again!	match
+4-oven	Looks comfy, mate.	unknown
+4-oven	Wait till you smell fresh crust coming through the house.	unknown
+4-oven	Have you noticed how quiet the street is today?	unknown
+4-oven	I wonder if your uncle...	unknown
+4-oven	Do you fancy a biscuit while we're sitting here, dear?	unknown
+4-oven	That's a sturdy-looking kitchen range he's got there.	unknown
+4-oven	I think it's supposed to rain later this afternoon.	unknown
+4-oven	Good posture you've got there, mate, standing tall!	unknown
+4-oven	When did we last visit Auntie Carol?	unknown
+4-oven	Oh, nothing beats the smell of Sunday baking in the house.	unknown
+4-oven	Is that clock on his wall working or stopped?	unknown
+4-oven	Well, at least you look comfortable waiting, son!	unknown
+5-slice	Put that scoop down, love, grab a proper serrated knife!	match
+5-slice	Wrong tool, mate!	match
+5-slice	Stop! You need a serrated edge, not a round ladle.	match
+5-slice	No, dear, don't squash it with the back of that utensil.	match
+5-slice	Go get a carving tool from the drawer, son!	match
+5-slice	Look at what you're doing, you're flattening the crust to nothing!	match
+5-slice	Put that down, you need a...	match
+5-slice	Not with that tiny thing, sweetie, you need teeth on a blade.	match
+5-slice	Quit pounding it down, buddy, saw gently from side to side.	match
+5-slice	Oh no, stop crushing the middle, use a long kitchen blade!	match
+5-slice	That's for pudding or broth, love, not for carving slices.	match
+5-slice	Put the silver scoop away and take a real slicer out.	match
+5-slice	Oh bless you, you're flattening that lovely bake into a pancake, go fetch something with teeth from the drawer!	match
+5-slice	Don't mash it like potatoes, mate, go find a sharp cutter.	match
+5-slice	Stop pressing straight down with that round bit of metal!	match
+5-slice	You need a jagged blade to get through the crust, dear.	match
+5-slice	Wait, drop the little scoop before you ruin the whole batch!	match
+5-slice	No, no, that hasn't got an edge on it, use a proper carver.	match
+5-slice	Look at the mess you're making, son, switch to a sharp tool!	match
+5-slice	Wrong drawer, buddy, you want something long and pointy for cutting.	match
+5-slice	Stop smushing the soft inside and fetch the serrated saw!	match
+5-slice	Gently with a real slicer, love, not bashing it flat!	match
+5-slice	Don't dig at it with tableware meant for stew, use a sharp edge.	match
+5-slice	You're wrecking the shape, dear, put that down and grab a cutter!	match
+5-slice	Golden brown!	unknown
+5-slice	You look pleased as punch with yourself, mate.	unknown
+5-slice	I could eat a slice of toast with lots of butter right now.	unknown
+5-slice	Oh, that reminds me of...	unknown
+5-slice	My grandad always loved the crusty heel at the end.	unknown
+5-slice	Ooh, I bet that smells wonderful right out of the heat.	unknown
+5-slice	Have you seen my slippers anywhere around here?	unknown
+5-slice	We had a bakery round the corner from us when I was a girl.	unknown
+5-slice	You tried really hard today, didn't you, dear?	unknown
+5-slice	What time did you say the doctor's appointment was?	unknown
+5-slice	That wooden chopping board is rather nice, isn't it?	unknown
+5-slice	Well, nobody could say you're not enthusiastic, son!	unknown

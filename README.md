@@ -49,4 +49,9 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 ## What it doesn't claim
 
 It is not a treatment, and it has not been tested with people who have dementia. The 540 test
-sentences in `tests/convex/sentences.fixture.tsv` were written by two AI models, not by families.
+sentences in `tests/convex/sentences.fixture.tsv` were written by two AI models, not by families,
+and the garden's words were tuned on them.
+
+Gemini then wrote 180 sentences for each job that no word list was tuned on. Scored once, he acted
+on 79 to 88 percent of the corrections and left 85 to 90 percent of the chat alone
+(`tests/convex/heldout-*.fixture.tsv`). When he misses a correction, he asks which bit to change.
