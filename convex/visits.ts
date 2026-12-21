@@ -122,6 +122,7 @@ export const tell = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { token, filmKey, step, asides, words, how, job }) => {
+    if (job !== undefined && !isJob(job)) throw new ConvexError("He doesn't know that job.");
     const said = tidy(words);
     if (!said) return null;
     const visit = await openVisit(ctx, { token, filmKey }, job);

@@ -234,6 +234,17 @@ describe("the job", () => {
     await expect(
       t.mutation(api.visits.letHim, { ...visit, step: 0, job: "Garden" }),
     ).rejects.toThrow("that job");
+    // Even words that tidy away to nothing are refused, not quietly passed.
+    await expect(
+      t.mutation(api.visits.tell, {
+        ...visit,
+        step: 0,
+        asides: 0,
+        words: "   ",
+        how: "typed",
+        job: "pottery",
+      }),
+    ).rejects.toThrow("that job");
     expect(await get()).toBeNull();
   });
 
