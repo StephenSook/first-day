@@ -4,6 +4,8 @@ Visits with Dad go quiet, so a cartoon beginner turns up and does his old job al
 him how it's really done. The beginner writes it down in Dad's words, then does it right. The family
 keeps a short film and a card.
 
+Try it: https://wary-mule-300.convex.site
+
 The job on the front page is planting a sunflower. It has five steps. You can talk, type or tap.
 There is no login, score or timer.
 

@@ -3,17 +3,17 @@
 - **Project:** First Day
 - **Event:** Build Break
 - **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and does his old job all wrong. Dad tells him how it's really done, and the family keeps a short film and a card in Dad's words.
-- **Live app:** not deployed
-- **Repo:** none
-- **Frontend:** not deployed
-- **Convex deployment:** not deployed
+- **Live app:** https://wary-mule-300.convex.site
+- **Repo:** https://github.com/StephenSook/first-day
+- **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
+- **Convex deployment:** wary-mule-300 (production)
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
 - **Partner stack:** convex, assemblyai, hedra
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T20:14:48Z
+- **Last updated:** 2026-12-21T20:52:45Z
 
 ## Partner evidence
 
@@ -37,10 +37,18 @@ one script can't shut other people out (`convex/speech.ts`, `convex/caller.ts`, 
 Added automatic checks, a deploy script and a check of the live site (`.github/workflows/ci.yml`,
 `scripts/deploy.sh`, `e2e-live/smoke.spec.ts`).
 
-### 2026-12-21 - working tree
+### 2026-12-21 - 438cdec
 
 Fixed what an outside review of the first commit found: the microphone lets go when somebody stops
 it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
 next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
 `src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
 `e2e/trouble.spec.ts`, `convex/visits.test.ts`).
+
+### 2026-12-21 - working tree
+
+Put it online: public repo, Convex production deployment `wary-mule-300` with the site on Convex
+static hosting, and the AssemblyAI key stored only in Convex. The secret scan now covers every
+commit, merges included, and fails if it covers too few (`scripts/scan-secrets.sh`). Checked on the
+live site: a whole visit and erase (`e2e-live/smoke.spec.ts`), and talking on laptop and phone sizes
+(`e2e-live/talk.spec.ts`), with words written down about 6 seconds after speaking.
