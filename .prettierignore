@@ -5,3 +5,5 @@ playwright-report
 test-results
 package-lock.json
 .convex
+# Written by scripts/make_clips.py, which would undo any reformatting on its next run
+scripts/out/ledger.json

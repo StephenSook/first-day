@@ -31,13 +31,13 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 
 ## How it works
 
-| What you see                                      | Where it is                                                 |
-| ------------------------------------------------- | ----------------------------------------------------------- |
-| The visit, live on every screen that joins it     | `convex/visits.ts`, a Convex query and mutations            |
-| Deciding if a sentence is about his mistake       | `convex/listen.ts`, plain rules that run in the browser too |
-| Words appearing while somebody talks              | `src/ears.ts`, AssemblyAI streaming with a 15-second token  |
-| His voice                                         | `public/voice`, made once with AssemblyAI text to speech    |
-| The ten clips of him getting it wrong, then right | `public/clips`, made once with Hedra                        |
+| What you see                                             | Where it is                                                                         |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                    |
+| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                         |
+| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                          |
+| His voice                                                | `public/voice`, made once with AssemblyAI text to speech                            |
+| Each job's ten clips of him getting it wrong, then right | `public/clips`, made once with Hedra. `/made` shows each one and what Hedra charged |
 
 ## What it keeps
 

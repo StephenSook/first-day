@@ -13,13 +13,13 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T22:44:04Z
+- **Last updated:** 2026-12-21T23:44:11Z
 
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
-- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`)
+- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`, and the `/made` page shows them: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
 
 ## Log
 
@@ -78,3 +78,11 @@ no longer counts as a cup of tea (`jobs/bread.ts`, `jobs/fence.ts`, `convex/list
 wrote 180 more per job that nothing was tuned on. Scored once, he acted on 79 to 88 percent of the
 corrections and left 85 to 90 percent of the chat alone. The sets are pinned by hash and the scores
 are floors in `tests/convex/listen.test.ts`. All sentences are model-written, not real families.
+
+### 2026-12-21 - a2497b5
+
+A How he was made page at `/made` shows every Hedra job: each picture and clip, its model, what
+Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now in the repo. The
+totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
+`public/clips` to its job and checks that each clip starts on the picture before it. The front page
+links to it, and the ledger loads only on that page.

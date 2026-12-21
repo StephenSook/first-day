@@ -1,0 +1,1535 @@
+{
+ "0-start": {
+  "model": "nano-banana-3",
+  "estimate": 0.066508,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. He stands beside the empty garden bed holding a shovel and smiles. The sunflower waits in a clay pot on the grass.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "idem": "first-day-0-start-1797878698",
+  "job_id": "job_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2",
+  "sent": 1797878699.360089,
+  "cost": 0.045742,
+  "seconds": 12,
+  "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+ },
+ "1-dig-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.068332,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. He holds the shovel upside down: the metal blade is up in the air and he pokes the soil with the wooden handle.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    }
+   ]
+  },
+  "idem": "first-day-1-dig-wrong-1797878712",
+  "job_id": "job_b469b50a-21d3-4b36-8ba6-6de0fa53c658",
+  "sent": 1797878712.93981,
+  "cost": 0.049908,
+  "seconds": 20,
+  "asset_id": "asset_b469b50a-21d3-4b36-8ba6-6de0fa53c658"
+ },
+ "1-dig-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070006,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. The shovel is the right way up, its metal blade in the soil, and there is one round hole in the garden bed.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_b469b50a-21d3-4b36-8ba6-6de0fa53c658"
+    }
+   ]
+  },
+  "idem": "first-day-1-dig-right-1797878733",
+  "job_id": "job_5de11d83-19c5-4aee-bc52-4cc80f1a9ca6",
+  "sent": 1797878734.526885,
+  "cost": 0.058525,
+  "seconds": 20,
+  "asset_id": "asset_5de11d83-19c5-4aee-bc52-4cc80f1a9ca6"
+ },
+ "2-plant-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070034,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. The sunflower is planted upside down in the hole: the yellow flower is buried and the bare roots stick straight up in the air.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_5de11d83-19c5-4aee-bc52-4cc80f1a9ca6"
+    }
+   ]
+  },
+  "idem": "first-day-2-plant-wrong-1797878755",
+  "job_id": "job_c9afb9cd-f542-46f4-81c7-fb2b401b365b",
+  "sent": 1797878756.1131551,
+  "cost": 0.06112,
+  "seconds": 26,
+  "asset_id": "asset_c9afb9cd-f542-46f4-81c7-fb2b401b365b"
+ },
+ "2-plant-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.07,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. The sunflower stands the right way up in the hole, roots down in the hole and yellow flower at the top.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_c9afb9cd-f542-46f4-81c7-fb2b401b365b"
+    }
+   ]
+  },
+  "idem": "first-day-2-plant-right-1797878782",
+  "job_id": "job_903a93bb-7a36-4519-b707-fc26f6fe2a43",
+  "sent": 1797878782.932908,
+  "cost": 0.054418,
+  "seconds": 21,
+  "asset_id": "asset_903a93bb-7a36-4519-b707-fc26f6fe2a43"
+ },
+ "3-soil-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.07001,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. A huge heap of soil covers the whole sunflower. Only the tip of one yellow petal shows at the top of the heap.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_903a93bb-7a36-4519-b707-fc26f6fe2a43"
+    }
+   ]
+  },
+  "idem": "first-day-3-soil-wrong-1797878804",
+  "job_id": "job_56393a8b-768e-401b-bc11-9980e099a1d1",
+  "sent": 1797878804.6545842,
+  "cost": 0.053393,
+  "seconds": 21,
+  "asset_id": "asset_56393a8b-768e-401b-bc11-9980e099a1d1"
+ },
+ "3-soil-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070001,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. The soil is flat and level around the bottom of the stem, and the whole sunflower stands clear above it.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_56393a8b-768e-401b-bc11-9980e099a1d1"
+    }
+   ]
+  },
+  "idem": "first-day-3-soil-right-1797878825",
+  "job_id": "job_e9a9e59c-e2f1-4221-b38a-5b39d6dbcd09",
+  "sent": 1797878826.561887,
+  "cost": 0.064707,
+  "seconds": 18,
+  "asset_id": "asset_e9a9e59c-e2f1-4221-b38a-5b39d6dbcd09"
+ },
+ "4-water-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070028,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. He waters the stone gnome with a big metal watering can. Water pours on the gnome's head. The sunflower is dry and droops.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_e9a9e59c-e2f1-4221-b38a-5b39d6dbcd09"
+    }
+   ]
+  },
+  "idem": "first-day-4-water-wrong-1797878845",
+  "job_id": "job_ee7618bd-fd73-4b61-bc2a-8ad860d7b084",
+  "sent": 1797878845.960261,
+  "cost": 0.046657,
+  "seconds": 15,
+  "asset_id": "asset_ee7618bd-fd73-4b61-bc2a-8ad860d7b084"
+ },
+ "5-sun-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070016,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. A large brown cardboard box sits upside down over the sunflower and hides it completely. Bright sun is in the sky.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_0316a3d5-c0d3-44d6-97aa-664b1e56354a"
+    }
+   ]
+  },
+  "idem": "first-day-5-sun-wrong-1797878883",
+  "job_id": "job_ea035d56-b81d-4145-afeb-2671fd073f6b",
+  "sent": 1797878884.252434,
+  "cost": 0.05618,
+  "seconds": 18,
+  "asset_id": "asset_ea035d56-b81d-4145-afeb-2671fd073f6b"
+ },
+ "5-sun-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070037,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. The cardboard box lies on the grass far from the bed. The tall sunflower stands in bright sun and the man smiles with open arms.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_ea035d56-b81d-4145-afeb-2671fd073f6b"
+    }
+   ]
+  },
+  "idem": "first-day-5-sun-right-1797878902",
+  "job_id": "job_91e8803d-02ec-43ee-8e57-a38777d2f0ec",
+  "sent": 1797878903.4122298,
+  "cost": 0.057139,
+  "seconds": 20,
+  "asset_id": "asset_91e8803d-02ec-43ee-8e57-a38777d2f0ec"
+ },
+ "4-water-right-old": {
+  "model": "nano-banana-3",
+  "estimate": 0.07,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. He waters the soil at the bottom of the sunflower with the metal watering can. The gnome is behind him.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_ee7618bd-fd73-4b61-bc2a-8ad860d7b084"
+    }
+   ]
+  },
+  "idem": "first-day-4-water-right-1797878861",
+  "job_id": "job_0316a3d5-c0d3-44d6-97aa-664b1e56354a",
+  "sent": 1797878862.3332648,
+  "cost": 0.056967,
+  "seconds": 20,
+  "asset_id": "asset_0316a3d5-c0d3-44d6-97aa-664b1e56354a"
+ },
+ "4-water-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070136,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. One small garden bed, one yellow sunflower plant, one stone gnome beside the bed. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same garden, same camera and same drawing style as the reference pictures. He waters the soil at the bottom of the upright sunflower with the metal watering can. The stone gnome stands in its usual place on the grass at the right front corner of the bed, and it is dry.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_ee7618bd-fd73-4b61-bc2a-8ad860d7b084"
+    }
+   ]
+  },
+  "idem": "first-day-4-water-right-1797878940",
+  "job_id": "job_33ef6b12-9cc3-4e65-a89c-5f9584b99e93",
+  "sent": 1797878941.612275,
+  "cost": 0.060574,
+  "seconds": 26,
+  "asset_id": "asset_33ef6b12-9cc3-4e65-a89c-5f9584b99e93"
+ },
+ "clip-5-sun-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts a large cardboard box over the sunflower and hides it from the sun. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_33ef6b12-9cc3-4e65-a89c-5f9584b99e93"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_ea035d56-b81d-4145-afeb-2671fd073f6b"
+   }
+  },
+  "idem": "first-day-clip-5-sun-wrong-1797879003",
+  "job_id": "job_e1edfdf4-51a7-40d8-833c-425c0f4b8e44",
+  "sent": 1797879003.865215,
+  "cost": 0.2,
+  "seconds": 18,
+  "asset_id": "asset_e1edfdf4-51a7-40d8-833c-425c0f4b8e44"
+ },
+ "clip-4-water-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He picks up a watering can and pours the water over the stone gnome, not the drooping plant. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_e9a9e59c-e2f1-4221-b38a-5b39d6dbcd09"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_ee7618bd-fd73-4b61-bc2a-8ad860d7b084"
+   }
+  },
+  "idem": "first-day-clip-4-water-wrong-1797879003",
+  "job_id": "job_06f2630f-38e6-4dfd-b7b7-d06d6a8fb1df",
+  "sent": 1797879003.857019,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_06f2630f-38e6-4dfd-b7b7-d06d6a8fb1df"
+ },
+ "clip-2-plant-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He takes the sunflower from its pot, turns it over and plants it upside down, roots in the air. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_5de11d83-19c5-4aee-bc52-4cc80f1a9ca6"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_c9afb9cd-f542-46f4-81c7-fb2b401b365b"
+   }
+  },
+  "idem": "first-day-clip-2-plant-wrong-1797879003",
+  "job_id": "job_4ad2352a-351e-43f2-a48b-81dbda9992e2",
+  "sent": 1797879003.899714,
+  "cost": 0.2,
+  "seconds": 26,
+  "asset_id": "asset_4ad2352a-351e-43f2-a48b-81dbda9992e2"
+ },
+ "clip-1-dig-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He turns the shovel upside down and pokes the soil with the wooden handle. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_b469b50a-21d3-4b36-8ba6-6de0fa53c658"
+   }
+  },
+  "idem": "first-day-clip-1-dig-wrong-1797879003",
+  "job_id": "job_207fa1ca-8b6d-4ec0-bad7-1f6db5eca72f",
+  "sent": 1797879003.874912,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_207fa1ca-8b6d-4ec0-bad7-1f6db5eca72f"
+ },
+ "clip-3-soil-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He shovels far too much soil until the whole sunflower is buried under a big heap. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_903a93bb-7a36-4519-b707-fc26f6fe2a43"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_56393a8b-768e-401b-bc11-9980e099a1d1"
+   }
+  },
+  "idem": "first-day-clip-3-soil-wrong-1797879003",
+  "job_id": "job_e8b0d64a-b74b-49df-9e4d-1bb89e02dc9d",
+  "sent": 1797879003.879444,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_e8b0d64a-b74b-49df-9e4d-1bb89e02dc9d"
+ },
+ "clip-3-soil-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He brushes the heap of soil away until the soil is flat and the whole sunflower stands clear.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_56393a8b-768e-401b-bc11-9980e099a1d1"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_e9a9e59c-e2f1-4221-b38a-5b39d6dbcd09"
+   }
+  },
+  "idem": "first-day-clip-3-soil-right-1797881414",
+  "job_id": "job_f1691e26-1f94-4ec4-a6eb-03e35dc313c2",
+  "sent": 1797881415.4763231,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_f1691e26-1f94-4ec4-a6eb-03e35dc313c2"
+ },
+ "clip-2-plant-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He pulls the plant out, turns it over and sets it in the hole with the roots down and the flower up.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_c9afb9cd-f542-46f4-81c7-fb2b401b365b"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_903a93bb-7a36-4519-b707-fc26f6fe2a43"
+   }
+  },
+  "idem": "first-day-clip-2-plant-right-1797881414",
+  "job_id": "job_12167ec5-5fc3-426d-9390-96e893f8f12c",
+  "sent": 1797881414.994988,
+  "cost": 0.2,
+  "seconds": 26,
+  "asset_id": "asset_12167ec5-5fc3-426d-9390-96e893f8f12c"
+ },
+ "clip-4-water-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He moves the watering can away from the gnome and pours the water on the soil under the sunflower.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_ee7618bd-fd73-4b61-bc2a-8ad860d7b084"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_33ef6b12-9cc3-4e65-a89c-5f9584b99e93"
+   }
+  },
+  "idem": "first-day-clip-4-water-right-1797881414",
+  "job_id": "job_ba3a0fee-3aec-4f30-ba9f-29ed2a9b8016",
+  "sent": 1797881415.011939,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_ba3a0fee-3aec-4f30-ba9f-29ed2a9b8016"
+ },
+ "clip-5-sun-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He lifts the cardboard box off and puts it aside. The sunflower stands in the bright sun and he smiles.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_ea035d56-b81d-4145-afeb-2671fd073f6b"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_91e8803d-02ec-43ee-8e57-a38777d2f0ec"
+   }
+  },
+  "idem": "first-day-clip-5-sun-right-1797881414",
+  "job_id": "job_a3363988-baab-4024-abb1-5bd41919d6b3",
+  "sent": 1797881415.000989,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_a3363988-baab-4024-abb1-5bd41919d6b3"
+ },
+ "clip-1-dig-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He looks at the shovel, turns it the right way up and digs one round hole with the metal blade.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_b469b50a-21d3-4b36-8ba6-6de0fa53c658"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_5de11d83-19c5-4aee-bc52-4cc80f1a9ca6"
+   }
+  },
+  "idem": "first-day-clip-1-dig-right-1797881414",
+  "job_id": "job_2ddf46cf-7c98-4d69-9679-7c35f6d16c6e",
+  "sent": 1797881415.489867,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_2ddf46cf-7c98-4d69-9679-7c35f6d16c6e"
+ },
+ "bread/0-start": {
+  "model": "nano-banana-3",
+  "estimate": 0.068704,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. The same man, in the same clothes and the same drawing style as the reference picture, now in a new place. He stands behind the table and smiles. On the table: one big empty mixing bowl, one paper bag of flour, one loaf tin and a folded tea towel. A kitchen chair with a red cushion stands beside the table. The fridge and the oven are shut.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    }
+   ]
+  },
+  "idem": "first-day-bread-0-start-1797889082",
+  "job_id": "job_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e",
+  "sent": 1797889083.3978088,
+  "cost": 0.060448,
+  "seconds": 23,
+  "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+ },
+ "bread/1-flour-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.0686,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. He holds the open paper bag of flour upside down over his own head. A white cloud of flour covers his hair, face and shoulders. The mixing bowl on the table is still empty.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    }
+   ]
+  },
+  "idem": "first-day-bread-1-flour-wrong-1797889107",
+  "job_id": "job_2cbf5011-f3d6-4c78-b9b1-0f0ecb93ed53",
+  "sent": 1797889107.877342,
+  "cost": 0.054892,
+  "seconds": 26,
+  "asset_id": "asset_2cbf5011-f3d6-4c78-b9b1-0f0ecb93ed53"
+ },
+ "bread/1-flour-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070225,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. His hair and shoulders are clean. He pours flour from the paper bag into the big mixing bowl, and the bowl is half full of white flour.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_2cbf5011-f3d6-4c78-b9b1-0f0ecb93ed53"
+    }
+   ]
+  },
+  "idem": "first-day-bread-1-flour-right-1797889133",
+  "job_id": "job_b71831a4-7db0-4150-80c6-a124281fa3c9",
+  "sent": 1797889134.592572,
+  "cost": 0.050568,
+  "seconds": 18,
+  "asset_id": "asset_b71831a4-7db0-4150-80c6-a124281fa3c9"
+ },
+ "bread/2-knead-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070249,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. A round ball of pale dough sits on the table beside the bowl, untouched. He kneads the red cushion from the chair on the table with both fists instead.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_b71831a4-7db0-4150-80c6-a124281fa3c9"
+    }
+   ]
+  },
+  "idem": "first-day-bread-2-knead-wrong-1797889152",
+  "job_id": "job_8916cadc-1277-421a-b3a8-f7fb0e386ad5",
+  "sent": 1797889153.532358,
+  "cost": 0.053512,
+  "seconds": 18,
+  "asset_id": "asset_8916cadc-1277-421a-b3a8-f7fb0e386ad5"
+ },
+ "bread/2-knead-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070184,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. He kneads the ball of pale dough on the floured table with both hands. The red cushion is back on the chair.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_8916cadc-1277-421a-b3a8-f7fb0e386ad5"
+    }
+   ]
+  },
+  "idem": "first-day-bread-2-knead-right-1797889171",
+  "job_id": "job_327d69c7-8842-4670-bb00-6b4b32e7c6c7",
+  "sent": 1797889172.4216619,
+  "cost": 0.053209,
+  "seconds": 18,
+  "asset_id": "asset_327d69c7-8842-4670-bb00-6b4b32e7c6c7"
+ },
+ "bread/3-rise-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070232,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. The fridge door is wide open and frost covers its shelves. He puts the mixing bowl with the dough in it onto a cold shelf inside the fridge.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_327d69c7-8842-4670-bb00-6b4b32e7c6c7"
+    }
+   ]
+  },
+  "idem": "first-day-bread-3-rise-wrong-1797889190",
+  "job_id": "job_e455526c-bbbb-4afd-9387-f3984a85fe39",
+  "sent": 1797889191.337402,
+  "cost": 0.070232,
+  "seconds": 32,
+  "asset_id": "asset_e455526c-bbbb-4afd-9387-f3984a85fe39"
+ },
+ "bread/3-rise-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070249,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. The fridge door is shut. The mixing bowl sits on the sunny windowsill under the tea towel, and the dough has risen into a big puffy dome above the rim.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_e455526c-bbbb-4afd-9387-f3984a85fe39"
+    }
+   ]
+  },
+  "idem": "first-day-bread-3-rise-right-1797889223",
+  "job_id": "job_23a2b3b0-0f58-433c-b0d9-b899be03fbb0",
+  "sent": 1797889224.173513,
+  "cost": 0.056084,
+  "seconds": 21,
+  "asset_id": "asset_23a2b3b0-0f58-433c-b0d9-b899be03fbb0"
+ },
+ "bread/4-oven-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070226,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. The loaf tin, full of risen dough, sits on top of the shut oven, not inside it. He stands beside the oven with his arms folded, pleased.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_23a2b3b0-0f58-433c-b0d9-b899be03fbb0"
+    }
+   ]
+  },
+  "idem": "first-day-bread-4-oven-wrong-1797889245",
+  "job_id": "job_9fb2a5dc-76a6-4376-8c6d-fe079bed415d",
+  "sent": 1797889249.1049018,
+  "cost": 0.060809,
+  "seconds": 23,
+  "asset_id": "asset_9fb2a5dc-76a6-4376-8c6d-fe079bed415d"
+ },
+ "bread/4-oven-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070261,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. Nothing is on top of the oven. The oven door is shut, and through its glass window the loaf tin sits on the middle shelf inside. He wears one thick oven glove.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_9fb2a5dc-76a6-4376-8c6d-fe079bed415d"
+    }
+   ]
+  },
+  "idem": "first-day-bread-4-oven-right-1797889272",
+  "job_id": "job_ddd3a602-724b-4942-af34-101073ccd2d6",
+  "sent": 1797889273.7700648,
+  "cost": 0.059359,
+  "seconds": 18,
+  "asset_id": "asset_ddd3a602-724b-4942-af34-101073ccd2d6"
+ },
+ "bread/5-slice-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070274,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. A golden-brown baked loaf sits on a wooden board on the table. He saws at it with a small soup spoon. The loaf is squashed flat in the middle and crumbs are everywhere.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_ddd3a602-724b-4942-af34-101073ccd2d6"
+    }
+   ]
+  },
+  "idem": "first-day-bread-5-slice-wrong-1797889292",
+  "job_id": "job_245fbc14-71a8-4446-be9f-a34c4764664a",
+  "sent": 1797889292.964875,
+  "cost": 0.046748,
+  "seconds": 15,
+  "asset_id": "asset_245fbc14-71a8-4446-be9f-a34c4764664a"
+ },
+ "bread/5-slice-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.07027,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small home kitchen seen from the front: one wooden table in the middle, a tall white fridge on the left, a white oven on the right, one window with a wide windowsill and sunlight behind the table. Fixed wide camera, daylight. No text, no letters, no logos, no other people. Same man, same clothes, same kitchen, same camera and same drawing style as the reference pictures. The golden loaf on the board is whole and round again. Three neat slices of bread lie beside it, a long bread knife rests on the board, and he smiles with open arms.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_245fbc14-71a8-4446-be9f-a34c4764664a"
+    }
+   ]
+  },
+  "idem": "first-day-bread-5-slice-right-1797889308",
+  "job_id": "job_dc33c4f6-c56a-49d6-9e74-62ca02c8e00d",
+  "sent": 1797889309.489354,
+  "cost": 0.05459,
+  "seconds": 21,
+  "asset_id": "asset_dc33c4f6-c56a-49d6-9e74-62ca02c8e00d"
+ },
+ "fence/0-start": {
+  "model": "nano-banana-3",
+  "estimate": 0.068542,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. The same man, in the same clothes and the same drawing style as the reference picture, now in a new place. Sunny daylight. He stands in front of the bare fence and smiles. On the grass: one open tin of bright blue paint, one wide paintbrush, and a white mug of coffee on an upturned bucket.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2"
+    }
+   ]
+  },
+  "idem": "first-day-fence-0-start-1797889331",
+  "job_id": "job_3552f396-3160-4b31-8b37-b747eb57ec4e",
+  "sent": 1797889331.791873,
+  "cost": 0.068542,
+  "seconds": 43,
+  "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+ },
+ "fence/1-dip-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.068531,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. He dips the paintbrush into the white mug of coffee, not the blue paint. Brown coffee drips from the brush. The tin of blue paint sits untouched on the grass.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    }
+   ]
+  },
+  "idem": "first-day-fence-1-dip-wrong-1797889375",
+  "job_id": "job_c0481577-2ba0-49d5-840b-96d57edde942",
+  "sent": 1797889375.902354,
+  "cost": 0.05415,
+  "seconds": 20,
+  "asset_id": "asset_c0481577-2ba0-49d5-840b-96d57edde942"
+ },
+ "fence/1-dip-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070154,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. He dips the brush into the open tin of bright blue paint and the bristles are blue. The coffee mug stands on the bucket.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_c0481577-2ba0-49d5-840b-96d57edde942"
+    }
+   ]
+  },
+  "idem": "first-day-fence-1-dip-right-1797889396",
+  "job_id": "job_3be92935-4c8c-4890-bebe-6620a824f034",
+  "sent": 1797889397.321575,
+  "cost": 0.051168,
+  "seconds": 15,
+  "asset_id": "asset_3be92935-4c8c-4890-bebe-6620a824f034"
+ },
+ "fence/2-paint-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070235,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. A long bright blue stripe is painted across the green grass in front of the fence. All eight fence boards are still bare wood. He bends down with the blue brush at the grass.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_3be92935-4c8c-4890-bebe-6620a824f034"
+    }
+   ]
+  },
+  "idem": "first-day-fence-2-paint-wrong-1797889412",
+  "job_id": "job_301a0ef3-0d8a-490b-b2f1-e6721e95fc57",
+  "sent": 1797889412.966773,
+  "cost": 0.070235,
+  "seconds": 12,
+  "asset_id": "asset_301a0ef3-0d8a-490b-b2f1-e6721e95fc57"
+ },
+ "fence/2-paint-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070189,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. The grass is all green again. He paints the first fence board bright blue with a long upward stroke. One board is blue and seven are bare wood.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_301a0ef3-0d8a-490b-b2f1-e6721e95fc57"
+    }
+   ]
+  },
+  "idem": "first-day-fence-2-paint-right-1797889425",
+  "job_id": "job_c9fe3279-a19f-4ecc-9298-d4cceed7486e",
+  "sent": 1797889426.5109792,
+  "cost": 0.060917,
+  "seconds": 21,
+  "asset_id": "asset_c9fe3279-a19f-4ecc-9298-d4cceed7486e"
+ },
+ "fence/3-rain-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070157,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Dark grey clouds and heavy rain. He keeps painting the second fence board in the rain, and blue paint runs down the wet boards in streaks.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_c9fe3279-a19f-4ecc-9298-d4cceed7486e"
+    }
+   ]
+  },
+  "idem": "first-day-fence-3-rain-wrong-1797889447",
+  "job_id": "job_6092704c-e658-4f43-beed-8d964b1f45de",
+  "sent": 1797889448.337684,
+  "cost": 0.053028,
+  "seconds": 18,
+  "asset_id": "asset_6092704c-e658-4f43-beed-8d964b1f45de"
+ },
+ "fence/3-rain-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070156,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. The rain has stopped and the sun is out. Two fence boards are smooth bright blue and six are bare wood. He stands back holding the brush.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_6092704c-e658-4f43-beed-8d964b1f45de"
+    }
+   ]
+  },
+  "idem": "first-day-fence-3-rain-right-1797889466",
+  "job_id": "job_bacdd079-ca91-4586-9f55-363b4afab9f4",
+  "sent": 1797889467.579642,
+  "cost": 0.070156,
+  "seconds": 43,
+  "asset_id": "asset_bacdd079-ca91-4586-9f55-363b4afab9f4"
+ },
+ "fence/4-wet-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070211,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. He leans on the two wet blue boards with both hands and forearms to rest. His hands, his white sleeves and the front of his apron are now striped bright blue.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_bacdd079-ca91-4586-9f55-363b4afab9f4"
+    }
+   ]
+  },
+  "idem": "first-day-fence-4-wet-wrong-1797889510",
+  "job_id": "job_acb1f39f-64a7-4155-9f15-436f6c5f6738",
+  "sent": 1797889511.561242,
+  "cost": 0.070211,
+  "seconds": 34,
+  "asset_id": "asset_acb1f39f-64a7-4155-9f15-436f6c5f6738"
+ },
+ "fence/4-wet-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070208,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. He stands one step away from the fence with his hands behind his back and does not touch it. His sleeves are clean white. Two boards are smooth bright blue.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_acb1f39f-64a7-4155-9f15-436f6c5f6738"
+    }
+   ]
+  },
+  "idem": "first-day-fence-4-wet-right-1797889546",
+  "job_id": "job_2caefba8-4f0f-4013-a10b-4fd64d4d284e",
+  "sent": 1797889547.1384041,
+  "cost": 0.065773,
+  "seconds": 21,
+  "asset_id": "asset_2caefba8-4f0f-4013-a10b-4fd64d4d284e"
+ },
+ "fence/5-finish-wrong": {
+  "model": "nano-banana-3",
+  "estimate": 0.070171,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. The lid is on the paint tin and he gives a big thumbs up, but only two fence boards are blue and the other six are still bare wood.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_2caefba8-4f0f-4013-a10b-4fd64d4d284e"
+    }
+   ]
+  },
+  "idem": "first-day-fence-5-finish-wrong-1797889568",
+  "job_id": "job_e4a4880e-bcc6-45af-8c32-de12b4205a27",
+  "sent": 1797889569.318269,
+  "cost": 0.070171,
+  "seconds": 15,
+  "asset_id": "asset_e4a4880e-bcc6-45af-8c32-de12b4205a27"
+ },
+ "fence/5-finish-right": {
+  "model": "nano-banana-3",
+  "estimate": 0.070111,
+  "input": {
+   "prompt": "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. A small back yard: one short wooden picket fence of eight bare wooden boards across the middle, green grass in front of it, one small tree on the left. Fixed wide camera. No text, no letters, no logos, no other people. Same man, same clothes, same yard, same fence, same camera and same drawing style as the reference pictures. Sunny daylight. All eight fence boards are bright blue. The lid is on the tin and he smiles with open arms.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "images": [
+    {
+     "source": "asset",
+     "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+    },
+    {
+     "source": "asset",
+     "asset_id": "asset_e4a4880e-bcc6-45af-8c32-de12b4205a27"
+    }
+   ]
+  },
+  "idem": "first-day-fence-5-finish-right-1797889585",
+  "job_id": "job_03835a49-1b38-47bd-80f3-3b8546b7cbe7",
+  "sent": 1797889585.804606,
+  "cost": 0.059455,
+  "seconds": 26,
+  "asset_id": "asset_03835a49-1b38-47bd-80f3-3b8546b7cbe7"
+ },
+ "bread/clip-2-knead-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He tips a ball of dough out of the bowl, then grabs the red cushion from the chair and kneads the cushion instead of the dough. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_b71831a4-7db0-4150-80c6-a124281fa3c9"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_8916cadc-1277-421a-b3a8-f7fb0e386ad5"
+   }
+  },
+  "idem": "first-day-bread-clip-2-knead-wrong-1797889770",
+  "job_id": "job_90f7da58-9fd7-49df-871c-20922ae21f9e",
+  "sent": 1797889771.14685,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_90f7da58-9fd7-49df-871c-20922ae21f9e"
+ },
+ "bread/clip-4-oven-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the risen dough in the loaf tin, sets the tin on top of the shut oven and folds his arms to wait. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_23a2b3b0-0f58-433c-b0d9-b899be03fbb0"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_9fb2a5dc-76a6-4376-8c6d-fe079bed415d"
+   }
+  },
+  "idem": "first-day-bread-clip-4-oven-wrong-1797889770",
+  "job_id": "job_6fa41163-4679-49c2-9e60-82ffbc7d973c",
+  "sent": 1797889771.138124,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_6fa41163-4679-49c2-9e60-82ffbc7d973c"
+ },
+ "bread/clip-5-slice-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the baked loaf on a wooden board and tries to cut it with a small soup spoon, squashing it. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_ddd3a602-724b-4942-af34-101073ccd2d6"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_245fbc14-71a8-4446-be9f-a34c4764664a"
+   }
+  },
+  "idem": "first-day-bread-clip-5-slice-wrong-1797889770",
+  "job_id": "job_4311032a-f6b5-4709-a60b-8a01bd7a8132",
+  "sent": 1797889771.04654,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_4311032a-f6b5-4709-a60b-8a01bd7a8132"
+ },
+ "bread/clip-3-rise-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the dough in the bowl, opens the fridge and puts the bowl on a cold shelf inside. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_327d69c7-8842-4670-bb00-6b4b32e7c6c7"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_e455526c-bbbb-4afd-9387-f3984a85fe39"
+   }
+  },
+  "idem": "first-day-bread-clip-3-rise-wrong-1797889770",
+  "job_id": "job_aa84934e-e5be-44e1-9921-5e1657b71092",
+  "sent": 1797889771.031908,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_aa84934e-e5be-44e1-9921-5e1657b71092"
+ },
+ "bread/clip-1-flour-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He lifts the bag of flour high and pours it over his own head, not into the bowl. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_f1b23b1b-937b-49e4-b6b9-6c4b1df8a63e"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_2cbf5011-f3d6-4c78-b9b1-0f0ecb93ed53"
+   }
+  },
+  "idem": "first-day-bread-clip-1-flour-wrong-1797889770",
+  "job_id": "job_1c0830fe-19d9-4e5e-9992-16d4423c271b",
+  "sent": 1797889771.1584032,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_1c0830fe-19d9-4e5e-9992-16d4423c271b"
+ },
+ "bread/clip-4-oven-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He lifts the tin off the top of the oven, opens the oven door, slides the tin onto the shelf inside and shuts the door.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_9fb2a5dc-76a6-4376-8c6d-fe079bed415d"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_ddd3a602-724b-4942-af34-101073ccd2d6"
+   }
+  },
+  "idem": "first-day-bread-clip-4-oven-right-1797889798",
+  "job_id": "job_16ce9e06-c1cd-493b-bdc2-336d6173387e",
+  "sent": 1797889799.5764532,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_16ce9e06-c1cd-493b-bdc2-336d6173387e"
+ },
+ "bread/clip-2-knead-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the red cushion back on the chair and kneads the dough with both hands, pressing and folding it.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_8916cadc-1277-421a-b3a8-f7fb0e386ad5"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_327d69c7-8842-4670-bb00-6b4b32e7c6c7"
+   }
+  },
+  "idem": "first-day-bread-clip-2-knead-right-1797889798",
+  "job_id": "job_3869001a-02bd-45ac-be91-3224af84b1a0",
+  "sent": 1797889799.607063,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_3869001a-02bd-45ac-be91-3224af84b1a0"
+ },
+ "bread/clip-1-flour-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He shakes the flour out of his hair, then pours the flour from the bag into the mixing bowl.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_2cbf5011-f3d6-4c78-b9b1-0f0ecb93ed53"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_b71831a4-7db0-4150-80c6-a124281fa3c9"
+   }
+  },
+  "idem": "first-day-bread-clip-1-flour-right-1797889798",
+  "job_id": "job_d47258b1-c104-4989-a2ce-56037b080178",
+  "sent": 1797889799.709902,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_d47258b1-c104-4989-a2ce-56037b080178"
+ },
+ "bread/clip-3-rise-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He takes the bowl out of the fridge, shuts the door, sets the bowl on the sunny windowsill and covers it with the tea towel. The dough slowly rises.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_e455526c-bbbb-4afd-9387-f3984a85fe39"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_23a2b3b0-0f58-433c-b0d9-b899be03fbb0"
+   }
+  },
+  "idem": "first-day-bread-clip-3-rise-right-1797889798",
+  "job_id": "job_54633849-4161-4d2d-9344-74a25442b556",
+  "sent": 1797889799.6023161,
+  "cost": 0.2,
+  "seconds": 22,
+  "asset_id": "asset_54633849-4161-4d2d-9344-74a25442b556"
+ },
+ "bread/clip-5-slice-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the spoon down, cuts three neat slices with a long bread knife, lays the knife on the board and smiles.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_245fbc14-71a8-4446-be9f-a34c4764664a"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_dc33c4f6-c56a-49d6-9e74-62ca02c8e00d"
+   }
+  },
+  "idem": "first-day-bread-clip-5-slice-right-1797889798",
+  "job_id": "job_a6e27cfa-b6ca-4fd9-8eca-96969b94d13e",
+  "sent": 1797889799.58624,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_a6e27cfa-b6ca-4fd9-8eca-96969b94d13e"
+ },
+ "fence/clip-5-finish-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He presses the lid onto the paint tin and gives a big thumbs up, though most of the fence is still bare wood. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_2caefba8-4f0f-4013-a10b-4fd64d4d284e"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_e4a4880e-bcc6-45af-8c32-de12b4205a27"
+   }
+  },
+  "idem": "first-day-fence-clip-5-finish-wrong-1797889821",
+  "job_id": "job_6c46912c-417b-4577-97e3-766aafe8adf2",
+  "sent": 1797889822.7970319,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_6c46912c-417b-4577-97e3-766aafe8adf2"
+ },
+ "fence/clip-2-paint-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He bends down and paints a long blue stripe across the grass, not the fence. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_3be92935-4c8c-4890-bebe-6620a824f034"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_301a0ef3-0d8a-490b-b2f1-e6721e95fc57"
+   }
+  },
+  "idem": "first-day-fence-clip-2-paint-wrong-1797889821",
+  "job_id": "job_bea95a30-a830-45ad-a8bd-49e262fd3ff1",
+  "sent": 1797889822.8109188,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_bea95a30-a830-45ad-a8bd-49e262fd3ff1"
+ },
+ "fence/clip-3-rain-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. Dark clouds roll in and heavy rain falls, but he keeps painting while the blue paint runs down in streaks. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_c9fe3279-a19f-4ecc-9298-d4cceed7486e"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_6092704c-e658-4f43-beed-8d964b1f45de"
+   }
+  },
+  "idem": "first-day-fence-clip-3-rain-wrong-1797889821",
+  "job_id": "job_7226848d-6868-4d0e-9bd3-279e61fd7fc8",
+  "sent": 1797889822.784821,
+  "cost": 0.2,
+  "seconds": 18,
+  "asset_id": "asset_7226848d-6868-4d0e-9bd3-279e61fd7fc8"
+ },
+ "fence/clip-4-wet-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He leans on the wet blue boards with both hands and arms to rest, then steps back, sees the blue stripes on his sleeves and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_bacdd079-ca91-4586-9f55-363b4afab9f4"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_acb1f39f-64a7-4155-9f15-436f6c5f6738"
+   }
+  },
+  "idem": "first-day-fence-clip-4-wet-wrong-1797889821",
+  "job_id": "job_5014aa31-49c2-4ede-8824-7c5162c16653",
+  "sent": 1797889822.759018,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_5014aa31-49c2-4ede-8824-7c5162c16653"
+ },
+ "fence/clip-1-dip-wrong": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He picks up the brush and dips it into his mug of coffee instead of the paint tin. Then he stops and looks at the viewer.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_3552f396-3160-4b31-8b37-b747eb57ec4e"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_c0481577-2ba0-49d5-840b-96d57edde942"
+   }
+  },
+  "idem": "first-day-fence-clip-1-dip-wrong-1797889821",
+  "job_id": "job_699e0731-2f57-414e-b4b3-9428fd578ae3",
+  "sent": 1797889822.8667688,
+  "cost": 0.2,
+  "seconds": 23,
+  "asset_id": "asset_699e0731-2f57-414e-b4b3-9428fd578ae3"
+ },
+ "fence/clip-3-rain-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He stops painting and waits as the rain stops and the sun comes out, then he smooths the two blue boards.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_6092704c-e658-4f43-beed-8d964b1f45de"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_bacdd079-ca91-4586-9f55-363b4afab9f4"
+   }
+  },
+  "idem": "first-day-fence-clip-3-rain-right-1797889850",
+  "job_id": "job_b0751321-5890-4ce2-b84f-069f69491baf",
+  "sent": 1797889851.14609,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_b0751321-5890-4ce2-b84f-069f69491baf"
+ },
+ "fence/clip-2-paint-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He looks at the grass, stands up and paints the first board of the fence blue with long upward strokes.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_301a0ef3-0d8a-490b-b2f1-e6721e95fc57"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_c9fe3279-a19f-4ecc-9298-d4cceed7486e"
+   }
+  },
+  "idem": "first-day-fence-clip-2-paint-right-1797889850",
+  "job_id": "job_d2115e19-4cc5-4978-b9d9-133f5d3e8bda",
+  "sent": 1797889851.195512,
+  "cost": 0.2,
+  "seconds": 13,
+  "asset_id": "asset_d2115e19-4cc5-4978-b9d9-133f5d3e8bda"
+ },
+ "fence/clip-4-wet-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He wipes his hands clean, steps away from the wet boards and waits with his hands behind his back.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_acb1f39f-64a7-4155-9f15-436f6c5f6738"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_2caefba8-4f0f-4013-a10b-4fd64d4d284e"
+   }
+  },
+  "idem": "first-day-fence-clip-4-wet-right-1797889850",
+  "job_id": "job_b349087a-be4d-4933-8f23-d19cf8284d3a",
+  "sent": 1797889851.163351,
+  "cost": 0.2,
+  "seconds": 21,
+  "asset_id": "asset_b349087a-be4d-4933-8f23-d19cf8284d3a"
+ },
+ "fence/clip-1-dip-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He puts the mug down, shakes the coffee off the brush and dips it into the tin of blue paint.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_c0481577-2ba0-49d5-840b-96d57edde942"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_3be92935-4c8c-4890-bebe-6620a824f034"
+   }
+  },
+  "idem": "first-day-fence-clip-1-dip-right-1797889850",
+  "job_id": "job_8c05db54-6df0-48df-9626-06bc4747f401",
+  "sent": 1797889851.140725,
+  "cost": 0.2,
+  "seconds": 23,
+  "asset_id": "asset_8c05db54-6df0-48df-9626-06bc4747f401"
+ },
+ "fence/clip-5-finish-right-old-1": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He opens the tin again, paints every bare board blue, presses the lid back on and smiles with open arms.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_e4a4880e-bcc6-45af-8c32-de12b4205a27"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_03835a49-1b38-47bd-80f3-3b8546b7cbe7"
+   }
+  },
+  "idem": "first-day-fence-clip-5-finish-right-1797889850",
+  "job_id": "job_1ab8edf5-d5d2-427a-8fef-d9bab7999dbc",
+  "sent": 1797889851.1555798,
+  "cost": 0.2,
+  "seconds": 20,
+  "asset_id": "asset_1ab8edf5-d5d2-427a-8fef-d9bab7999dbc"
+ },
+ "fence/clip-5-finish-right": {
+  "model": "minimax-h3-max-turbo",
+  "estimate": 0.2,
+  "input": {
+   "prompt": "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. He picks up the blue paint tin from the grass, dips the brush in it and paints the bare boards blue one by one, left to right. He does not touch the mug or the bucket. Then he puts the brush down and smiles with open arms.",
+   "resolution": "768p",
+   "duration_ms": 5000,
+   "start_image": {
+    "source": "asset",
+    "asset_id": "asset_e4a4880e-bcc6-45af-8c32-de12b4205a27"
+   },
+   "end_image": {
+    "source": "asset",
+    "asset_id": "asset_03835a49-1b38-47bd-80f3-3b8546b7cbe7"
+   }
+  },
+  "idem": "first-day-fence-clip-5-finish-right-1797889963",
+  "job_id": "job_56e41b85-0959-45ec-84ad-b46a702ff644",
+  "sent": 1797889964.330247,
+  "cost": 0.2,
+  "seconds": 27,
+  "asset_id": "asset_56e41b85-0959-45ec-84ad-b46a702ff644"
+ }
+}
