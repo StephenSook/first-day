@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { start } from "./start";
 
 /** Records what the page's one player was asked to say, and whether it was allowed to. */
 test("his voice starts on the first tap, and stays on after a reload", async ({ page }) => {
@@ -13,7 +14,7 @@ test("his voice starts on the first tap, and stays on after a reload", async ({ 
     };
   });
   const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
-  await page.goto("/");
+  await start(page);
   await expect.poll(said).toEqual(["1-dig-doing.mp3"]);
   await page.getByRole("button", { name: "The shovel is upside down" }).click();
   await expect.poll(said).toEqual(["1-dig-doing.mp3", "write.mp3", "1-dig-learned.mp3"]);
@@ -35,13 +36,13 @@ test("a browser that refuses storage still opens the garden", async ({ page }) =
       },
     });
   });
-  await page.goto("/");
+  await start(page);
   await expect(page.getByLabel("What did he get wrong?")).toBeVisible();
 });
 
 test("a phone held sideways still shows him", async ({ page }) => {
   await page.setViewportSize({ width: 812, height: 375 });
-  await page.goto("/");
+  await start(page);
   const picture = await page.locator(".picture").boundingBox();
   expect(picture!.height).toBeGreaterThan(150);
 });

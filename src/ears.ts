@@ -1,4 +1,4 @@
-import { garden } from "../convex/jobs/garden";
+import type { Job } from "../jobs/types";
 
 const LISTEN_URL = "wss://streaming.assemblyai.com/v3/ws";
 /** The microphone closes itself after this long without anybody speaking. */
@@ -22,13 +22,16 @@ type Heard = {
   onClose: (problem?: string) => void;
 };
 
-/** What AssemblyAI should expect to hear, so "root" does not come back as "route". */
-const EXPECT = JSON.stringify(
-  [...new Set(garden.steps.flatMap((step) => step.about.filter((word) => word.length > 3)))].slice(
-    0,
-    90,
+/** What AssemblyAI should expect to hear in this job, so "root" does not come back as "route". */
+export const hintFor = (job: Job) => ({
+  keyterms: JSON.stringify(
+    [...new Set(job.steps.flatMap((step) => step.about.filter((word) => word.length > 3)))].slice(
+      0,
+      90,
+    ),
   ),
-);
+  prompt: `Somebody older is telling a beginner what he is doing wrong while he ${job.task}.`,
+});
 
 function joined(pieces: ArrayBuffer[]) {
   const all = new Uint8Array(pieces.reduce((size, piece) => size + piece.byteLength, 0));
@@ -45,7 +48,8 @@ function joined(pieces: ArrayBuffer[]) {
  * nothing said in that second is lost. The function it returns works at once, even while the
  * browser is still asking for permission.
  */
-export function listen(getToken: () => Promise<string>, heard: Heard): () => void {
+export function listen(job: Job, getToken: () => Promise<string>, heard: Heard): () => void {
+  const hint = hintFor(job);
   let open = true;
   let worked = false;
   let quiet = 0;
@@ -104,9 +108,8 @@ export function listen(getToken: () => Promise<string>, heard: Heard): () => voi
       // Longer than usual, because people stop to think in the middle of a sentence.
       min_turn_silence: "700",
       max_turn_silence: "2400",
-      keyterms_prompt: EXPECT,
-      prompt:
-        "Somebody older is telling a beginner what he is doing wrong while he plants a flower.",
+      keyterms_prompt: hint.keyterms,
+      prompt: hint.prompt,
     });
     if (!open) return;
     const line = new WebSocket(`${LISTEN_URL}?${query}`);

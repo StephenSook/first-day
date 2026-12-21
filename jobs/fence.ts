@@ -4,6 +4,7 @@ import type { Job } from "./types";
 export const fence: Job = {
   slug: "fence",
   title: "How to paint a fence",
+  task: "paints a fence",
   steps: [
     {
       key: "1-dip",

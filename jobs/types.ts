@@ -1,5 +1,5 @@
 export type Step = {
-  /** Names the two clips and two pictures: `/clips/<key>-wrong.mp4` and so on. */
+  /** Names the two clips and two pictures: `/clips/<slug>/<key>-wrong.mp4` and so on. */
   key: string;
   /** What he says while he gets it wrong. */
   doing: string;
@@ -15,4 +15,11 @@ export type Step = {
   about: string[];
 };
 
-export type Job = { slug: string; title: string; steps: Step[] };
+export type Job = {
+  /** Names the job's folders in `public/clips` and `public/voice`, and goes in `?job=`. */
+  slug: string;
+  title: string;
+  /** Ends the sentence that tells the listener what is going on: "...while he plants a flower." */
+  task: string;
+  steps: Step[];
+};

@@ -2,7 +2,8 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
-import { garden } from "../../convex/jobs/garden";
+import { bread } from "../../jobs/bread";
+import { garden } from "../../jobs/garden";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 import { KEEP_DAYS } from "../../convex/visits";
@@ -12,17 +13,19 @@ const keys = (n = 1) => ({
   filmKey: `film-${n}`.padEnd(32, "x"),
 });
 
-function start() {
+/** A test visit. Without a job, every call is like one from before there was a choice. */
+function start(job?: string) {
   const t = convexTest({ schema, modules });
   rateLimiterTest.register(t);
   const visit = keys();
+  const picked = job ? { job } : {};
   return {
     t,
     visit,
     get: () => t.query(api.visits.get, { token: visit.token }),
     film: () => t.query(api.visits.film, { filmKey: visit.filmKey }),
     say: (step: number, words: string, asides = 0) =>
-      t.mutation(api.visits.tell, { ...visit, step, asides, words, how: "typed" }),
+      t.mutation(api.visits.tell, { ...visit, ...picked, step, asides, words, how: "typed" }),
     next: (step: number) => t.mutation(api.visits.next, { token: visit.token, step }),
   };
 }
@@ -199,5 +202,99 @@ describe("limits", () => {
     await t.withRequestMetadata({ ip: "203.0.113.7" }).mutation(api.visits.open, keys());
     const visit = await t.run((ctx) => ctx.db.query("visits").first());
     expect(JSON.stringify(visit)).not.toContain("203.0.113");
+  });
+});
+
+describe("the job", () => {
+  test("a bread visit runs all five steps to a film of bread's taps", async () => {
+    const { say, next, get, film } = start("bread");
+    for (const [step, { taps }] of bread.steps.entries()) {
+      await say(step, taps[0]);
+      expect(await get()).toMatchObject({ job: "bread", step, phase: "right" });
+      await next(step);
+    }
+    expect(await film()).toMatchObject({ job: "bread" });
+    expect((await film())?.notes.map((n) => n.words)).toEqual(bread.steps.map((s) => s.taps[0]));
+  });
+
+  test("he hears each step of his own job, not the garden's", async () => {
+    const baking = start("bread");
+    await baking.say(0, bread.steps[0].taps[0]);
+    expect(await baking.get()).toMatchObject({ phase: "right", asides: 0 });
+    // The same words are not about the garden's first mistake, so he asks which bit.
+    const digging = start("garden");
+    await digging.say(0, bread.steps[0].taps[0]);
+    expect(await digging.get()).toMatchObject({ phase: "wrong", asides: 1 });
+  });
+
+  test("refuses a job it does not know, and starts nothing", async () => {
+    const { t, visit, say, get } = start("pottery");
+    await expect(say(0, "other way up")).rejects.toThrow("doesn't know that job");
+    await expect(t.mutation(api.visits.open, { ...visit, job: "" })).rejects.toThrow("that job");
+    await expect(
+      t.mutation(api.visits.letHim, { ...visit, step: 0, job: "Garden" }),
+    ).rejects.toThrow("that job");
+    // Even words that tidy away to nothing are refused, not quietly passed.
+    await expect(
+      t.mutation(api.visits.tell, {
+        ...visit,
+        step: 0,
+        asides: 0,
+        words: "   ",
+        how: "typed",
+        job: "pottery",
+      }),
+    ).rejects.toThrow("that job");
+    expect(await get()).toBeNull();
+  });
+
+  test("whichever screen starts the visit picks the job, and it stays", async () => {
+    const { t, visit, get } = start();
+    await t.mutation(api.visits.open, { ...visit, job: "fence" });
+    await t.mutation(api.visits.tell, {
+      ...visit,
+      job: "garden",
+      step: 0,
+      asides: 0,
+      words: "That's your coffee",
+      how: "tapped",
+    });
+    expect(await get()).toMatchObject({ job: "fence", phase: "right" });
+  });
+
+  test("an old visit from before there was a choice is still the garden", async () => {
+    const { t, visit, say, next, get, film } = start();
+    await t.run((ctx) =>
+      ctx.db.insert("visits", {
+        ...visit,
+        job: "garden",
+        step: 0,
+        phase: "wrong",
+        asides: 0,
+        touchedAt: Date.now(),
+      }),
+    );
+    expect(await get()).toMatchObject({ job: "garden", step: 0 });
+    for (const [step, { taps }] of garden.steps.entries()) {
+      await say(step, taps[0]);
+      await next(step);
+    }
+    expect(await film()).toMatchObject({ job: "garden" });
+    expect((await film())?.notes).toHaveLength(5);
+  });
+
+  test("a visit whose job has gone away falls back to the garden", async () => {
+    const { t, visit, get } = start();
+    await t.run((ctx) =>
+      ctx.db.insert("visits", {
+        ...visit,
+        job: "pottery",
+        step: 0,
+        phase: "wrong",
+        asides: 0,
+        touchedAt: Date.now(),
+      }),
+    );
+    expect(await get()).toMatchObject({ job: "garden" });
   });
 });

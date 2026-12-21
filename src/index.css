@@ -1,8 +1,14 @@
-/* The page is the garden. Sky and grass are sampled from the drawing, so the picture has no frame. */
+/*
+ * The page is the place he works. Sky and grass are sampled from the drawing, so the picture has no
+ * frame. These are the garden's. Each job sets its own further down.
+ */
 :root {
   --sky: #f1e8d4;
   --grass: #a3aa69;
   --grass-deep: #8f995a;
+  /* Where the ground starts, as a share of the drawing's height, and the colour along that line. */
+  --horizon: 0.56;
+  --edge: #b2b67b;
   --ink: #2a2a22;
   --apron: #3b5233;
   --sun: #f3bd2f;
@@ -49,6 +55,22 @@ input {
 .world {
   min-height: 100svh;
   overflow: clip;
+  background: var(--grass);
+}
+/* The fence stands in a field like the garden's, under a slightly paler sky. */
+.world[data-job="fence"] {
+  --sky: #f4edd9;
+  --grass: #a2ab67;
+  --grass-deep: #939c60;
+  --edge: #b7ba7e;
+}
+/* The kitchen: the wall, the skirting board, then the wooden floor. */
+.world[data-job="bread"] {
+  --sky: #eddec0;
+  --grass: #bb946a;
+  --grass-deep: #b58f66;
+  --edge: #8d6a4c;
+  --horizon: 0.77;
 }
 .world[aria-busy="true"] {
   background: linear-gradient(var(--sky) 58%, var(--grass) 60%);
@@ -96,13 +118,17 @@ nav .quiet:not(.hears) {
   gap: 0.4rem;
 }
 
-/* Horizon: the left edge of the drawing meets the grass at 57% of its height. */
+/* The page meets the drawing's ground at the same height as the drawing's own edge does. */
 .row-scene {
   position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background: linear-gradient(var(--sky) 55.5%, #b2b67b 57.5%, var(--grass) 80%);
+  background: linear-gradient(
+    var(--sky) calc(var(--horizon) * 100% - 0.5%),
+    var(--edge) calc(var(--horizon) * 100% + 1.5%),
+    var(--grass) 80%
+  );
 }
 .stage {
   position: relative;
@@ -135,12 +161,33 @@ nav .quiet:not(.hears) {
 /* What he says is written straight on the sky. */
 .says {
   position: absolute;
-  left: 52%;
-  top: 6%;
-  width: 37%;
-  font: 400 clamp(1.4rem, calc(var(--h) * 0.062), 2.45rem) / 1.12 var(--serif);
+  left: var(--says-left, 52%);
+  top: var(--says-top, 6%);
+  width: var(--says-width, 37%);
+  font: 400 clamp(1.4rem, calc(var(--h) * 0.062 * var(--says-size, 1)), 2.45rem) / 1.12 var(--serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+/* In the kitchen and the field he stands in the middle of the picture, so his words go where he
+   never stands in any of the job's drawings, on a card of paper that the rain cannot darken. */
+.world[data-job="bread"] {
+  --says-left: 3%;
+  --says-top: 2%;
+  --says-width: 37%;
+  --says-size: 0.86;
+}
+.world[data-job="fence"] {
+  --says-left: 66%;
+  --says-top: 3%;
+  --says-width: 27%;
+  --says-size: 0.86;
+}
+.world[data-job="bread"] .says,
+.world[data-job="fence"] .says {
+  padding: 0.3em 0.45em 0.35em;
+  border-radius: 0.35em;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  box-shadow: 0 0.1em 0.6em #4a4a1f26;
 }
 .says > * {
   display: block;
@@ -473,6 +520,60 @@ dialog img {
   gap: 0.8rem 1.2rem;
 }
 
+/* The first screen: one picture for each job, from the sky down to the grass. */
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3.5rem;
+  list-style: none;
+  background: linear-gradient(var(--sky) 45%, var(--grass));
+}
+.jobs button {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Some first pictures are 16:9. The clips are 7:4, so every card is too. */
+.jobs img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 4;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  transition:
+    translate 0.2s,
+    box-shadow 0.2s;
+}
+.jobs button:hover img {
+  translate: 0 -0.25rem;
+  box-shadow: 0 0.6rem 1.4rem #2a2a2233;
+}
+.jobs span {
+  font: 400 clamp(1.4rem, 1.9vw, 2rem) / 1.15 var(--serif);
+  letter-spacing: -0.015em;
+}
+/* The first screen is short, so the deeper grass goes down to the bottom of the window. */
+.front {
+  display: flex;
+  flex-direction: column;
+}
+.front > main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.front .about {
+  flex: 1;
+  align-content: start;
+}
+
 /* Phones and narrow windows: his words, the picture, the question, then the notebook. */
 @media (max-width: 60rem) {
   :root {
@@ -550,7 +651,10 @@ dialog img {
     height: auto;
     margin: -1px 0 0;
     padding-top: 4.6rem;
-    background: linear-gradient(var(--sky) calc(100% - var(--h) * 0.44), var(--grass) 100%);
+    background: linear-gradient(
+      var(--sky) calc(100% - var(--h) * (1 - var(--horizon))),
+      var(--grass) 100%
+    );
   }
   .picture {
     position: relative;
@@ -566,6 +670,12 @@ dialog img {
     width: auto;
     font-size: 1.6rem;
   }
+  /* On a phone his words sit on the plain sky above the picture, so they need no card. */
+  .world[data-job] .says {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
   .go {
     top: 1rem;
     left: 1rem;
@@ -579,6 +689,11 @@ dialog img {
     order: 2;
     width: min(100% - 2rem, 30rem);
     margin: 1rem auto 3rem;
+  }
+  .jobs {
+    grid-template-columns: minmax(0, 30rem);
+    justify-content: center;
+    padding-top: 1rem;
   }
   .about {
     order: 3;

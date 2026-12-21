@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 // Uses the real AssemblyAI service, so it runs by hand and never in CI.
 test("somebody talks, the words appear, and he acts on them", async ({ page }) => {
@@ -7,6 +7,7 @@ test("somebody talks, the words appear, and he acts on them", async ({ page }) =
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (line) => line.type() === "error" && errors.push(line.text()));
   await page.goto("/");
+  await page.getByRole("button", { name: garden.title }).click();
   await page.getByRole("button", { name: "Talk" }).click();
   await expect(page.getByRole("dialog")).toContainText("Is everyone happy to be heard?");
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ask.png` });

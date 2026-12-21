@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
+import { start } from "./start";
 
 const SHOTS = process.env.SHOTS;
 const shot = async (page: Page, name: string) => {
@@ -51,6 +52,8 @@ test("a whole visit: five corrections, the film, the card and the link", async (
   await watchForGaps(page);
 
   await page.goto("/");
+  await shot(page, "0-pick-a-job");
+  await page.getByRole("button", { name: garden.title }).click();
   await expect(page.getByText(garden.steps[0].doing)).toBeVisible();
   if (SHOTS) await page.waitForTimeout(4500);
   await shot(page, "1-first-look");
@@ -117,13 +120,13 @@ test("a whole visit: five corrections, the film, the card and the link", async (
   await guest.close();
 
   await page.getByRole("button", { name: "Erase all of it" }).click();
-  await expect(page.getByText(garden.steps[0].doing)).toBeVisible();
+  await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test("two screens show the same moment", async ({ page, browser }) => {
   await hurry(page);
-  await page.goto("/");
+  await start(page);
   await page.getByRole("button", { name: "Two screens" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await shot(page, "8-two-screens");
@@ -143,9 +146,12 @@ test("two screens show the same moment", async ({ page, browser }) => {
 
 test("somebody who asks for less motion gets pictures, and can still finish", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await start(page);
   await expect(page.locator("video")).toHaveCount(0);
-  await expect(page.locator(".picture img")).toHaveAttribute("src", "/clips/1-dig-wrong.webp");
+  await expect(page.locator(".picture img")).toHaveAttribute(
+    "src",
+    "/clips/garden/1-dig-wrong.webp",
+  );
   await page.getByRole("button", { name: "Let him work it out" }).click();
   await expect(page.locator(".says")).toContainText(garden.steps[1].doing, { timeout: 15_000 });
 });

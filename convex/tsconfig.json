@@ -16,6 +16,7 @@
     /* TypeScript 6 loads no @types by default; Convex functions read process.env. */
     "types": ["node"]
   },
-  "include": ["./**/*"],
+  /* The jobs are content, not functions, so they live outside this folder. */
+  "include": ["./**/*", "../jobs/**/*"],
   "exclude": ["./_generated"]
 }

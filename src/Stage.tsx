@@ -1,5 +1,6 @@
-import { garden } from "../convex/jobs/garden";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { Job } from "../jobs/types";
+import { clipFile, pictureFile } from "./assets";
 
 const CALM = "(prefers-reduced-motion: reduce)";
 const calm = {
@@ -15,13 +16,15 @@ const calm = {
 const STUCK = 8000;
 
 /** Every clip starts where the one before it stopped, so that picture stands in while it loads. */
-function before(clip: string) {
-  const at = garden.steps.findIndex(({ key }) => clip.startsWith(key));
-  if (clip.endsWith("-right")) return `/clips/${garden.steps[at].key}-wrong.webp`;
-  return at > 0 ? `/clips/${garden.steps[at - 1].key}-right.webp` : "/clips/start.webp";
+function before(job: Job, clip: string) {
+  const at = job.steps.findIndex(({ key }) => clip.startsWith(key));
+  if (clip.endsWith("-right")) return pictureFile(job, `${job.steps[at].key}-wrong`);
+  return pictureFile(job, at > 0 ? `${job.steps[at - 1].key}-right` : "start");
 }
 
 type Props = {
+  /** The job the clips come from. */
+  job: Job;
   /** Clip to play now, for example "1-dig-wrong". */
   clip: string;
   /** Clip to fetch ahead, so the cut between them never waits. */
@@ -39,6 +42,7 @@ type Props = {
 
 /** Plays one clip after another as a single picture. The old frame stays until the new one draws. */
 export function Stage({
+  job,
   clip,
   ahead,
   pause = 0,
@@ -136,15 +140,15 @@ export function Stage({
       </p>
       <div className="picture" aria-hidden="true" ref={box}>
         {still ? (
-          <img key={clip} src={`/clips/${clip}.webp`} alt="" width={1344} height={768} />
+          <img key={clip} src={pictureFile(job, clip)} alt="" width={1344} height={768} />
         ) : (
           [...new Set([shown, clip, ...(ahead ? [ahead] : [])])].map((name) => (
             <video
               key={name}
               data-clip={name}
               className={name === shown ? "on" : ""}
-              src={`/clips/${name}.mp4`}
-              poster={before(name)}
+              src={clipFile(job, name)}
+              poster={before(job, name)}
               muted
               playsInline
               preload="auto"
