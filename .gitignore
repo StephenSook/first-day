@@ -47,3 +47,7 @@ Thumbs.db
 
 # Full-size clips and the Hedra job ledger
 scripts/out/
+
+# Python bytecode
+__pycache__/
+*.pyc
