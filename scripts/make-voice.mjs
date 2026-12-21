@@ -11,7 +11,7 @@ const lines = new Map([
   ["look", "Let me have another look."],
   ["which", "Got that. So which bit do I change?"],
 ]);
-const job = readFileSync("convex/jobs/garden.ts", "utf8");
+const job = readFileSync("jobs/garden.ts", "utf8");
 for (const [, step, rest] of job.matchAll(/key: "([^"]+)",(.*?)taps:/gs)) {
   for (const when of ["doing", "learned"]) {
     lines.set(`${step}-${when}`, rest.match(new RegExp(`${when}: "([^"]+)"`))[1]);

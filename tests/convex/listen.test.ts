@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { garden } from "../../convex/jobs/garden";
+import { garden } from "../../jobs/garden";
 import { landsOn, sameWords, tidy } from "../../convex/listen";
 import fixture from "./corrections.fixture.tsv?raw";
 import sentences from "./sentences.fixture.tsv?raw";

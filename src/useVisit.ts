@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { OptimisticLocalStore } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 import { landsOn, tidy } from "../convex/listen";
 import type { Keys } from "./keys";
 

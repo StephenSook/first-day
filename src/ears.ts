@@ -1,4 +1,4 @@
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 const LISTEN_URL = "wss://streaming.assemblyai.com/v3/ws";
 /** The microphone closes itself after this long without anybody speaking. */

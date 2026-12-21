@@ -1,4 +1,4 @@
-import type { Step } from "./jobs/types";
+import type { Step } from "../jobs/types";
 
 /** Longest correction he can fit on a line of the notebook. */
 export const MAX_WORDS = 200;

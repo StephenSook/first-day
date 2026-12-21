@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 const [dig, plant] = garden.steps;
 

@@ -1,4 +1,4 @@
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 import type { Note } from "./useVisit";
 
 /** What he has been told so far, in the person's own words. */

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 // Uses the real AssemblyAI service, so it runs by hand and never in CI.
 test("somebody talks, the words appear, and he acts on them", async ({ page }) => {

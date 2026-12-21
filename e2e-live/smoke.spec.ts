@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 test("the live site runs a whole visit and erases it", async ({ page }) => {
   const errors: string[] = [];

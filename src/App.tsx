@@ -2,7 +2,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { Icon } from "./Icon";

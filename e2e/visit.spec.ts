@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 const SHOTS = process.env.SHOTS;
 const shot = async (page: Page, name: string) => {

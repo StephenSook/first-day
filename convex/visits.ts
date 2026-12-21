@@ -9,7 +9,7 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { callerGroup } from "./caller";
-import { garden } from "./jobs/garden";
+import { garden } from "../jobs/garden";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
 import { how, phase } from "./schema";

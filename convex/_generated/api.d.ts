@@ -11,8 +11,6 @@
 import type * as caller from "../caller.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
-import type * as jobs_garden from "../jobs/garden.js";
-import type * as jobs_types from "../jobs/types.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
 import type * as speech from "../speech.js";
@@ -28,8 +26,6 @@ declare const fullApi: ApiFromModules<{
   caller: typeof caller;
   crons: typeof crons;
   http: typeof http;
-  "jobs/garden": typeof jobs_garden;
-  "jobs/types": typeof jobs_types;
   limits: typeof limits;
   listen: typeof listen;
   speech: typeof speech;

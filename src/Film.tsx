@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 import { Stage } from "./Stage";
 import { wordsFor, type Note } from "./useVisit";
 

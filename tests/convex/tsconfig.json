@@ -1,6 +1,6 @@
 {
   /* Type checks the backend tests together with the Convex functions they test. */
   "extends": "../../convex/tsconfig.json",
-  "include": ["./**/*", "../../convex/**/*"],
+  "include": ["./**/*", "../../convex/**/*", "../../jobs/**/*"],
   "exclude": ["../../convex/_generated"]
 }

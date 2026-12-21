@@ -1,4 +1,4 @@
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 const CALM = "(prefers-reduced-motion: reduce)";

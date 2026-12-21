@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { garden } from "../convex/jobs/garden";
+import { garden } from "../jobs/garden";
 
 const files = Object.keys(import.meta.glob("../public/voice/*.mp3", { query: "?url" }))
   .map((path) => path.split("/").pop()!.replace(".mp3", ""))
