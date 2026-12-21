@@ -547,6 +547,8 @@ dialog img {
   aspect-ratio: 7 / 4;
   object-fit: cover;
   border-radius: 0.5rem;
+  /* Holds the card's place in the sky's own colour until the picture arrives. */
+  background: color-mix(in srgb, var(--sky), var(--ink) 9%);
   transition:
     translate 0.2s,
     box-shadow 0.2s;
