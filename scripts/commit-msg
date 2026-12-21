@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Local commit-msg hook: refuses a subject over 100 characters before the commit exists.
+# Install: cp scripts/commit-msg "$(git rev-parse --git-path hooks)/commit-msg"
+subject=$(head -n 1 "$1")
+if [ "${#subject}" -gt 100 ]; then
+  echo "Commit subject is ${#subject} characters; keep it to 100 or fewer." >&2
+  exit 1
+fi

@@ -93,3 +93,13 @@ jobs:
           git log --format='%H%n%B' HEAD > "$RUNNER_TEMP/messages.txt"
           test -s "$RUNNER_TEMP/messages.txt"
           if grep -niE 'co-authored-by|generated with' "$RUNNER_TEMP/messages.txt"; then exit 1; fi
+
+  subjects:
+    name: Short commit subjects
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: bash scripts/check-subjects.sh
