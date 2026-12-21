@@ -47,7 +47,7 @@ type GardenProps = { keys: Keys; resumed: boolean; joined: boolean; onStartAgain
 
 function Garden({ keys, resumed, joined, onStartAgain }: GardenProps) {
   const visit = useVisit(keys, resumed);
-  if (!visit.now) return <div className="world" aria-busy="true" />;
+  if (!visit.now) return <main className="world" aria-busy="true" />;
   return (
     <Moment keys={keys} {...visit} now={visit.now} joined={joined} onStartAgain={onStartAgain} />
   );
@@ -140,7 +140,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
 
   return (
-    <div className="world" data-phase={phase}>
+    <main className="world" data-phase={phase}>
       <header>
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
@@ -259,7 +259,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       )}
       <About />
       {pairing && <SecondScreen link={joinLink(keys)} onClose={() => setPairing(false)} />}
-    </div>
+    </main>
   );
 }
 
@@ -284,9 +284,9 @@ function About() {
 function FilmPage() {
   const [filmKey] = useState(() => location.hash.slice(1));
   const film = useQuery(api.visits.film, { filmKey });
-  if (film === undefined) return <div className="world" aria-busy="true" />;
+  if (film === undefined) return <main className="world" aria-busy="true" />;
   return (
-    <div className="world">
+    <main className="world">
       <header>
         <p className="mark">First Day</p>
         <h1>{film ? garden.title : "This film isn't here any more."}</h1>
@@ -307,6 +307,6 @@ function FilmPage() {
           </div>
         </Film>
       )}
-    </div>
+    </main>
   );
 }
