@@ -56,6 +56,19 @@ test("picking the bread starts him on the bread", async ({ page }) => {
   await expect(page.locator(".says")).toContainText(knead.doing);
 });
 
+test("a second screen joins the bread, not the garden", async ({ page, browser }) => {
+  await start(page, bread);
+  await page.getByRole("button", { name: "Two screens" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const keys = await page.evaluate(() => JSON.parse(localStorage.getItem("first-day")!));
+
+  const phone = await (await browser.newContext()).newPage();
+  await phone.goto(`/#with=${keys.token}.${keys.filmKey}`);
+  await expect(phone.locator(".says")).toContainText(bread.steps[0].doing);
+  await expect(phone.locator(".world")).toHaveAttribute("data-job", "bread");
+  await phone.context().close();
+});
+
 test("an address that names a job skips the first screen, then tidies itself", async ({ page }) => {
   await page.goto("/?job=fence");
   await expect(page.locator(".says")).toContainText(fence.steps[0].doing);
