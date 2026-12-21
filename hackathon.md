@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T20:52:45Z
+- **Last updated:** 2026-12-21T21:10:06Z
 
 ## Partner evidence
 
@@ -45,10 +45,18 @@ next step when two screens are open, and each tab keeps its own visit (`src/ears
 `src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
 `e2e/trouble.spec.ts`, `tests/convex/visits.test.ts`).
 
-### 2026-12-21 - working tree
+### 2026-12-21 - 9bde713
 
 Put it online: public repo, Convex production deployment `wary-mule-300` with the site on Convex
 static hosting, and the AssemblyAI key stored only in Convex. The secret scan now covers every
 commit, merges included, and fails if it covers too few (`scripts/scan-secrets.sh`). Checked on the
 live site: a whole visit and erase (`e2e-live/smoke.spec.ts`), and talking on laptop and phone sizes
 (`e2e-live/talk.spec.ts`), with words written down about 6 seconds after speaking.
+
+### 2026-12-21 - 97f9d7b
+
+Words that fail to send now have a test: the browser test refuses one send the way the server would,
+then checks the words are back in the box and the next try lands in his notebook
+(`e2e/trouble.spec.ts`). The page has a main region, so screen reader users can jump straight to it
+(`src/App.tsx`); Lighthouse accessibility was 98 before this, on phone and laptop. Backend tests moved
+to `tests/convex`, so `convex/` holds only the app's own functions.
