@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as caller from "../caller.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as jobs_garden from "../jobs/garden.js";
@@ -24,6 +25,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  caller: typeof caller;
   crons: typeof crons;
   http: typeof http;
   "jobs/garden": typeof jobs_garden;
