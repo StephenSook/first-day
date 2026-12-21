@@ -1,8 +1,14 @@
-/* The page is the garden. Sky and grass are sampled from the drawing, so the picture has no frame. */
+/*
+ * The page is the place he works. Sky and grass are sampled from the drawing, so the picture has no
+ * frame. These are the garden's. Each job sets its own further down.
+ */
 :root {
   --sky: #f1e8d4;
   --grass: #a3aa69;
   --grass-deep: #8f995a;
+  /* Where the ground starts, as a share of the drawing's height, and the colour along that line. */
+  --horizon: 0.56;
+  --edge: #b2b67b;
   --ink: #2a2a22;
   --apron: #3b5233;
   --sun: #f3bd2f;
@@ -49,6 +55,22 @@ input {
 .world {
   min-height: 100svh;
   overflow: clip;
+  background: var(--grass);
+}
+/* The fence stands in a field like the garden's, under a slightly paler sky. */
+.world[data-job="fence"] {
+  --sky: #f4edd9;
+  --grass: #a2ab67;
+  --grass-deep: #939c60;
+  --edge: #b7ba7e;
+}
+/* The kitchen: the wall, the skirting board, then the wooden floor. */
+.world[data-job="bread"] {
+  --sky: #eddec0;
+  --grass: #bb946a;
+  --grass-deep: #b58f66;
+  --edge: #8d6a4c;
+  --horizon: 0.77;
 }
 .world[aria-busy="true"] {
   background: linear-gradient(var(--sky) 58%, var(--grass) 60%);
@@ -96,13 +118,17 @@ nav .quiet:not(.hears) {
   gap: 0.4rem;
 }
 
-/* Horizon: the left edge of the drawing meets the grass at 57% of its height. */
+/* The page meets the drawing's ground at the same height as the drawing's own edge does. */
 .row-scene {
   position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  background: linear-gradient(var(--sky) 55.5%, #b2b67b 57.5%, var(--grass) 80%);
+  background: linear-gradient(
+    var(--sky) calc(var(--horizon) * 100% - 0.5%),
+    var(--edge) calc(var(--horizon) * 100% + 1.5%),
+    var(--grass) 80%
+  );
 }
 .stage {
   position: relative;
@@ -604,7 +630,10 @@ dialog img {
     height: auto;
     margin: -1px 0 0;
     padding-top: 4.6rem;
-    background: linear-gradient(var(--sky) calc(100% - var(--h) * 0.44), var(--grass) 100%);
+    background: linear-gradient(
+      var(--sky) calc(100% - var(--h) * (1 - var(--horizon))),
+      var(--grass) 100%
+    );
   }
   .picture {
     position: relative;
