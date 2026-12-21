@@ -19,6 +19,16 @@
   --serif: "Young Serif", Georgia, serif;
   --plain: "Atkinson Hyperlegible Next Variable", Verdana, sans-serif;
   --hand: "Kalam", "Comic Sans MS", cursive;
+  /* Motion: slides and fades ease out, pops overshoot, his lines land with a slam. */
+  --ease-out: cubic-bezier(0.55, 0, 0.1, 1);
+  --ease-pop: cubic-bezier(0.19, 1.51, 0.29, 0.99);
+  --ease-slam: cubic-bezier(0.07, 1.53, 0.36, 0.94);
+  --t-quick: 200ms;
+  --t-base: 300ms;
+  --t-pop: 500ms;
+  --t-scene: 1000ms;
+  /* How far a key stands up from the page. */
+  --depth: 0.28rem;
   /* The picture is 7:4. It takes the height that is left after the question. */
   --h: clamp(18rem, 100svh - 18.3rem, 48rem);
   --w: calc(var(--h) * 1.75);
@@ -343,14 +353,31 @@ nav .quiet:not(.hears) {
   font: 400 1.6rem/1.2 var(--serif);
   margin-bottom: 0.55rem;
 }
+/* Keys: every real button stands on a dark edge, lifts under the pointer and goes down when pressed. */
+.line button,
+.taps button:not(.quiet),
+dialog button:not(.quiet) {
+  --lift: 0rem;
+  border: 2px solid var(--ink);
+  box-shadow: 0 calc(var(--depth) + var(--lift)) 0 var(--ink);
+  translate: 0 calc(-1 * var(--lift));
+  cursor: pointer;
+  transition:
+    translate 170ms var(--ease-pop),
+    box-shadow 170ms var(--ease-pop),
+    background-color var(--t-quick) var(--ease-out);
+}
+:is(.line button, .taps button:not(.quiet), dialog button:not(.quiet)):hover:enabled {
+  --lift: 0.15rem;
+}
+:is(.line button, .taps button:not(.quiet), dialog button:not(.quiet)):active:enabled {
+  --lift: calc(-1 * var(--depth));
+  transition-duration: 60ms;
+}
 .line {
   display: flex;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 0.45rem;
-}
-.line:focus-within {
-  outline: 3px solid var(--sun);
+  gap: 0.6rem;
+  margin-bottom: var(--depth);
 }
 .line input {
   flex: 1;
@@ -359,32 +386,31 @@ nav .quiet:not(.hears) {
   padding: 0 1.1rem;
   font: 400 1.5rem/1 var(--hand);
   color: var(--biro);
-  background: none;
-  border: 0;
-  outline: 0;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0.6rem;
 }
 .line button {
-  padding: 0 1.6rem;
+  padding: 0 1.5rem;
   font-weight: 700;
-  background: var(--sun);
-  border: 0;
-  border-left: 2px solid var(--ink);
-  border-radius: 0 0.3rem 0.3rem 0;
-  cursor: pointer;
-}
-.line .plain {
-  background: none;
+  background: var(--paper);
+  border-radius: 0.6rem;
 }
 .line .talk {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0 1.3rem 0 1rem;
-  border-left: 0;
-  border-right: 2px solid var(--ink);
-  border-radius: 0.3rem 0 0 0.3rem;
+  background: var(--sun);
 }
-.talk[data-ears="on"] {
+/* Talking is the main way in. Once there are words in the box, sending them is. */
+.line[data-typed] .talk {
+  background: var(--paper);
+}
+.line[data-typed] button[type="submit"] {
+  background: var(--sun);
+}
+.line .talk[data-ears="on"] {
   color: var(--paper);
   background: var(--apron);
 }
@@ -411,14 +437,8 @@ nav .quiet:not(.hears) {
 dialog button:not(.quiet) {
   min-height: 2.9rem;
   padding: 0.35rem 1.1rem;
-  background: var(--sky);
-  border: 0;
-  border-radius: 1.6rem;
-  cursor: pointer;
-}
-.taps button:not(.quiet):hover:enabled,
-dialog button:not(.quiet):hover {
   background: var(--paper);
+  border-radius: 1.6rem;
 }
 dialog button.yes {
   font-weight: 700;
@@ -556,6 +576,11 @@ dialog img {
 .jobs button:hover img {
   translate: 0 -0.25rem;
   box-shadow: 0 0.6rem 1.4rem #2a2a2233;
+}
+.jobs button:active img {
+  translate: 0 0.1rem;
+  box-shadow: 0 0.2rem 0.4rem #2a2a2233;
+  transition-duration: 60ms;
 }
 .jobs span {
   font: 400 clamp(1.4rem, 1.9vw, 2rem) / 1.15 var(--serif);
@@ -715,13 +740,7 @@ dialog img {
     width: 100%;
     height: 3.6rem;
     justify-content: center;
-    border-right: 0;
-    border-bottom: 2px solid var(--ink);
-    border-radius: 0.3rem 0.3rem 0 0;
     font-size: 1.25rem;
-  }
-  .tell .line button[type="submit"] {
-    border-radius: 0 0 0.3rem 0;
   }
   .world,
   .world > main {
