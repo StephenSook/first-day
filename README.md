@@ -48,4 +48,4 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 ## What it doesn't claim
 
 It is not a treatment, and it has not been tested with people who have dementia. The 540 test
-sentences in `convex/sentences.fixture.tsv` were written by two AI models, not by families.
+sentences in `tests/convex/sentences.fixture.tsv` were written by two AI models, not by families.

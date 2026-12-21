@@ -11,7 +11,7 @@
     "dev": "vite",
     "dev:backend": "CONVEX_AGENT_MODE=anonymous convex dev",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b && tsc -p convex/tsconfig.json --noEmit",
+    "typecheck": "tsc -b && tsc -p convex/tsconfig.json --noEmit && tsc -p tests/convex/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

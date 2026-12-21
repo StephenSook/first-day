@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { homeOf } from "./caller";
+import { homeOf } from "../../convex/caller";
 
 describe("homeOf", () => {
   test("every way of writing one home's addresses gives the same home", () => {

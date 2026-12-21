@@ -43,7 +43,7 @@ Fixed what an outside review of the first commit found: the microphone lets go w
 it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
 next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
 `src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
-`e2e/trouble.spec.ts`, `convex/visits.test.ts`).
+`e2e/trouble.spec.ts`, `tests/convex/visits.test.ts`).
 
 ### 2026-12-21 - working tree
 

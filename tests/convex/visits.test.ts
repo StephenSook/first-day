@@ -1,11 +1,11 @@
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
-import { api, internal } from "./_generated/api";
-import { garden } from "./jobs/garden";
-import schema from "./schema";
+import { api, internal } from "../../convex/_generated/api";
+import { garden } from "../../convex/jobs/garden";
+import schema from "../../convex/schema";
 import { modules } from "./test.setup";
-import { KEEP_DAYS } from "./visits";
+import { KEEP_DAYS } from "../../convex/visits";
 
 const keys = (n = 1) => ({
   token: `token-${n}`.padEnd(32, "x"),

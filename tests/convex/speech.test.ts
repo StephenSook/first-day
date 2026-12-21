@@ -1,8 +1,8 @@
 import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
-import schema from "./schema";
+import { api } from "../../convex/_generated/api";
+import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
 const KEYS = { token: "t".repeat(32), filmKey: "f".repeat(32) };
