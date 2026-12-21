@@ -140,7 +140,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
 
   return (
-    <main className="world" data-phase={phase}>
+    <div className="world" data-phase={phase}>
       <header>
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
@@ -173,93 +173,94 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
           )}
         </nav>
       </header>
-
-      {phase === "done" ? (
-        <Film notes={notes} teacher={teacher}>
-          <div className="keep">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                run(sign(String(new FormData(event.currentTarget).get("teacher") ?? "")));
-              }}
-            >
-              <label htmlFor="teacher">Who taught him?</label>
-              <div className="line">
-                <input
-                  id="teacher"
-                  name="teacher"
-                  defaultValue={teacher}
-                  maxLength={40}
-                  autoComplete="off"
-                />
-                <button type="submit" className="plain">
-                  Put it on the card
+      <main>
+        {phase === "done" ? (
+          <Film notes={notes} teacher={teacher}>
+            <div className="keep">
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  run(sign(String(new FormData(event.currentTarget).get("teacher") ?? "")));
+                }}
+              >
+                <label htmlFor="teacher">Who taught him?</label>
+                <div className="line">
+                  <input
+                    id="teacher"
+                    name="teacher"
+                    defaultValue={teacher}
+                    maxLength={40}
+                    autoComplete="off"
+                  />
+                  <button type="submit" className="plain">
+                    Put it on the card
+                  </button>
+                </div>
+              </form>
+              <div className="taps">
+                <CopyLink link={filmLink(keys.filmKey)} share={garden.title} ready={!!kept}>
+                  Send the film
+                </CopyLink>
+                <button type="button" onClick={() => print()}>
+                  Print the card
+                </button>
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => run(erase().then(onStartAgain))}
+                >
+                  Erase all of it
                 </button>
               </div>
-            </form>
-            <div className="taps">
-              <CopyLink link={filmLink(keys.filmKey)} share={garden.title} ready={!!kept}>
-                Send the film
-              </CopyLink>
-              <button type="button" onClick={() => print()}>
-                Print the card
-              </button>
-              <button
-                type="button"
-                className="quiet"
-                onClick={() => run(erase().then(onStartAgain))}
-              >
-                Erase all of it
-              </button>
             </div>
-          </div>
-        </Film>
-      ) : (
-        <>
-          <div className="row-scene">
-            <Stage
-              clip={clip}
-              ahead={ahead}
-              pause={right ? WRITING : 0}
-              again={asides}
-              words={right ? job.fixed : job.seen}
-              onLate={() => setLate(clip)}
-              onEnd={() => right && setTimeout(() => run(next(step)), 900)}
-            >
-              <p className="says" aria-live="polite">
-                <span key={says}>{says}</span>
-              </p>
-            </Stage>
-            <Notebook notes={notes} step={step} />
-          </div>
-          <Tell
-            taps={job.taps}
-            words={words}
-            setWords={setWords}
-            ready={!right}
-            ears={{
-              ...ears,
-              start: () => {
-                began.current = undefined;
-                ears.start();
-              },
-            }}
-            onTell={say}
-            onLetHim={() => {
-              setWords("");
-              run(letHim(step));
-            }}
-          />
-        </>
-      )}
-      {trouble && (
-        <p className="trouble" role="alert">
-          {trouble}
-        </p>
-      )}
-      <About />
-      {pairing && <SecondScreen link={joinLink(keys)} onClose={() => setPairing(false)} />}
-    </main>
+          </Film>
+        ) : (
+          <>
+            <div className="row-scene">
+              <Stage
+                clip={clip}
+                ahead={ahead}
+                pause={right ? WRITING : 0}
+                again={asides}
+                words={right ? job.fixed : job.seen}
+                onLate={() => setLate(clip)}
+                onEnd={() => right && setTimeout(() => run(next(step)), 900)}
+              >
+                <p className="says" aria-live="polite">
+                  <span key={says}>{says}</span>
+                </p>
+              </Stage>
+              <Notebook notes={notes} step={step} />
+            </div>
+            <Tell
+              taps={job.taps}
+              words={words}
+              setWords={setWords}
+              ready={!right}
+              ears={{
+                ...ears,
+                start: () => {
+                  began.current = undefined;
+                  ears.start();
+                },
+              }}
+              onTell={say}
+              onLetHim={() => {
+                setWords("");
+                run(letHim(step));
+              }}
+            />
+          </>
+        )}
+        {trouble && (
+          <p className="trouble" role="alert">
+            {trouble}
+          </p>
+        )}
+        <About />
+        {pairing && <SecondScreen link={joinLink(keys)} onClose={() => setPairing(false)} />}
+      </main>
+    </div>
   );
 }
 
@@ -286,7 +287,7 @@ function FilmPage() {
   const film = useQuery(api.visits.film, { filmKey });
   if (film === undefined) return <main className="world" aria-busy="true" />;
   return (
-    <main className="world">
+    <div className="world">
       <header>
         <p className="mark">First Day</p>
         <h1>{film ? garden.title : "This film isn't here any more."}</h1>
@@ -296,17 +297,19 @@ function FilmPage() {
           </a>
         </nav>
       </header>
-      {film && (
-        <Film notes={film.notes} teacher={film.teacher}>
-          <div className="keep">
-            <div className="taps">
-              <button type="button" onClick={() => print()}>
-                Print the card
-              </button>
+      <main>
+        {film && (
+          <Film notes={film.notes} teacher={film.teacher}>
+            <div className="keep">
+              <div className="taps">
+                <button type="button" onClick={() => print()}>
+                  Print the card
+                </button>
+              </div>
             </div>
-          </div>
-        </Film>
-      )}
-    </main>
+          </Film>
+        )}
+      </main>
+    </div>
   );
 }

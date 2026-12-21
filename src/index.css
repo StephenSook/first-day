@@ -528,7 +528,8 @@ dialog img {
   .tell .line button[type="submit"] {
     border-radius: 0 0 0.3rem 0;
   }
-  .world {
+  .world,
+  .world > main {
     display: flex;
     flex-direction: column;
   }
