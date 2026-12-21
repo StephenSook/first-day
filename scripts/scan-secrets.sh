@@ -13,9 +13,10 @@ if [ "$code" -ne 0 ]; then
   echo "gitleaks found a secret or did not run (exit $code)." >&2
   exit 1
 fi
-# A merge that changes nothing against its first parent has no diff to scan, so merges are not
-# counted in the floor.
-want=$(git rev-list --count --all --no-merges)
+# Count what gitleaks should walk with the same log options: every commit that has a diff.
+# (An empty commit or a merge that changes nothing against its first parent has nothing to scan.)
+want=$(git log --all --diff-merges=first-parent --format='commit:%H' --name-only |
+  awk '/^commit:/ { c = 1; next } NF && c { n++; c = 0 } END { print n + 0 }')
 got=$(grep -oE '[0-9]+ commits scanned' "$out" | grep -oE '^[0-9]+' | tail -1)
 if [ -z "$got" ] || [ "$got" -lt "$want" ]; then
   echo "gitleaks scanned ${got:-no} commits, but the repository has $want." >&2
