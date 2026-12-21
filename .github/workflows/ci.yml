@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run for each branch, but every commit on main keeps its own run.
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.sha || '' }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Format, run: "format:check" }
+          - { name: Lint, run: lint }
+          - { name: Types, run: typecheck }
+          - { name: Unit tests, run: test }
+          - { name: Build, run: build }
+          - { name: No em or en dashes, run: "check:text" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.run }}
+
+  e2e:
+    # Starts a local Convex backend. No account and no cloud deployment.
+    name: A whole visit (${{ matrix.screen }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [laptop, phone]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- --project=${{ matrix.screen }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-${{ matrix.screen }}
+          path: playwright-report
+          retention-days: 7
+
+  secrets:
+    name: No secrets in the history
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  authors:
+    name: No AI co-author lines
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          set -euo pipefail
+          git log --format='%H%n%B' HEAD > "$RUNNER_TEMP/messages.txt"
+          test -s "$RUNNER_TEMP/messages.txt"
+          if grep -niE 'co-authored-by|generated with' "$RUNNER_TEMP/messages.txt"; then exit 1; fi

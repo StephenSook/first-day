@@ -7,7 +7,9 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
 })
   .split("\n")
   .filter(
-    (f) => /\.(ts|tsx|css|html|md|json|mjs|js|yml|svg|tsv)$/.test(f) && !f.includes("package-lock"),
+    (f) =>
+      /\.(ts|tsx|css|html|md|json|mjs|js|yml|svg|tsv|py|sh)$/.test(f) &&
+      !f.includes("package-lock"),
   );
 if (files.length < 20)
   throw new Error(`Only ${files.length} files found. The check looked at nothing.`);

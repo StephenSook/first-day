@@ -45,4 +45,5 @@ Thumbs.db
 .eslintcache
 .prettiercache
 
-
+# Full-size clips and the Hedra job ledger
+scripts/out/

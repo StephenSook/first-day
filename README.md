@@ -9,7 +9,7 @@ There is no login, score or timer.
 
 ## Run it
 
-You need Node 22.18 or later. No accounts are needed for typing and tapping.
+You need Node 22.14 or later. No accounts are needed for typing and tapping.
 
 ```sh
 npm install

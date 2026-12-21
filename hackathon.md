@@ -1,0 +1,38 @@
+# Hackathon log
+
+- **Project:** First Day
+- **Event:** Build Break
+- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and does his old job all wrong. Dad tells him how it's really done, and the family keeps a short film and a card in Dad's words.
+- **Live app:** not deployed
+- **Repo:** none
+- **Frontend:** not deployed
+- **Convex deployment:** not deployed
+- **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
+- **Partner stack:** convex, assemblyai, hedra
+- **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
+- **Auth:** none
+- **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
+- **Started:** 2026-12-21T20:05:50Z
+- **Last updated:** 2026-12-21T20:09:20Z
+
+## Partner evidence
+
+- **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
+- **AssemblyAI:** words appear while somebody talks, with a one-use token so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
+- **Hedra:** every scene, made ahead of time by a script the app never calls (`scripts/make_clips.py`, `public/clips/`)
+
+## Log
+
+### 2026-12-21 - 5b52161
+
+Built the whole visit: five gardening mistakes, typing, tapping and talking, a notebook that keeps
+the person's exact words, a film and a card at the end, a second screen that shows the same moment,
+and erasing. Convex features: schema, indexes, queries, mutations, an action, a cron and two
+components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
+
+### 2026-12-21 - working tree
+
+Tied the microphone to a real, unfinished visit and gave every group of callers its own limits, so
+one script can't shut other people out (`convex/speech.ts`, `convex/caller.ts`, `convex/limits.ts`).
+Added automatic checks, a deploy script and a check of the live site (`.github/workflows/ci.yml`,
+`scripts/deploy.sh`, `e2e-live/smoke.spec.ts`).
