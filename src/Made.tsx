@@ -1,0 +1,101 @@
+import { useEffect } from "react";
+import { JOBS } from "../jobs";
+import { LEDGER, dollars, shotsFor, totals, type Entry } from "./ledger";
+
+const cost = ({ cost, seconds }: Entry) => `${dollars(cost)}, ready in ${seconds} s`;
+
+/** Where the pictures, clips and his voice came from, with what each Hedra job cost. */
+export function MadePage() {
+  const sum = totals(LEDGER);
+  useEffect(() => {
+    document.title = "How he was made · First Day";
+  }, []);
+  return (
+    <div className="made">
+      <header>
+        <a className="mark" href="/">
+          First Day
+        </a>
+      </header>
+      <main>
+        <h1>How he was made</h1>
+        <p className="lead">
+          A script made every picture and clip once, before anybody visits. The app never calls
+          Hedra while you visit. Each cost below is what Hedra charged for that job.
+        </p>
+        <dl className="tiles">
+          <div>
+            <dt>Hedra jobs</dt>
+            <dd>{sum.jobs}</dd>
+          </div>
+          <div>
+            <dt>Charged by Hedra</dt>
+            <dd>{dollars(sum.dollars)}</dd>
+          </div>
+          <div>
+            <dt>
+              Pictures, by <span className="model">{sum.pictureModels.join(" and ")}</span>
+            </dt>
+            <dd>{sum.pictures}</dd>
+          </div>
+          <div>
+            <dt>
+              Clips, by <span className="model">{sum.clipModels.join(" and ")}</span>
+            </dt>
+            <dd>{sum.clips}</dd>
+          </div>
+        </dl>
+        <ul className="how">
+          <li>
+            {sum.madeAgain} came out wrong and were made again. Their first tries count in the
+            totals too.
+          </li>
+          <li>
+            Each clip starts on one picture and ends on the next, so the clips play as one scene.
+          </li>
+          <li>
+            The calls: <code>POST /v3/models/{"{model}"}/estimate</code>, then{" "}
+            <code>POST /v3/models/{"{model}"}</code>, then <code>GET /v3/jobs/{"{id}"}</code> until
+            it is done. The script is <code>scripts/make_clips.py</code>.
+          </li>
+          <li>
+            AssemblyAI text to speech read each of his lines once. When you talk, AssemblyAI turns
+            your words into text as you speak. First Day never stores sound.
+          </li>
+        </ul>
+        {JOBS.map((job) => (
+          <section key={job.slug} aria-labelledby={`made-${job.slug}`}>
+            <h2 id={`made-${job.slug}`}>{job.title}</h2>
+            <ul className="shots">
+              {shotsFor(job, LEDGER).map((shot) => (
+                <li key={shot.name}>
+                  <figure>
+                    {shot.clip ? (
+                      <video
+                        src={shot.clip}
+                        poster={shot.picture}
+                        preload="none"
+                        controls
+                        muted
+                        playsInline
+                        width={1344}
+                        height={768}
+                      />
+                    ) : (
+                      <img src={shot.picture} alt="" width={1344} height={768} loading="lazy" />
+                    )}
+                    <figcaption>
+                      <span className="words">{shot.words}</span>
+                      <span>Picture: {cost(shot.pictureMade)}</span>
+                      {shot.clipMade && <span>Clip: {cost(shot.clipMade)}</span>}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </main>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { jobFor } from "../jobs";
@@ -28,7 +28,17 @@ const SAYS = {
 /** He stands still this long while he writes. */
 const WRITING = 1300;
 
+/** Its own file, so the Hedra ledger only loads for somebody who opens the page. */
+const MadePage = lazy(() => import("./Made").then(({ MadePage }) => ({ default: MadePage })));
+
 export function App() {
+  if (location.pathname.startsWith("/made")) {
+    return (
+      <Suspense fallback={<main className="made" aria-busy="true" />}>
+        <MadePage />
+      </Suspense>
+    );
+  }
   return location.pathname.startsWith("/film") ? <FilmPage /> : <VisitPage />;
 }
 
@@ -318,7 +328,10 @@ function About() {
         Only people you send a link to can see a visit. It is erased about 30 days after the last
         change, or straight away if you ask.
       </p>
-      <p>The drawing was made with Hedra and his voice with AssemblyAI. Both are AI.</p>
+      <p>
+        The drawings were made with Hedra and his voice with AssemblyAI. Both are AI.{" "}
+        <a href="/made">How he was made</a>
+      </p>
     </section>
   );
 }
