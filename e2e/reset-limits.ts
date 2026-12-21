@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -17,11 +17,12 @@ export default function resetLimits() {
   if (fromShell.length) {
     throw new Error(`Not resetting limits: ${fromShell.join(", ")} set in the shell.`);
   }
+  const fromFile = existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "";
   const deployment =
-    process.env.CONVEX_DEPLOYMENT ??
-    /^CONVEX_DEPLOYMENT=(\S+)/m.exec(readFileSync(".env.local", "utf8"))?.[1] ??
-    "";
-  if (!/^(anonymous|local):[\w-]+$/.test(deployment)) {
+    process.env.CONVEX_DEPLOYMENT ?? /^CONVEX_DEPLOYMENT=(\S+)/m.exec(fromFile)?.[1] ?? "";
+  // The Convex CLI keeps a deployment local only when its name starts with "anonymous-" or "local-"
+  // (isValidLocalDeploymentName in convex 1.52). "anonymous:<cloud name>" would reach the cloud.
+  if (!/^(anonymous:anonymous-|local:(local|anonymous)-)[\w-]+$/.test(deployment)) {
     throw new Error(
       `Not resetting limits: ${deployment || "no deployment"} is not a local backend.`,
     );
@@ -34,21 +35,25 @@ export default function resetLimits() {
   const childEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.startsWith("CONVEX_")),
   );
-  execFileSync(
-    "npx",
-    [
-      "convex",
-      "import",
-      "--env-file",
-      pinned,
-      "--component",
-      "rateLimiter",
-      "--table",
-      "rateLimits",
-      "--replace",
-      "-y",
-      empty,
-    ],
-    { stdio: "pipe", env: childEnv },
-  );
+  try {
+    execFileSync(
+      "npx",
+      [
+        "convex",
+        "import",
+        "--env-file",
+        pinned,
+        "--component",
+        "rateLimiter",
+        "--table",
+        "rateLimits",
+        "--replace",
+        "-y",
+        empty,
+      ],
+      { stdio: "pipe", env: childEnv },
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
