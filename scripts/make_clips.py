@@ -13,8 +13,9 @@ clips play as one scene. Nothing is paid for twice: every job is in scripts/out/
 is sent, with the idempotency key it is sent with, and a run stops before it would pass CAP. The ledger
 holds every job ever sent, the garden's included, so CAP is the total for all of them.
 
-The garden clips in public/clips came from this on 2026-12-21 for $2.84. One picture (4-water-right) was
-made a second time with the prompt below. ffmpeg then removed the sound and made them smaller.
+The garden clips in public/clips came from this on 2026-12-21 for $2.84; bread and fence followed the same day. One picture (4-water-right) was
+made a second time with the prompt below, and so was the fence's last clip (clip-5-finish-right).
+ffmpeg then removed the sound and made them smaller.
 The bread and fence jobs start from the garden's first picture, so he is the same man in every job.
 """
 
@@ -119,7 +120,7 @@ JOBS = {
             "5-finish": ("Sunny daylight. The lid is on the paint tin and he gives a big thumbs up, but only two fence boards are blue and the other six are still bare wood.",
                          "He presses the lid onto the paint tin and gives a big thumbs up, though most of the fence is still bare wood. Then he stops and looks at the viewer.",
                          "Sunny daylight. All eight fence boards are bright blue. The lid is on the tin and he smiles with open arms.",
-                         "He opens the tin again, paints every bare board blue, presses the lid back on and smiles with open arms."),
+                         "He picks up the blue paint tin from the grass, dips the brush in it and paints the bare boards blue one by one, left to right. He does not touch the mug or the bucket. Then he puts the brush down and smiles with open arms."),
         },
     },
 }
