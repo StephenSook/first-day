@@ -116,7 +116,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     );
   };
 
-  const ears = useEars(keys, {
+  const ears = useEars(keys, garden, {
     onWords: (heard) => {
       began.current ??= phase === "wrong" ? step : "busy";
       if (began.current === step && phase === "wrong") setWords(heard);

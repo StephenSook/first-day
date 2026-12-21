@@ -4,6 +4,7 @@ import type { Job } from "./types";
 export const garden: Job = {
   slug: "garden",
   title: "How to plant a sunflower",
+  task: "plants a flower",
   steps: [
     {
       key: "1-dig",

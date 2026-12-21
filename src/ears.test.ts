@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { JOBS } from "../jobs";
+import { bread } from "../jobs/bread";
+import { garden } from "../jobs/garden";
 import { listen } from "./ears";
 
 /** Just enough of a browser to open a microphone, with every slow step under the test's control. */
@@ -9,8 +12,12 @@ function browser() {
   let allow: () => void = () => undefined;
   let port: { onmessage?: (event: { data: ArrayBuffer }) => void } = {};
   let socket: FakeSocket | undefined;
+  let address = "";
 
-  const opened = (made: FakeSocket) => (socket = made);
+  const opened = (made: FakeSocket, url: string) => {
+    socket = made;
+    address = url;
+  };
 
   class FakeSocket {
     static OPEN = 1;
@@ -18,8 +25,8 @@ function browser() {
     onopen?: () => void;
     onmessage?: (event: { data: string }) => void;
     onclose?: () => void;
-    constructor() {
-      opened(this);
+    constructor(url: string) {
+      opened(this, url);
     }
     send(data: unknown) {
       sent.push(data);
@@ -58,6 +65,8 @@ function browser() {
     },
     say: (message: object) => socket!.onmessage?.({ data: JSON.stringify(message) }),
     connected: () => !!socket,
+    /** What the socket was opened with. */
+    asked: () => new URL(address).searchParams,
   };
 }
 
@@ -70,7 +79,7 @@ describe("listen", () => {
 
   test("passes on words, then the finished sentence", async () => {
     const heard = ears();
-    const close = listen(async () => "token", heard);
+    const close = listen(garden, async () => "token", heard);
     page.allow();
     await vi.waitFor(() => expect(page.connected()).toBe(true));
     expect(heard.onOpen).toHaveBeenCalledOnce();
@@ -85,7 +94,7 @@ describe("listen", () => {
   });
 
   test("sends what was said while connecting, in the order it was said", async () => {
-    listen(async () => "token", ears());
+    listen(garden, async () => "token", ears());
     page.allow();
     await vi.waitFor(() => expect(page.connected()).toBe(true));
     page.speak(1);
@@ -99,7 +108,7 @@ describe("listen", () => {
   test("stopping while the browser is still asking lets go of the microphone", async () => {
     const heard = ears();
     const getToken = vi.fn(async () => "token");
-    listen(getToken, heard)();
+    listen(garden, getToken, heard)();
     page.allow();
     await vi.waitFor(() => expect(page.track.stop).toHaveBeenCalled());
     expect(heard.onOpen).not.toHaveBeenCalled();
@@ -112,7 +121,7 @@ describe("listen", () => {
       throw new Error("no sound here");
     });
     const heard = ears();
-    listen(async () => "token", heard);
+    listen(garden, async () => "token", heard);
     page.allow();
     await vi.waitFor(() => expect(heard.onClose).toHaveBeenCalled());
     expect(page.track.stop).toHaveBeenCalled();
@@ -121,9 +130,41 @@ describe("listen", () => {
 
   test("lets go of the microphone when no token comes", async () => {
     const heard = ears();
-    listen(async () => Promise.reject(new Error("too many")), heard);
+    listen(garden, async () => Promise.reject(new Error("too many")), heard);
     page.allow();
     await vi.waitFor(() => expect(heard.onClose).toHaveBeenCalled());
     expect(page.track.stop).toHaveBeenCalled();
+  });
+
+  test("tells AssemblyAI which job it is listening to", async () => {
+    listen(bread, async () => "token", ears());
+    page.allow();
+    await vi.waitFor(() => expect(page.connected()).toBe(true));
+    expect(page.asked().get("prompt")).toBe(
+      "Somebody older is telling a beginner what he is doing wrong while he bakes a loaf of bread.",
+    );
+    const expected = JSON.parse(page.asked().get("keyterms_prompt")!) as string[];
+    expect(expected).toContain("flour");
+    expect(expected).not.toContain("shovel");
+  });
+
+  test.each(JOBS)("$slug: at most 90 words to expect, none of them short", async (job) => {
+    listen(job, async () => "token", ears());
+    page.allow();
+    await vi.waitFor(() => expect(page.connected()).toBe(true));
+    const expected = JSON.parse(page.asked().get("keyterms_prompt")!) as string[];
+    expect(expected.length).toBeGreaterThan(10);
+    expect(expected.length).toBeLessThanOrEqual(90);
+    expect(expected.filter((word) => word.length <= 3)).toEqual([]);
+    expect(page.asked().get("prompt")).toMatch(new RegExp(` while he ${job.task}\\.$`));
+  });
+
+  test("keeps the garden's words to the letter", async () => {
+    listen(garden, async () => "token", ears());
+    page.allow();
+    await vi.waitFor(() => expect(page.connected()).toBe(true));
+    expect(page.asked().get("prompt")).toBe(
+      "Somebody older is telling a beginner what he is doing wrong while he plants a flower.",
+    );
   });
 });
