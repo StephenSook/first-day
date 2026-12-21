@@ -161,8 +161,19 @@ nav .quiet:not(.hears) {
   height: 100%;
   object-fit: cover;
 }
-.picture > video.on {
+/* A clip waits unseen until it has drawn, then fades in over the one before it. Never a hard cut. */
+.picture > video {
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-out);
+}
+.picture > video.was {
   z-index: 1;
+  opacity: 1;
+  transition: none;
+}
+.picture > video.on {
+  z-index: 2;
+  opacity: 1;
 }
 .picture > img {
   animation: arrive 0.6s;
