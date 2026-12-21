@@ -5,30 +5,42 @@ import { join } from "node:path";
 
 // Every local test run comes from the same address, so a few runs in a row use up the per-caller
 // limit on new visits. Before a local run, empty the rate limiter's table on the LOCAL backend.
-// CI starts a fresh backend each time and never needs this. Refuses to touch any cloud deployment.
+// CI starts a fresh backend each time and never needs this. Never touches a cloud deployment:
+// the deployment is checked first, then pinned with --env-file, which makes the Convex CLI read
+// the deployment from that file alone (not .env.local, .env or the shell), and the CLI runs with
+// no CONVEX_* variables at all.
 export default function resetLimits() {
   if (process.env.CI) return;
-  // A deploy key or deployment set in the shell wins over .env.local, so refuse those as well.
-  if (process.env.CONVEX_DEPLOY_KEY) {
-    throw new Error(
-      "Not resetting limits: CONVEX_DEPLOY_KEY is set, which points at a cloud deployment.",
-    );
+  const fromShell = Object.keys(process.env).filter(
+    (name) => name.startsWith("CONVEX_") && name !== "CONVEX_DEPLOYMENT",
+  );
+  if (fromShell.length) {
+    throw new Error(`Not resetting limits: ${fromShell.join(", ")} set in the shell.`);
   }
-  const env = readFileSync(".env.local", "utf8");
   const deployment =
-    process.env.CONVEX_DEPLOYMENT ?? /^CONVEX_DEPLOYMENT=(\S+)/m.exec(env)?.[1] ?? "";
-  if (!/^(anonymous|local):/.test(deployment)) {
+    process.env.CONVEX_DEPLOYMENT ??
+    /^CONVEX_DEPLOYMENT=(\S+)/m.exec(readFileSync(".env.local", "utf8"))?.[1] ??
+    "";
+  if (!/^(anonymous|local):[\w-]+$/.test(deployment)) {
     throw new Error(
       `Not resetting limits: ${deployment || "no deployment"} is not a local backend.`,
     );
   }
-  const empty = join(mkdtempSync(join(tmpdir(), "fd-limits-")), "empty.jsonl");
+  const dir = mkdtempSync(join(tmpdir(), "fd-limits-"));
+  const pinned = join(dir, "local.env");
+  const empty = join(dir, "empty.jsonl");
+  writeFileSync(pinned, `CONVEX_DEPLOYMENT=${deployment}\n`);
   writeFileSync(empty, "");
+  const childEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("CONVEX_")),
+  );
   execFileSync(
     "npx",
     [
       "convex",
       "import",
+      "--env-file",
+      pinned,
       "--component",
       "rateLimiter",
       "--table",
@@ -37,6 +49,6 @@ export default function resetLimits() {
       "-y",
       empty,
     ],
-    { stdio: "pipe" },
+    { stdio: "pipe", env: childEnv },
   );
 }
