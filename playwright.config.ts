@@ -5,6 +5,7 @@ const APP = "http://127.0.0.1:5173";
 // Runs against a local Convex backend (no account, nothing in the cloud) and the Vite server.
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/reset-limits.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
