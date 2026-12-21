@@ -1,6 +1,19 @@
 import { defineConfig, devices } from "@playwright/test";
+import { readFileSync } from "node:fs";
 
-// Needs FAKE_MIC, a 16 kHz mono .wav that Chromium plays as if it came from the microphone.
+/**
+ * FAKE_MIC is a 16 kHz mono .wav that Chromium plays as if it came from the microphone. Without
+ * it Chromium plays a beep, nobody is heard, and the talk test fails for a reason that is not real.
+ */
+function recording(path: string | undefined) {
+  if (!path) throw new Error("Set FAKE_MIC to a 16 kHz mono .wav of somebody talking.");
+  const head = readFileSync(path).subarray(0, 12).toString("latin1");
+  if (!head.startsWith("RIFF") || !head.endsWith("WAVE")) {
+    throw new Error(`FAKE_MIC is not a .wav file: ${path}`);
+  }
+  return path;
+}
+
 export default defineConfig({
   testDir: "./e2e-live",
   timeout: 60_000,
@@ -22,7 +35,7 @@ export default defineConfig({
       args: [
         "--use-fake-ui-for-media-stream",
         "--use-fake-device-for-media-stream",
-        `--use-file-for-fake-audio-capture=${process.env.FAKE_MIC}%noloop`,
+        `--use-file-for-fake-audio-capture=${recording(process.env.FAKE_MIC)}%noloop`,
       ],
     },
   },
