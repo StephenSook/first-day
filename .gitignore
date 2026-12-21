@@ -45,8 +45,9 @@ Thumbs.db
 .eslintcache
 .prettiercache
 
-# Full-size clips and the Hedra job ledger
-scripts/out/
+# Full-size clips. The Hedra job ledger stays in the repo: the How he was made page reads it.
+scripts/out/*
+!scripts/out/ledger.json
 
 # Python bytecode
 __pycache__/
