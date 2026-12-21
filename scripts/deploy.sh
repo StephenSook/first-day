@@ -10,10 +10,18 @@
 set -euo pipefail
 EXPECTED="${FIRST_DAY_DEPLOYMENT:-wary-mule-300}"
 
-if [ -n "$(git status --porcelain)" ] || [ -n "$(git status --porcelain --ignored -- public)" ]; then
-  echo "Commit first, and clear untracked or ignored files from public/, so what is live matches a commit." >&2
+# The site build reads public/ and the backend push reads convex/ from disk, ignored files included.
+if [ -n "$(git status --porcelain)" ] || [ -n "$(git status --porcelain --ignored -- public convex)" ]; then
+  echo "Commit first, and clear untracked or ignored files from public/ and convex/, so what is live matches a commit." >&2
   exit 1
 fi
+# A preview or other deployment's key would send the backend somewhere else while --prod sends the site here.
+for var in CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT_TOKEN; do
+  if [ -n "${!var:-}" ] && [[ "${!var}" != "prod:$EXPECTED|"* ]]; then
+    echo "$var is not a production key for $EXPECTED. Nothing deployed." >&2
+    exit 1
+  fi
+done
 SHA="$(git rev-parse HEAD)"
 
 URLS="$(npx convex run --prod --component staticHosting lib:getUrls '{}' --typecheck=disable --codegen=disable)"
@@ -26,23 +34,28 @@ if [ "$CLOUD_URL" != "https://$EXPECTED.convex.cloud" ] || [ "$SITE_URL" != "htt
   exit 1
 fi
 
-VITE_CONVEX_URL="$CLOUD_URL" VITE_BUILD="$SHA" npm run build
+STATIC_HOSTING_BASE_PATH=/ VITE_CONVEX_URL="$CLOUD_URL" VITE_BUILD="$SHA" npm run build
 grep -q "content=\"$SHA\"" dist/index.html || { echo "The build is not stamped with $SHA." >&2; exit 1; }
 
 npx convex deploy -y
 npx @convex-dev/static-hosting upload --prod
 
 python3 -I - "$SITE_URL" "$SHA" <<'EOF'
-import sys, time, urllib.request
+import sys, time, urllib.error, urllib.request
 site, sha = sys.argv[1], sys.argv[2]
+last = "no answer"
 for attempt in range(10):
     req = urllib.request.Request(f"{site}/?build={attempt}", headers={"Cache-Control": "no-cache"})
-    page = urllib.request.urlopen(req, timeout=10).read().decode()
-    if f'content="{sha}"' in page:
-        print(f"The live page serves {sha}.")
-        sys.exit(0)
+    try:
+        page = urllib.request.urlopen(req, timeout=10).read().decode()
+        if f'content="{sha}"' in page:
+            print(f"The live page serves {sha}.")
+            sys.exit(0)
+        last = "an older build"
+    except (urllib.error.URLError, TimeoutError) as error:
+        last = str(error)
     time.sleep(3)
-sys.exit(f"The live page does not serve {sha} after 30 seconds.")
+sys.exit(f"The live page does not serve {sha} after 10 tries (last: {last}).")
 EOF
 
 LIVE_URL="$SITE_URL" npx playwright test --config playwright.smoke.config.ts
