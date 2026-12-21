@@ -57,6 +57,13 @@ const CHAT = [
   /\b(any|no|be) (sound|talking)\b/,
   /^(oh |well )?(thats|its) (a|such a) (very )?(pretty|nice|lovely|beautiful|good)\b/,
   /^(oh |well )?i (do )?(like|love)\b/,
+  /\b(could|would) do with (a|one|some)\b/,
+  /^(oh )?listen to (that|the|this)\b/,
+  /^where(d| did| do)? you (get|buy|find)\b/,
+  /^(was|were) (it|that|this)\b/,
+  /\b(we|weve|we have) got\b/,
+  /\bthan (mine|ours|yours)\b/,
+  /\benough for (me|us|everyone)\b/,
 ];
 
 /**
@@ -126,7 +133,9 @@ export function landsOn(step: Step, words: string): boolean {
   if (PLAINLY_WRONG.some((phrase) => phrase.test(text))) return true;
   if (CHAT.some((chat) => chat.test(text))) return false;
   const room = ROOM.filter((thing) => !pointsAt(step, thing));
-  if (room.some((thing) => ` ${text} `.includes(` ${thing} `))) return false;
+  // A tea towel is kitchen kit, not a cup of tea.
+  const said = ` ${text} `.replace(/ tea towels? /g, " towel ");
+  if (room.some((thing) => said.includes(` ${thing} `))) return false;
   if (CORRECTIONS.some((phrase) => ` ${text} `.includes(` ${phrase} `))) return true;
   return pointsAt(step, text);
 }
