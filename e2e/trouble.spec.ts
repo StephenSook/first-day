@@ -3,6 +3,43 @@ import { garden } from "../convex/jobs/garden";
 
 const [dig, plant] = garden.steps;
 
+test("words that don't reach him go back in the box, and the next try works", async ({ page }) => {
+  // The live connection to Convex passes through, except the first "tell", which the test refuses
+  // the way the server refuses a failed mutation.
+  let refused = 0;
+  await page.routeWebSocket(/:3210\/api\/.+\/sync/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      const sent =
+        typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
+      if (sent.type === "Mutation" && /^visits(\.js)?:tell$/.test(sent.udfPath) && !refused) {
+        refused++;
+        ws.send(
+          JSON.stringify({
+            type: "MutationResponse",
+            requestId: sent.requestId,
+            success: false,
+            result: "Refused by the test",
+            logLines: [],
+          }),
+        );
+        return;
+      }
+      server.send(message);
+    });
+  });
+  await page.goto("/");
+  const box = page.getByLabel("What did he get wrong?");
+  await box.fill("Turn it round, son");
+  await page.getByRole("button", { name: "Tell him" }).click();
+  await expect(page.getByRole("alert")).toHaveText("That didn't reach him. Try once more.");
+  await expect(box).toHaveValue("Turn it round, son");
+  expect(refused).toBe(1);
+
+  await page.getByRole("button", { name: "Tell him" }).click();
+  await expect(page.getByLabel("His notebook")).toContainText("Turn it round, son");
+});
+
 test("a clip that won't load turns into a picture, and the visit goes on", async ({ page }) => {
   await page.route("**/clips/1-dig-right.mp4", (route) => route.abort());
   await page.goto("/");
