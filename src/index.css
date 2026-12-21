@@ -283,7 +283,7 @@ nav .quiet:not(.hears) {
   left: -2.35rem;
   top: 0.6rem;
   font: 400 1.2rem/1.4 var(--serif);
-  opacity: 0.45;
+  opacity: 0.7;
 }
 .notebook li[aria-current]::before {
   opacity: 1;
@@ -294,7 +294,7 @@ nav .quiet:not(.hears) {
   overflow-wrap: anywhere;
 }
 .aside {
-  opacity: 0.62;
+  opacity: 0.78;
   font-size: 1.15rem;
 }
 .notebook .hand {
@@ -424,7 +424,7 @@ dialog button:not(.quiet) {
 }
 .line input::placeholder {
   color: var(--biro);
-  opacity: 0.45;
+  opacity: 0.75;
 }
 .taps {
   display: flex;
