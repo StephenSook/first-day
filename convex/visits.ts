@@ -96,14 +96,22 @@ export const open = mutation({
 
 /** Somebody tells him what he is doing wrong. He writes it down either way. */
 export const tell = mutation({
-  args: { token: v.string(), filmKey: v.string(), step: v.number(), words: v.string(), how },
+  args: {
+    token: v.string(),
+    filmKey: v.string(),
+    step: v.number(),
+    /** How many asides the screen had shown. It says which question the sentence answers. */
+    asides: v.number(),
+    words: v.string(),
+    how,
+  },
   returns: v.null(),
-  handler: async (ctx, { token, filmKey, step, words, how }) => {
+  handler: async (ctx, { token, filmKey, step, asides, words, how }) => {
     const said = tidy(words);
     if (!said) return null;
     const visit = await openVisit(ctx, { token, filmKey });
     // Two screens can answer at once. The first one counts and the second changes nothing.
-    if (visit.phase !== "wrong" || visit.step !== step) return null;
+    if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
     await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
     const acted =
       visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(garden.steps[step], said);

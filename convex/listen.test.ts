@@ -64,5 +64,7 @@ describe("sameWords", () => {
   test("knows his own line when the microphone hears it", () => {
     expect(sameWords(garden.steps[0].doing, "I start with the hole.")).toBe(true);
     expect(sameWords(garden.steps[0].doing, "Start with the metal end")).toBe(false);
+    // One word of his can still be an answer to him.
+    expect(sameWords(garden.steps[2].doing, "Enough!")).toBe(false);
   });
 });

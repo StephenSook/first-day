@@ -1,0 +1,47 @@
+import { expect, test } from "@playwright/test";
+
+/** Records what the page's one player was asked to say, and whether it was allowed to. */
+test("his voice starts on the first tap, and stays on after a reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    HTMLAudioElement.prototype.play = function () {
+      const line = this.src.split("/").pop()!;
+      // React runs effects twice in development.
+      if (!this.muted && said.at(-1) !== line) said.push(line);
+      return Promise.resolve();
+    };
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  await page.goto("/");
+  await expect.poll(said).toEqual(["1-dig-doing.mp3"]);
+  await page.getByRole("button", { name: "The shovel is upside down" }).click();
+  await expect.poll(said).toEqual(["1-dig-doing.mp3", "write.mp3", "1-dig-learned.mp3"]);
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
+  await page.getByRole("button", { name: "Sound on" }).click();
+  await expect(page.getByRole("button", { name: "Sound off" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Sound off" })).toBeVisible();
+  expect(await said()).toEqual([]);
+});
+
+test("a browser that refuses storage still opens the garden", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get: () => {
+        throw new DOMException("refused", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.getByLabel("What did he get wrong?")).toBeVisible();
+});
+
+test("a phone held sideways still shows him", async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await page.goto("/");
+  const picture = await page.locator(".picture").boundingBox();
+  expect(picture!.height).toBeGreaterThan(150);
+});

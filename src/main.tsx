@@ -7,6 +7,9 @@ import "@fontsource/kalam/latin-400.css";
 import "./index.css";
 import { App } from "./App";
 
+// The part after the "#" says which visit or film this is, so a new one is a new page.
+addEventListener("hashchange", () => location.reload());
+
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
 
 createRoot(document.getElementById("root")!).render(

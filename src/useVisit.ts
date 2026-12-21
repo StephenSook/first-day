@@ -25,7 +25,8 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean) {
   const tell = useMutation(api.visits.tell).withOptimisticUpdate((store, args) =>
     draft(store, args.token, (now) => {
       const words = tidy(args.words);
-      if (now.phase !== "wrong" || now.step !== args.step || !words) return now;
+      if (now.phase !== "wrong" || now.step !== args.step || now.asides !== args.asides) return now;
+      if (!words) return now;
       const acted = now.asides > 0 || landsOn(garden.steps[args.step], words);
       const note: Note = { step: args.step, words, how: args.how, acted };
       return {
@@ -56,7 +57,8 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean) {
   return {
     /** Undefined only while a visit that was already open is being fetched. */
     now: live ?? (live === null || !resumed ? FRESH : undefined),
-    tell: (step: number, words: string, how: How) => tell({ token, filmKey, step, words, how }),
+    tell: (step: number, asides: number, words: string, how: How) =>
+      tell({ token, filmKey, step, asides, words, how }),
     letHim: (step: number) => letHim({ token, filmKey, step }),
     next: (step: number) => next({ token, step }),
     open: () => open({ token, filmKey }),

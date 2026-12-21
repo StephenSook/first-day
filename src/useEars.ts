@@ -21,28 +21,21 @@ export function useEars({ token, filmKey }: Keys, heard: Heard) {
   });
   useEffect(() => () => close.current?.(), []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(() => {
+    if (close.current) return;
     setState("opening");
-    try {
-      close.current = await listen(() => getToken({ token, filmKey }), {
-        onWords: (words) => now.current.onWords(words),
-        onSentence: (words) => now.current.onSentence(words),
-        onClose: (problem) => {
-          setState("off");
-          if (problem) now.current.onProblem(problem);
-        },
-      });
-      setState("on");
-    } catch (error) {
-      setState("off");
-      const refused = error instanceof DOMException && error.name === "NotAllowedError";
-      now.current.onProblem(
-        refused
-          ? "The browser is blocking the microphone. Typing works."
-          : "He can't hear just now. Typing works.",
-      );
-    }
+    close.current = listen(() => getToken({ token, filmKey }), {
+      onOpen: () => setState("on"),
+      onWords: (words) => now.current.onWords(words),
+      onSentence: (words) => now.current.onSentence(words),
+      onClose: (problem) => {
+        close.current = undefined;
+        setState("off");
+        if (problem) now.current.onProblem(problem);
+      },
+    });
   }, [getToken, token, filmKey]);
+  const stop = useCallback(() => close.current?.(), []);
 
-  return { state, start, stop: () => close.current?.() };
+  return { state, start, stop };
 }

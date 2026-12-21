@@ -25,7 +25,7 @@ export function Film({ notes, teacher, children }: Props) {
         >
           {!over && (
             <p key={at} className="says film-words">
-              {words ? <span className="hand">{words}</span> : step.learned}
+              <span className={words ? "hand" : undefined}>{words ?? step.learned}</span>
             </p>
           )}
           {over && (

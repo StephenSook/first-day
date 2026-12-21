@@ -97,10 +97,9 @@ export function landsOn(step: Step, words: string): boolean {
   return step.about.some((word) => ` ${text}`.includes(` ${word}`));
 }
 
-/** True when somebody has only repeated his line, or the microphone has heard him say it. */
+/** True when the microphone has heard him say his own line, or most of it. */
 export function sameWords(line: string, words: string): boolean {
-  const his = new Set(plain(line).split(" "));
-  return plain(words)
-    .split(" ")
-    .every((word) => his.has(word));
+  const his = plain(line).split(" ");
+  const heard = plain(words).split(" ");
+  return heard.length > his.length / 2 && heard.every((word) => his.includes(word));
 }

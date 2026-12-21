@@ -4,11 +4,14 @@ import { useState, type ReactNode } from "react";
 export function CopyLink({
   link,
   share,
+  ready = true,
   children,
 }: {
   link: string;
   /** Title for the share sheet. Leave out to copy only. */
   share?: string;
+  /** False until the link would open something. */
+  ready?: boolean;
   children: ReactNode;
 }) {
   const [said, setSaid] = useState<string>();
@@ -26,7 +29,7 @@ export function CopyLink({
   };
   return (
     <>
-      <button type="button" onClick={() => void send()}>
+      <button type="button" disabled={!ready} onClick={() => void send()}>
         {children}
       </button>
       <span className="said" role="status">

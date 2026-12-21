@@ -1,5 +1,5 @@
 import { useQuery } from "convex/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { garden } from "../convex/jobs/garden";
@@ -31,24 +31,25 @@ export function App() {
 }
 
 function VisitPage() {
-  const [{ keys, resumed }, setHeld] = useState(loadKeys);
+  const [{ keys, resumed, joined }, setHeld] = useState(loadKeys);
   return (
     <Garden
       key={keys.token}
       keys={keys}
       resumed={resumed}
-      onStartAgain={() => setHeld({ keys: newKeys(), resumed: false })}
+      joined={joined}
+      onStartAgain={() => setHeld({ keys: newKeys(), resumed: false, joined: false })}
     />
   );
 }
 
-type GardenProps = { keys: Keys; resumed: boolean; onStartAgain: () => void };
+type GardenProps = { keys: Keys; resumed: boolean; joined: boolean; onStartAgain: () => void };
 
-function Garden({ keys, resumed, onStartAgain }: GardenProps) {
+function Garden({ keys, resumed, joined, onStartAgain }: GardenProps) {
   const visit = useVisit(keys, resumed);
   if (!visit.now) return <div className="world" aria-busy="true" />;
   return (
-    <Moment keys={keys} {...visit} now={visit.now} joined={resumed} onStartAgain={onStartAgain} />
+    <Moment keys={keys} {...visit} now={visit.now} joined={joined} onStartAgain={onStartAgain} />
   );
 }
 
@@ -65,7 +66,12 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const [trouble, setTrouble] = useState<string>();
   const [pairing, setPairing] = useState(false);
   const [late, setLate] = useState<string>();
-  const [words, setWords] = useState("");
+  /** What is in the box, and the step it is about. */
+  const [draft, setDraft] = useState({ step: 0, words: "" });
+  const words = draft.step === step ? draft.words : "";
+  const setWords = (words: string) => setDraft({ step, words });
+  /** The step the sentence being spoken began on, while he was waiting for an answer. */
+  const began = useRef<number | "busy">(undefined);
 
   const job = garden.steps[step];
   // The film opens on this picture, so it is ready before the last step ends.
@@ -94,20 +100,33 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
         : job.doing;
   const voice = useVoice(line, joined);
 
-  const run = (work: Promise<unknown>) => {
+  const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
-    work.catch(() => setTrouble("That didn't reach him. Try once more."));
+    work.catch(() => {
+      setTrouble("That didn't reach him. Try once more.");
+      undo?.();
+    });
   };
   const say = (words: string, how: How) => {
     setWords("");
-    run(tell(step, words, how));
+    // Words that don't arrive go back in the box, unless something new is there by then.
+    run(tell(step, asides, words, how), () =>
+      setDraft((now) => (now.step === step && now.words ? now : { step, words })),
+    );
   };
 
   const ears = useEars(keys, {
-    onWords: (heard) => phase === "wrong" && setWords(heard),
+    onWords: (heard) => {
+      began.current ??= phase === "wrong" ? step : "busy";
+      if (began.current === step && phase === "wrong") setWords(heard);
+    },
     onSentence: (heard) => {
-      // He never answers himself, and he doesn't write down people chatting to each other.
-      if (phase !== "wrong" || sameWords(says, heard)) return;
+      const about = began.current ?? step;
+      began.current = undefined;
+      // A sentence from the step before is too late, and he never answers himself.
+      if (phase !== "wrong" || about !== step) return;
+      if (sameWords(says, heard)) return setWords("");
+      // He doesn't write down people chatting to each other. It waits in the box.
       if (landsOn(job, heard)) say(heard, "spoken");
       else setWords(heard);
     },
@@ -118,12 +137,20 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     if (phase === "done") stop();
   });
 
+  const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
+
   return (
     <div className="world" data-phase={phase}>
       <header>
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
         <nav>
+          {ears.state !== "off" && (
+            <button className="quiet hears" onClick={ears.stop}>
+              <Icon name="mic" />
+              <span>Stop listening</span>
+            </button>
+          )}
           <button className="quiet" aria-pressed={!voice.quiet} onClick={voice.toggle}>
             <Icon name={voice.quiet ? "quiet" : "loud"} />
             <span>{voice.quiet ? "Sound off" : "Sound on"}</span>
@@ -171,7 +198,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
               </div>
             </form>
             <div className="taps">
-              <CopyLink link={filmLink(keys.filmKey)} share={garden.title}>
+              <CopyLink link={filmLink(keys.filmKey)} share={garden.title} ready={!!kept}>
                 Send the film
               </CopyLink>
               <button type="button" onClick={() => print()}>
@@ -197,10 +224,10 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
               again={asides}
               words={right ? job.fixed : job.seen}
               onLate={() => setLate(clip)}
-              onEnd={() => right && setTimeout(() => void next(step), 900)}
+              onEnd={() => right && setTimeout(() => run(next(step)), 900)}
             >
-              <p key={says} className="says" aria-live="polite">
-                {says}
+              <p className="says" aria-live="polite">
+                <span key={says}>{says}</span>
               </p>
             </Stage>
             <Notebook notes={notes} step={step} />
@@ -210,7 +237,13 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
             words={words}
             setWords={setWords}
             ready={!right}
-            ears={ears}
+            ears={{
+              ...ears,
+              start: () => {
+                began.current = undefined;
+                ears.start();
+              },
+            }}
             onTell={say}
             onLetHim={() => {
               setWords("");
@@ -237,11 +270,11 @@ function About() {
       <ol>
         <li>Sit next to somebody who knows how it's done.</li>
         <li>Let him get it wrong, and wait.</li>
-        <li>Whatever they say goes in the notebook, in their own words.</li>
+        <li>What they tell him goes in his notebook, in their own words.</li>
       </ol>
       <p>
-        Only people you send a link to can see a visit. It is erased 30 days after you last touch
-        it, or straight away if you ask.
+        Only people you send a link to can see a visit. It is erased about 30 days after the last
+        change, or straight away if you ask.
       </p>
       <p>The drawing was made with Hedra and his voice with AssemblyAI. Both are AI.</p>
     </section>

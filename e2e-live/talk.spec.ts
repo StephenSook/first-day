@@ -12,7 +12,9 @@ test("somebody talks, the words appear, and he acts on them", async ({ page }) =
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/ask.png` });
   await page.getByRole("button", { name: "Yes, start listening" }).click();
   const started = Date.now();
-  await expect(page.getByRole("button", { name: "Listening" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Listening", exact: true })).toBeVisible({
+    timeout: 10_000,
+  });
   console.log("microphone open after ms", Date.now() - started);
   await expect(page.getByLabel("What did he get wrong?")).not.toHaveValue("", { timeout: 15_000 });
   console.log("first words after ms", Date.now() - started);
@@ -20,9 +22,13 @@ test("somebody talks, the words appear, and he acts on them", async ({ page }) =
   await expect(page.getByLabel("His notebook")).toContainText("metal end", { timeout: 15_000 });
   console.log("written down after ms", Date.now() - started);
   console.log("notebook:", await page.getByLabel("His notebook").innerText());
+  // The question steps aside on a phone while he works, so there is another way to stop.
+  if (test.info().project.name === "phone") {
+    await expect(page.getByRole("button", { name: "Stop listening" })).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/phone-stop.png` });
+  }
   await expect(page.locator(".says")).toContainText(garden.steps[1].doing, { timeout: 20_000 });
-  await expect(page.getByRole("button", { name: "Listening" })).toBeVisible();
-  await page.getByRole("button", { name: "Listening" }).click();
+  await page.getByRole("button", { name: "Listening", exact: true }).click();
   await expect(page.getByRole("button", { name: "Talk" })).toBeVisible();
   expect(errors).toEqual([]);
 });

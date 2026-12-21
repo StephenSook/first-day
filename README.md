@@ -38,7 +38,7 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 
 ## What it keeps
 
-- What he writes in the notebook, for 30 days after anyone last touches the visit. "Erase all of it"
+- What he writes in the notebook, for about 30 days after the last change. "Erase all of it"
   removes it at once.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - A visit can be opened only with its link. The film link can't talk to him or change anything.

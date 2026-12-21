@@ -21,8 +21,8 @@ function start() {
     visit,
     get: () => t.query(api.visits.get, { token: visit.token }),
     film: () => t.query(api.visits.film, { filmKey: visit.filmKey }),
-    say: (step: number, words: string) =>
-      t.mutation(api.visits.tell, { ...visit, step, words, how: "typed" }),
+    say: (step: number, words: string, asides = 0) =>
+      t.mutation(api.visits.tell, { ...visit, step, asides, words, how: "typed" }),
     next: (step: number) => t.mutation(api.visits.next, { token: visit.token, step }),
   };
 }
@@ -59,7 +59,7 @@ describe("a visit", () => {
   test("never traps anybody: the second sentence always moves him on", async () => {
     const { say, get } = start();
     await say(0, "I like your apron");
-    await say(0, "it was my mother's");
+    await say(0, "it was my mother's", 1);
     expect(await get()).toMatchObject({ phase: "right", asides: 0 });
   });
 
@@ -73,6 +73,14 @@ describe("a visit", () => {
     const { say, get } = start();
     await say(0, "other way up");
     await say(0, "turn it round");
+    expect((await get())?.notes).toHaveLength(1);
+  });
+
+  test("does not take the same aside from two screens as an answer", async () => {
+    const { say, get } = start();
+    await say(0, "I like your apron");
+    await say(0, "I like your apron");
+    expect(await get()).toMatchObject({ phase: "wrong", asides: 1 });
     expect((await get())?.notes).toHaveLength(1);
   });
 
@@ -104,7 +112,14 @@ describe("keys", () => {
   test("refuses short keys, equal keys and a film key that is already used", async () => {
     const { t, say } = start();
     const tell = (token: string, filmKey: string) =>
-      t.mutation(api.visits.tell, { token, filmKey, step: 0, words: "wrong end", how: "typed" });
+      t.mutation(api.visits.tell, {
+        token,
+        filmKey,
+        step: 0,
+        asides: 0,
+        words: "wrong end",
+        how: "typed",
+      });
     await expect(tell("short", keys().filmKey)).rejects.toThrow("not complete");
     await expect(tell(keys().token, keys().token)).rejects.toThrow("not complete");
     await say(0, "wrong end");
@@ -132,7 +147,13 @@ describe("limits and erasing", () => {
           const doc = await ctx.db.query("visits").first();
           await ctx.db.patch("visits", doc!._id, { phase: "wrong", step: 0, asides: 0 });
         });
-        await t.mutation(api.visits.tell, { ...visit, step: 0, words: "stop", how: "typed" });
+        await t.mutation(api.visits.tell, {
+          ...visit,
+          step: 0,
+          asides: 0,
+          words: "stop",
+          how: "typed",
+        });
       }
     };
     await expect(flood()).rejects.toThrow(/RateLimited/);

@@ -11,6 +11,9 @@ const calm = {
   now: () => matchMedia(CALM).matches,
 };
 
+/** A clip that has not moved for this long is not going to. */
+const STUCK = 8000;
+
 /** Every clip starts where the one before it stopped, so that picture stands in while it loads. */
 function before(clip: string) {
   const at = garden.steps.findIndex(({ key }) => clip.startsWith(key));
@@ -45,12 +48,12 @@ export function Stage({
   onEnd,
   children,
 }: Props) {
-  const still = useSyncExternalStore(calm.subscribe, calm.now);
+  const [lost, setLost] = useState(false);
+  const still = useSyncExternalStore(calm.subscribe, calm.now) || lost;
   const box = useRef<HTMLDivElement>(null);
   const find = (name: string) =>
     box.current?.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`) ?? undefined;
   const [shown, setShown] = useState(clip);
-  const [blocked, setBlocked] = useState(false);
   const told = useRef({ onLate, onEnd });
   useEffect(() => {
     told.current = { onLate, onEnd };
@@ -70,29 +73,48 @@ export function Stage({
     let live = true;
     let late = false;
     let frame = 0;
+    let stuck = 0;
+    // Pictures take over when a clip can't play, so a visit never stops halfway.
+    const lose = () => live && setLost(true);
+    const watch = () => {
+      clearTimeout(stuck);
+      stuck = window.setTimeout(() => (document.hidden ? watch() : lose()), pause + STUCK);
+    };
     // The old clip stays on top until this one has really drawn a frame.
     const drawn = () => live && setShown(clip);
     const tick = () => {
+      watch();
       if (video.currentTime > 0.05) drawn();
       if (!late && video.currentTime > 3) {
         late = true;
         told.current.onLate?.();
       }
     };
-    const end = () => told.current.onEnd?.();
+    const end = () => {
+      clearTimeout(stuck);
+      told.current.onEnd?.();
+    };
+    watch();
+    video.addEventListener("error", lose);
     video.addEventListener("timeupdate", tick);
     video.addEventListener("ended", end);
     if (video.currentTime) video.currentTime = 0;
     const begin = setTimeout(() => {
       frame = video.requestVideoFrameCallback?.(drawn) ?? 0;
-      video.play().then(
-        () => live && setBlocked(false),
-        (error: DOMException) => live && error.name === "NotAllowedError" && setBlocked(true),
-      );
+      video.play().catch((error: DOMException) => {
+        if (!live || error.name === "AbortError") return;
+        lose();
+        // Some browsers let clips play once somebody has touched the page.
+        if (error.name === "NotAllowedError") {
+          addEventListener("pointerup", () => setLost(false), { once: true });
+        }
+      });
     }, pause);
     return () => {
       live = false;
       clearTimeout(begin);
+      clearTimeout(stuck);
+      video.removeEventListener("error", lose);
       if (frame) video.cancelVideoFrameCallback(frame);
       video.removeEventListener("timeupdate", tick);
       video.removeEventListener("ended", end);
@@ -133,17 +155,6 @@ export function Stage({
         )}
       </div>
       {children}
-      {blocked && (
-        <button
-          className="go"
-          onClick={() => {
-            setBlocked(false);
-            void find(clip)?.play();
-          }}
-        >
-          Start
-        </button>
-      )}
     </div>
   );
 }

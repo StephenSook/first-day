@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T20:09:20Z
+- **Last updated:** 2026-12-21T20:14:48Z
 
 ## Partner evidence
 
@@ -30,9 +30,17 @@ the person's exact words, a film and a card at the end, a second screen that sho
 and erasing. Convex features: schema, indexes, queries, mutations, an action, a cron and two
 components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
 
-### 2026-12-21 - working tree
+### 2026-12-21 - 2e951df
 
 Tied the microphone to a real, unfinished visit and gave every group of callers its own limits, so
 one script can't shut other people out (`convex/speech.ts`, `convex/caller.ts`, `convex/limits.ts`).
 Added automatic checks, a deploy script and a check of the live site (`.github/workflows/ci.yml`,
 `scripts/deploy.sh`, `e2e-live/smoke.spec.ts`).
+
+### 2026-12-21 - working tree
+
+Fixed what an outside review of the first commit found: the microphone lets go when somebody stops
+it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
+next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
+`src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
+`e2e/trouble.spec.ts`, `convex/visits.test.ts`).

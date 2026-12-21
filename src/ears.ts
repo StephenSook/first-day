@@ -3,17 +3,22 @@ import { garden } from "../convex/jobs/garden";
 const LISTEN_URL = "wss://streaming.assemblyai.com/v3/ws";
 /** The microphone closes itself after this long without anybody speaking. */
 const QUIET = 2 * 60 * 1000;
-/** Plenty for speech, and a third of the sound to send. */
-const RATE = 16_000;
-/** AssemblyAI takes at most a second of sound in one message. */
-const SECOND = RATE * 2;
+/** How long the browser gets to start its sound system. */
+const START = 3000;
+/** Pieces of kept sound in one message. AssemblyAI takes at most a second at a time. */
+const PIECES = 20;
+
+const CANT_HEAR = "He can't hear just now. Typing works.";
+const BLOCKED = "The browser is blocking the microphone. Typing works.";
 
 type Heard = {
+  /** The microphone is on. Everything said from now on is kept. */
+  onOpen: () => void;
   /** The sentence so far, while it is still being said. */
   onWords: (words: string) => void;
   /** A finished sentence. */
   onSentence: (words: string) => void;
-  /** The microphone closed. A message means it was not asked to. */
+  /** The microphone is off. A message means nobody asked for that. */
   onClose: (problem?: string) => void;
 };
 
@@ -25,49 +30,75 @@ const EXPECT = JSON.stringify(
   ),
 );
 
+function joined(pieces: ArrayBuffer[]) {
+  const all = new Uint8Array(pieces.reduce((size, piece) => size + piece.byteLength, 0));
+  let at = 0;
+  for (const piece of pieces) {
+    all.set(new Uint8Array(piece), at);
+    at += piece.byteLength;
+  }
+  return all;
+}
+
 /**
- * Opens the microphone and streams it to AssemblyAI. Sound is kept from the first instant, so
- * nothing said while the connection opens is lost. Returns a function that closes it.
+ * Opens the microphone and streams it to AssemblyAI. Sound is kept while the connection opens, so
+ * nothing said in that second is lost. The function it returns works at once, even while the
+ * browser is still asking for permission.
  */
-export async function listen(getToken: () => Promise<string>, heard: Heard): Promise<() => void> {
-  const mic = await navigator.mediaDevices.getUserMedia({
-    audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-  });
-  const audio = new AudioContext({ sampleRate: RATE });
+export function listen(getToken: () => Promise<string>, heard: Heard): () => void {
+  let open = true;
+  let worked = false;
+  let quiet = 0;
+  let mic: MediaStream | undefined;
+  let audio: AudioContext | undefined;
   let socket: WebSocket | undefined;
   let waiting: ArrayBuffer[] = [];
-  let open = true;
-  let quiet = 0;
-  const wait = () => {
-    clearTimeout(quiet);
-    quiet = window.setTimeout(() => close(), QUIET);
-  };
 
   const close = (problem?: string) => {
     if (!open) return;
     open = false;
     waiting = [];
     clearTimeout(quiet);
-    for (const track of mic.getTracks()) track.stop();
-    void audio.close();
+    for (const track of mic?.getTracks() ?? []) track.stop();
+    void audio?.close();
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "Terminate" }));
     socket?.close();
     heard.onClose(problem);
   };
+  const waitForSpeech = () => {
+    clearTimeout(quiet);
+    quiet = window.setTimeout(() => close(), QUIET);
+  };
 
-  try {
-    await audio.audioWorklet.addModule("/mic.js");
-    const worklet = new AudioWorkletNode(audio, "mic");
+  const begin = async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+    });
+    mic = stream;
+    // Stopped while the browser was asking.
+    if (!open) return stream.getTracks().forEach((track) => track.stop());
+    stream.getTracks().forEach((track) => track.addEventListener("ended", () => close()));
+
+    const sound = new AudioContext();
+    audio = sound;
+    await sound.audioWorklet.addModule("/mic.js");
+    await Promise.race([sound.resume(), new Promise((late) => setTimeout(late, START))]);
+    if (!open) return;
+    if (sound.state !== "running") throw new Error("The sound system did not start.");
+    const worklet = new AudioWorkletNode(sound, "mic");
     worklet.port.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+      if (!open) return;
       if (socket?.readyState === WebSocket.OPEN) socket.send(data);
-      else if (open) waiting.push(data);
+      else waiting.push(data);
     };
-    audio.createMediaStreamSource(mic).connect(worklet);
+    sound.createMediaStreamSource(stream).connect(worklet);
+    waitForSpeech();
+    heard.onOpen();
 
     const query = new URLSearchParams({
       token: await getToken(),
       speech_model: "universal-3-6-pro",
-      sample_rate: String(RATE),
+      sample_rate: "16000",
       encoding: "pcm_s16le",
       language_codes: '["en"]',
       // Longer than usual, because people stop to think in the middle of a sentence.
@@ -77,32 +108,28 @@ export async function listen(getToken: () => Promise<string>, heard: Heard): Pro
       prompt:
         "Somebody older is telling a beginner what he is doing wrong while he plants a flower.",
     });
-    if (!open) return close;
-    socket = new WebSocket(`${LISTEN_URL}?${query}`);
-    socket.onopen = () => {
-      void new Blob(waiting).arrayBuffer().then((kept) => {
-        for (let at = 0; at < kept.byteLength; at += SECOND) {
-          const part = kept.slice(at, at + SECOND);
-          if (part.byteLength >= SECOND / 20) socket?.send(part);
-        }
-      });
-      waiting = [];
-      wait();
+    if (!open) return;
+    const line = new WebSocket(`${LISTEN_URL}?${query}`);
+    socket = line;
+    line.onopen = () => {
+      // Sent before this function ends, so new sound can't get in front of the kept sound.
+      while (waiting.length) line.send(joined(waiting.splice(0, PIECES)));
     };
-    socket.onmessage = ({ data }: MessageEvent<string>) => {
+    line.onmessage = ({ data }: MessageEvent<string>) => {
+      worked = true;
       const said = JSON.parse(data) as { type: string; transcript?: string; end_of_turn?: boolean };
       if (said.type !== "Turn" || !said.transcript || !open) return;
-      wait();
+      waitForSpeech();
       if (said.end_of_turn) heard.onSentence(said.transcript);
       else heard.onWords(said.transcript);
     };
-    let heardOnce = false;
-    socket.addEventListener("message", () => (heardOnce = true));
-    // Once it has worked, a close is only the ten-minute limit. Talk again and it reopens.
-    socket.onclose = () => close(heardOnce ? undefined : "He can't hear just now. Typing works.");
-  } catch (error) {
-    close();
-    throw error;
-  }
-  return close;
+    // Once it has worked, a close is only the ten-minute limit.
+    line.onclose = () => close(worked ? undefined : CANT_HEAR);
+  };
+
+  begin().catch((error: unknown) => {
+    const refused = error instanceof DOMException && error.name === "NotAllowedError";
+    close(refused ? BLOCKED : CANT_HEAR);
+  });
+  return () => close();
 }

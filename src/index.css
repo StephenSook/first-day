@@ -86,7 +86,11 @@ nav {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-nav .quiet {
+/* Only on phones, where the question and its microphone button step aside while he works. */
+nav .hears {
+  display: none;
+}
+nav .quiet:not(.hears) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -137,6 +141,9 @@ nav .quiet {
   font: 400 clamp(1.4rem, calc(var(--h) * 0.062), 2.45rem) / 1.12 var(--serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+.says > * {
+  display: block;
   animation: arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .film-words .hand {
@@ -469,7 +476,7 @@ dialog img {
 /* Phones and narrow windows: his words, the picture, the question, then the notebook. */
 @media (max-width: 60rem) {
   :root {
-    --w: min(100vw, (100svh - 25rem) * 1.75);
+    --w: clamp(18rem, (100svh - 25rem) * 1.75, 100vw);
     --h: calc(var(--w) / 1.75);
   }
   header {
@@ -490,6 +497,13 @@ dialog img {
     height: 2.75rem;
     justify-content: center;
     font-size: 0;
+  }
+  nav .hears {
+    display: inline-flex;
+    align-items: center;
+    color: var(--paper);
+    background: var(--apron);
+    border-radius: 50%;
   }
   header {
     align-items: center;

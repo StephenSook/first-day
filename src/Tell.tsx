@@ -23,7 +23,11 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
 
   // On a computer the cursor waits in the box. On a phone that would throw the keyboard up.
   useEffect(() => {
-    if (ready && matchMedia("(pointer: fine)").matches) box.current?.focus({ preventScroll: true });
+    if (!ready || !matchMedia("(pointer: fine)").matches) return;
+    // Somebody using another button keeps their place.
+    const at = document.activeElement;
+    if (at && at !== document.body && !box.current?.form?.contains(at)) return;
+    box.current?.focus({ preventScroll: true });
   }, [ready, taps]);
 
   return (

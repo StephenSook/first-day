@@ -7,9 +7,15 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   reporter: "list",
+  testIgnore: "smoke.spec.ts",
+  projects: [
+    {
+      name: "laptop",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    { name: "phone", use: { ...devices["Pixel 7"] } },
+  ],
   use: {
-    ...devices["Desktop Chrome"],
-    viewport: { width: 1440, height: 900 },
     baseURL: process.env.LIVE_URL ?? "http://127.0.0.1:5173",
     permissions: ["microphone"],
     launchOptions: {
