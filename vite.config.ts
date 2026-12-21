@@ -2,7 +2,16 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // scripts/deploy.sh stamps each build with its commit and checks the live page serves it.
+      name: "build-stamp",
+      transformIndexHtml: () => [
+        { tag: "meta", attrs: { name: "build", content: process.env.VITE_BUILD ?? "local" } },
+      ],
+    },
+  ],
   // Set by @convex-dev/static-hosting when it builds for a sub-path mount.
   base: process.env.STATIC_HOSTING_BASE_PATH ?? "/",
   build: {
