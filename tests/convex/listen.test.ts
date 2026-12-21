@@ -1,9 +1,15 @@
 import { describe, expect, test } from "vitest";
+import { jobFor } from "../../jobs";
 import { fence } from "../../jobs/fence";
 import { garden } from "../../jobs/garden";
 import { landsOn, sameWords, tidy } from "../../convex/listen";
 import fixture from "./corrections.fixture.tsv?raw";
 import sentences from "./sentences.fixture.tsv?raw";
+import heldoutGarden from "./heldout-garden.fixture.tsv?raw";
+import heldoutBread from "./heldout-bread.fixture.tsv?raw";
+import heldoutFence from "./heldout-fence.fixture.tsv?raw";
+import tuneBread from "./tune-bread.fixture.tsv?raw";
+import tuneFence from "./tune-fence.fixture.tsv?raw";
 
 const read = (table: string) =>
   table
@@ -13,6 +19,88 @@ const read = (table: string) =>
     .map((line) => line.split("\t"))
     .map(([key, words, expected]) => ({ key, words, expected }));
 const rows = read(fixture);
+
+const sha256 = async (text: string) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+/** How many corrections he acts on, and how much chat he leaves alone, out of each set. */
+const score = (slug: string, table: string) => {
+  const all = read(table);
+  const steps = jobFor(slug).steps;
+  const right = (expected: string) =>
+    all.filter(
+      (row) =>
+        row.expected === expected &&
+        landsOn(
+          steps.find((s) => s.key === row.key)!,
+          row.words,
+        ) ===
+          (expected === "match"),
+    ).length;
+  return { rows: all.length, heard: right("match"), leftAlone: right("unknown") };
+};
+
+/*
+ * Each set has 180 sentences: 24 corrections and 12 bits of chat for each of the five steps.
+ * Model-written, not real families. Codex wrote the tuning sets and the bread and fence word lists
+ * were tuned on them. Gemini wrote the held-out sets, which were scored once, after tuning, and
+ * must never be used to tune: the hashes stop them changing. The numbers are what was measured on
+ * 2026-12-21; a change that scores lower fails here.
+ */
+const SETS = [
+  [
+    "garden",
+    "held out",
+    heldoutGarden,
+    "a5892b6a28b7b6424f6e0a11d8262ab9f8b16399cb2e6ba88bce1c5bbafe711f",
+    104,
+    54,
+  ],
+  [
+    "bread",
+    "held out",
+    heldoutBread,
+    "90fe59c43c77fe6666a001a80e44b5a60fa6ccb0845076a61a9e46a318dd0228",
+    106,
+    51,
+  ],
+  [
+    "fence",
+    "held out",
+    heldoutFence,
+    "4da24c8ef75f8c081def0a5d63678175d2f2ceb3b74f1a4c1137b73c603647f6",
+    95,
+    52,
+  ],
+  [
+    "bread",
+    "tuning",
+    tuneBread,
+    "0be145e59da07facf5c7dd4f23e6749b127efc94516db7300f43899e6cde01c1",
+    118,
+    60,
+  ],
+  [
+    "fence",
+    "tuning",
+    tuneFence,
+    "e6e87c62fb300b5c50f2c4d7450301c0d12911c6b6c955748c629fd559f05954",
+    116,
+    57,
+  ],
+] as const;
+
+describe("sentences from other models, per job", () => {
+  test.each(SETS)("%s, %s set", async (slug, _kind, table, hash, heard, leftAlone) => {
+    expect(await sha256(table)).toBe(hash);
+    const got = score(slug, table);
+    expect(got.rows).toBe(180);
+    expect(got.heard).toBeGreaterThanOrEqual(heard);
+    expect(got.leftAlone).toBeGreaterThanOrEqual(leftAlone);
+  });
+});
 
 describe("what counts as a correction", () => {
   test("the fixture is all there", () => {
@@ -26,7 +114,8 @@ describe("what counts as a correction", () => {
   });
 
   // Written by two AI models that saw the pictures and never saw the rules. Not real families.
-  test("540 sentences it was not written for", () => {
+  // The garden's word lists were tuned on these, so this is a regression check, not a fair score.
+  test("540 sentences the garden's words were tuned on", () => {
     const all = read(sentences);
     expect(all).toHaveLength(540);
     const right = (expected: string) => {
@@ -56,6 +145,13 @@ describe("things in the room", () => {
     expect(landsOn(garden.steps[0], "Coffee first, then the hole")).toBe(false);
     expect(landsOn(paint, "Is that coffee on the grass")).toBe(false);
     expect(landsOn(paint, "Put the kettle on, the fence can wait")).toBe(false);
+  });
+
+  test("a tea towel is kitchen kit, not a cup of tea", () => {
+    const rise = jobFor("bread").steps[2];
+    expect(landsOn(rise, "Put it somewhere warm under a tea towel")).toBe(true);
+    expect(landsOn(rise, "Cover it with a tea towel")).toBe(true);
+    expect(landsOn(rise, "Is it time for a cup of tea yet")).toBe(false);
   });
 
   test("are the mistake when the job has them in the picture", () => {

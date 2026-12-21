@@ -1,0 +1,181 @@
+key	words	expected
+1-flour	Oh love, put it in the bowl.	match
+1-flour	You've got the wrong end of you under that bag.	match
+1-flour	It's meant to go in there on the table.	match
+1-flour	Off your head, son!	match
+1-flour	You want the big mixing bowl for that.	match
+1-flour	You're covering yourself in the stuff.	match
+1-flour	Tip it a bit further forward, over the dish.	match
+1-flour	That's your hair you're putting it in, dear.	match
+1-flour	How about we get some of that in the bowl for a change?	match
+1-flour	Hold the bag down low over the table.	match
+1-flour	No, no, the flour goes in with the other ingredients.	match
+1-flour	You're supposed to be making bread, not powdering your nose.	match
+1-flour	See that empty bowl there? That's where you want it.	match
+1-flour	Stop pouring it all over yourself!	match
+1-flour	I'd get a cup and scoop some out into the mixing bowl.	match
+1-flour	Aim for the dish, mate.	match
+1-flour	Oh, you've missed the bowl altogether.	match
+1-flour	Bring that bag down from up there.	match
+1-flour	In the bowl, sweetheart, in the bowl.	match
+1-flour	You're getting more on your face than you are in the mix.	match
+1-flour	Here, set it down and spoon some into the dish.	match
+1-flour	What are you doing tipping it over your head?	match
+1-flour	You need something underneath to catch all that flour.	match
+1-flour	That big round thing in front of you, that's where it goes.	match
+1-flour	Oh my goodness, look at you!	unknown
+1-flour	You look just like Father Christmas.	unknown
+1-flour	My mum used to buy that by the sack.	unknown
+1-flour	Well, that's brightened my morning up.	unknown
+1-flour	Is that a little window behind you?	unknown
+1-flour	We've got those same cupboards at home.	unknown
+1-flour	Bless your heart, you're having a lovely time.	unknown
+1-flour	I wonder what time the shops shut today.	unknown
+1-flour	Oh, I haven't laughed like that in ages.	unknown
+1-flour	We used to make bread on Saturdays, me and my sister.	unknown
+1-flour	Has anybody seen my glasses?	unknown
+1-flour	Well, there's a picture for the Christmas card.	unknown
+2-knead	That's the seat cushion, love.	match
+2-knead	Get your hands on the dough.	match
+2-knead	Leave the chair alone, will you?	match
+2-knead	It's that lump on the table you want.	match
+2-knead	You're squeezing a pillow, mate.	match
+2-knead	Put that back where you sit.	match
+2-knead	No, the soft white bit over there.	match
+2-knead	Use the heels of your hands on the dough, dear.	match
+2-knead	You've picked up the wrong thing altogether.	match
+2-knead	Well, I wouldn't fancy a slice of upholstery.	match
+2-knead	That red thing belongs on the chair.	match
+2-knead	Give that ball on the counter a good push and a fold.	match
+2-knead	You're supposed to work the bread mixture with your hands.	match
+2-knead	Let go of my nice cushion!	match
+2-knead	There's your dough sitting right in front of you.	match
+2-knead	Not the pillow, honey.	match
+2-knead	Take that lump there and fold it over on itself.	match
+2-knead	You can't make a loaf out of stuffing.	match
+2-knead	Oh son, you've left the dough on the table.	match
+2-knead	Put the red one down and pick up the other one.	match
+2-knead	That's for your backside, silly.	match
+2-knead	You want to be pushing down on that ball there, see?	match
+2-knead	You've got hold of the chair pad by mistake.	match
+2-knead	Do that same thing to the dough and you've got it.	match
+2-knead	That's a lovely shade of red.	unknown
+2-knead	You're putting your back into it, aren't you?	unknown
+2-knead	I could do with a sit down myself.	unknown
+2-knead	Where did you get that table?	unknown
+2-knead	My old dad had hands twice the size of mine.	unknown
+2-knead	Oh, this is my favourite bit.	unknown
+2-knead	You've got plenty of energy today, son.	unknown
+2-knead	We had a whole set of those in the caravan.	unknown
+2-knead	Is it still raining out there?	unknown
+2-knead	That reminds me, I've got a load of washing in.	unknown
+2-knead	You're a funny little fellow.	unknown
+2-knead	I used to watch my grandma for hours when she baked.	unknown
+3-rise	Find somewhere warm for it, love.	match
+3-rise	It's too chilly in there for a quick rise.	match
+3-rise	Out of the fridge with that.	match
+3-rise	I'd leave it on the kitchen counter for a bit.	match
+3-rise	You want a nice warm spot so it'll puff up.	match
+3-rise	That's going to take forever in the cold.	match
+3-rise	Put it over by the warm stove, dear.	match
+3-rise	No, just leave it out here in the kitchen.	match
+3-rise	That icy shelf's the last place I'd put it right now.	match
+3-rise	Cover it with a tea towel and leave it somewhere cosy.	match
+3-rise	You're slowing the yeast right down in there.	match
+3-rise	On the worktop, mate.	match
+3-rise	I'd take that back out and let it sit at room temperature.	match
+3-rise	It's a bit cold for the poor thing in there, isn't it?	match
+3-rise	We want it to rise before Christmas, so somewhere warmer please.	match
+3-rise	Pop it in the airing cupboard if it's warm in there.	match
+3-rise	You need to give it a bit of warmth.	match
+3-rise	Bring the bowl back over to the table.	match
+3-rise	Oh no, honey, that's where you keep things cold.	match
+3-rise	Let it stand out here till it's about twice the size.	match
+3-rise	Take it off that frosty shelf.	match
+3-rise	Somewhere warm, somewhere out of the draught, you know.	match
+3-rise	It'll rise a lot quicker if you get it out of there.	match
+3-rise	Shut that door and keep the dough out here with us.	match
+3-rise	I could use a little rest too.	unknown
+3-rise	Have we got any milk left?	unknown
+3-rise	Our old fridge used to make the most awful racket.	unknown
+3-rise	Well, you've earned a cup of tea.	unknown
+3-rise	How long have you lived in this house?	unknown
+3-rise	I do like that little bowl.	unknown
+3-rise	What's for supper tonight?	unknown
+3-rise	My brother used to fall asleep waiting for his dinner.	unknown
+3-rise	Oh, I remember those funny little ice trays.	unknown
+3-rise	It's gone awfully quiet in here.	unknown
+3-rise	Are you getting hungry yet, dear?	unknown
+3-rise	I'm going to put my feet up in a minute.	unknown
+4-oven	Inside the oven, son.	match
+4-oven	You've left it sitting on top.	match
+4-oven	Open the door and slide it in.	match
+4-oven	It's got to go on one of those racks in there.	match
+4-oven	That won't bake up there, love.	match
+4-oven	You're on the hob, mate.	match
+4-oven	Put the pan in the oven and shut the door.	match
+4-oven	Down a bit, where that handle is.	match
+4-oven	How's the heat going to get at it sitting out there?	match
+4-oven	You want the middle shelf inside.	match
+4-oven	Oh dear, you've forgotten to put it in.	match
+4-oven	Lift that tin off the stove and get it in the oven.	match
+4-oven	You could stand there all day and it wouldn't bake on top.	match
+4-oven	Pull that door down first.	match
+4-oven	The bread goes in the hot bit underneath.	match
+4-oven	You've parked it on the cooker instead of putting it inside.	match
+4-oven	In you go with the loaf, right through that door.	match
+4-oven	No, honey, that's where the saucepans go.	match
+4-oven	Get it off the stovetop.	match
+4-oven	I'd put that on the rack and close it up.	match
+4-oven	You've got to get the dough inside before you start waiting.	match
+4-oven	It's still out here with us, you daft thing.	match
+4-oven	See the glass door below? Open that and put it in.	match
+4-oven	Well, it might help if the loaf was actually in the oven.	match
+4-oven	You look very pleased with yourself.	unknown
+4-oven	I love the smell of fresh bread.	unknown
+4-oven	That's a much nicer cooker than mine.	unknown
+4-oven	Did you get that apron for Christmas?	unknown
+4-oven	My dad used to stand just like that.	unknown
+4-oven	I wonder what's on the telly tonight.	unknown
+4-oven	Well, now we've got time for a chat.	unknown
+4-oven	Do you like butter or jam on yours?	unknown
+4-oven	We had a gas one in our first apartment.	unknown
+4-oven	Oh, listen to that clock ticking away.	unknown
+4-oven	You're a patient man, I'll give you that.	unknown
+4-oven	I hope there's enough for me to have a piece.	unknown
+5-slice	You need a bread knife, love.	match
+5-slice	What's that spoon going to cut?	match
+5-slice	You're squashing the whole thing flat.	match
+5-slice	Get the long knife with the little teeth on it.	match
+5-slice	That's for eating soup, dear.	match
+5-slice	Saw back and forth gently through the crust.	match
+5-slice	Put that spoon down, son.	match
+5-slice	Use something with a proper cutting edge.	match
+5-slice	You're pressing down much too hard.	match
+5-slice	There's got to be a bread knife in that drawer somewhere.	match
+5-slice	Oh, you're making a right mess of that lovely loaf.	match
+5-slice	The one with the jagged edge, that's what you want.	match
+5-slice	You can't get a decent slice with a teaspoon.	match
+5-slice	Go easy on it, you're crushing it.	match
+5-slice	Try a knife for a change, mate.	match
+5-slice	You're digging a hole in it instead of cutting across it.	match
+5-slice	Let it cool a bit, then use a serrated knife.	match
+5-slice	That's the wrong bit of cutlery altogether.	match
+5-slice	Don't mash it down like that.	match
+5-slice	Get yourself a nice sharp blade and take your time.	match
+5-slice	Save the spoon for your pudding.	match
+5-slice	You want a gentle sawing motion, back and forth.	match
+5-slice	Oh sweetheart, you're tearing it to bits.	match
+5-slice	Pick up the bread knife and start at one end.	match
+5-slice	I'll have the end piece, please.	unknown
+5-slice	That looks a lovely golden colour.	unknown
+5-slice	We used to fight over who got the crust.	unknown
+5-slice	Have you got any strawberry jam?	unknown
+5-slice	Oh, the birds are going to have a feast today.	unknown
+5-slice	My stomach's rumbling now.	unknown
+5-slice	You know who loved homemade bread? My uncle Bill.	unknown
+5-slice	I bet that smells good.	unknown
+5-slice	Where's the dog when you need him?	unknown
+5-slice	I haven't had a decent sandwich in ages.	unknown
+5-slice	Well, you've made me smile, dear.	unknown
+5-slice	Is it lunchtime already?	unknown

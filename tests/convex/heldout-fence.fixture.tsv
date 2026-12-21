@@ -1,0 +1,181 @@
+key	words	expected
+1-dip	No, that's your drink, love.	match
+1-dip	Put it in the tin down on the lawn instead.	match
+1-dip	Wrong cup, mate!	match
+1-dip	You're ruining a good brew, pick up the can by your feet.	match
+1-dip	Not your morning coffee, silly.	match
+1-dip	The blue stuff is sitting right there by your shoe.	match
+1-dip	Oh dear, no, if you dunk it in there you'll swallow bristles, use the pot down in the clover.	match
+1-dip	Take it out of that mug before you take a sip!	match
+1-dip	Hey, that's for drinking, not for your brush.	match
+1-dip	You've got a whole gallon beside your knees, use that.	match
+1-dip	Don't dip in the dark stuff, reach down for the blue.	match
+1-dip	Hang on, son, you're mixing up your beverage and your supplies.	match
+1-dip	That's hot java, sweetheart, grab the pail on the ground.	match
+1-dip	Stop, you're making a mess of your cuppa!	match
+1-dip	Not in your cuppa, love, you want that tub down by the...	match
+1-dip	Wait, open your eyes, the proper bucket is right below you.	match
+1-dip	Lift the bristles out and aim for the metal container on the turf.	match
+1-dip	Goodness me, that's espresso or whatever, reach down for the real stuff.	match
+1-dip	Wrong vessel altogether, try the little drum beside your boots.	match
+1-dip	Please tell me you're joking, use the tin on the ground.	match
+1-dip	Uh-uh, leave your drink alone and dip into the pail.	match
+1-dip	Well, unless you want brown-stained timber, grab the pot by your heels.	match
+1-dip	Hold it, buddy, that's your mug, the color is waiting by your ankles.	match
+1-dip	Wrong one!	match
+1-dip	Oh, I love a fresh brew in the morning.	unknown
+1-dip	My father used to spend hours out back on Saturdays, whistling away...	unknown
+1-dip	Have you got a jumper on? Looks chilly out there.	unknown
+1-dip	Is that the mug from Blackpool we bought years ago?	unknown
+1-dip	Goodness, the sun's bright through these curtains today.	unknown
+1-dip	What a nice tidy garden you have there.	unknown
+1-dip	You remind me of my nephew, always pottering about outside.	unknown
+1-dip	Wait, did the postman come yet this morning?	unknown
+1-dip	Lovely bright label on that can down there, isn't it?	unknown
+1-dip	My knees ache just watching someone stand out on the lawn.	unknown
+1-dip	Remember when we used to get milk delivered in glass bottles?	unknown
+1-dip	You've got such a steady hand, dear.	unknown
+2-paint	You're coating the lawn, not the timber!	match
+2-paint	Stand up and put it on the slats, mate.	match
+2-paint	Why on earth are you decorating the turf?	match
+2-paint	Wrong target, love, aim higher at the boards.	match
+2-paint	Get off your knees and do the panels behind you.	match
+2-paint	The ground doesn't need a makeover, the boundary does.	match
+2-paint	Look up, son, you're brushing the clover.	match
+2-paint	Stop wasting good color on the weeds!	match
+2-paint	Wait a second, that's the yard you're ruining, try the upright planks.	match
+2-paint	No, no, no, lift your arm and coat the woodwork.	match
+2-paint	You've missed the whole structure, dear, it's standing right in front of you.	match
+2-paint	Put the bristles on the timber, not the green stuff.	match
+2-paint	Hey, nature already colored the lawn, try the posts instead.	match
+2-paint	Are you trying to dye the blades? Point it at the woodwork!	match
+2-paint	Come on, buddy, stand tall and work on the palings.	match
+2-paint	Not down there!	match
+2-paint	Goodness, stop striping the dirt and reach up to the...	match
+2-paint	That's for the boundary wall, sweetheart, not the meadow.	match
+2-paint	You're colouring Mother Nature when those wooden panels haven't got a speck on them.	match
+2-paint	Lift up, you silly sausage, the posts are still dry.	match
+2-paint	Don't waste it on the sod, slap it onto the boards.	match
+2-paint	Uh, wrong surface, the wooden bits above you need covering.	match
+2-paint	Quit kneeling in the dirt and brush the standing slats.	match
+2-paint	Hold on, that's the garden floor, you want the upright planks.	match
+2-paint	That reminds me of Auntie Betty's front garden in Leeds.	unknown
+2-paint	Oh, the smell of fresh-cut lawns always makes me sneeze.	unknown
+2-paint	Have you had your lunch yet, dear?	unknown
+2-paint	My word, it's getting stuffy in this room.	unknown
+2-paint	I always liked blue better than green anyway.	unknown
+2-paint	Look at you kneeling down so easily, I'd never get back up!	unknown
+2-paint	Did you see that robin fly past a minute ago?	unknown
+2-paint	We had a picnic out on a field just like that once, back when...	unknown
+2-paint	Turn the telly down a bit, love, I can barely hear myself think.	unknown
+2-paint	Oh, I do like your little overalls.	unknown
+2-paint	What's for dinner tonight, do you reckon?	unknown
+2-paint	You're a proper hard worker, aren't you?	unknown
+3-rain	Pack it in, it's pouring!	match
+3-rain	Come inside out of the downpour, love, it's washing straight off.	match
+3-rain	You can't work in a storm, mate, it'll all drip away.	match
+3-rain	Put the lid on and wait for sunshine.	match
+3-rain	Look at those black clouds, stop before the weather ruins the lot.	match
+3-rain	Oh dear, it's all running down to the ground, pack up!	match
+3-rain	Wait till it dries out, son, this drizzle is spoiling everything.	match
+3-rain	Get under cover, you're wasting your afternoon in this deluge.	match
+3-rain	Not in a thunderstorm, sweetheart, let the wood dry first.	match
+3-rain	Can't you feel the drops? Take a break until it clears.	match
+3-rain	You're fighting the sky here, call it quits till tomorrow.	match
+3-rain	Down tools, buddy, the wet is rinsing every stroke right off.	match
+3-rain	Come on, shelter indoors before you catch a chill and ruin the coat.	match
+3-rain	Stop brushing, it's bucketing down and making a terrible mess.	match
+3-rain	That'll never stick in a shower like this, give it a rest.	match
+3-rain	You'll have to redo the whole lot if you carry on in this weather.	match
+3-rain	Put your gear away, the heavens have opened!	match
+3-rain	Hey, look at the puddles, wait for a dry spell.	match
+3-rain	Don't keep going while it's tipping down, dear.	match
+3-rain	Oh for heaven's sake, go make a cup of tea till the shower passes.	match
+3-rain	Every drop is ruining your hard work, knock off for...	match
+3-rain	Check the sky, pal, you need fair weather for this job.	match
+3-rain	Stop, stop, it's all dribbling into the mud!	match
+3-rain	Best leave it till the sun comes back out.	match
+3-rain	Oh, I love listening to a good shower on the windowpane.	unknown
+3-rain	Did I leave the washing out on the line?	unknown
+3-rain	My arthritis always knows when a storm is coming.	unknown
+3-rain	Good thing the garden needed a bit of water anyway.	unknown
+3-rain	I'll pop the kettle on in a minute, shall I?	unknown
+3-rain	You look quite cosy out there in your cap, mate.	unknown
+3-rain	That thunder sounds just like bowling balls rolling upstairs.	unknown
+3-rain	Remember that wet summer we spent in Cornwall?	unknown
+3-rain	Somebody ought to shut the back door so the draft stays out.	unknown
+3-rain	Honestly, the weather forecast never gets it right these days.	unknown
+3-rain	I used to love splashing through puddles when I was little.	unknown
+3-rain	You've got plenty of grit, I'll give you that!	unknown
+4-wet	Don't touch that, it hasn't dried yet!	match
+4-wet	Stand clear, love, you're getting it all over your jacket!	match
+4-wet	Get off the timber before you ruin your clothes!	match
+4-wet	Oh no, you're smearing everything, step back!	match
+4-wet	Watch your shirt, mate, that coat is still tacky!	match
+4-wet	Don't rest against fresh color, find a chair!	match
+4-wet	Move away from the planks, son, look at your fingers!	match
+4-wet	Whoops, you're wearing half the job now, stand up straight!	match
+4-wet	Keep your elbows off the woodwork, dear!	match
+4-wet	Not there! Sit on a bench if you're tired.	match
+4-wet	Look at your pinafore, you silly thing, step away!	match
+4-wet	Hands off the slats until tomorrow!	match
+4-wet	You're ruining your outfit, buddy, pull back!	match
+4-wet	Oh dear me, you've smudged the whole lot with your back!	match
+4-wet	Stand off the panels, they need hours to set.	match
+4-wet	Wait, didn't you just brush that? Keep your distance!	match
+4-wet	Quit propping yourself up on fresh gloss!	match
+4-wet	You'll never get those marks out of your cuffs, move!	match
+4-wet	Take a breather somewhere dry, sweetheart, not against that wall.	match
+4-wet	Goodness, look at your palms, don't lean there!	match
+4-wet	Step forward, you're wiping your own hard work right off!	match
+4-wet	Never prop against a freshly coated boundary, pal.	match
+4-wet	Back away from the rails, your trousers are getting wrecked.	match
+4-wet	Uh-oh, mind your front, it's still...	match
+4-wet	Blue really brings out the color of your eyes, dear.	unknown
+4-wet	My feet are killing me just thinking about standing all afternoon.	unknown
+4-wet	Have we got any digestive biscuits left in the tin?	unknown
+4-wet	You remind me of your grandad when he used to take five.	unknown
+4-wet	Funny how tired you get out in the fresh air, isn't it?	unknown
+4-wet	Is that clock on the mantelpiece running fast again?	unknown
+4-wet	Look at the time, almost half past four already!	unknown
+4-wet	I used to wear a smock just like yours when I gardened.	unknown
+4-wet	Oh, I could do with a nice sit-down myself.	unknown
+4-wet	What a cheerful shade that is in the sunlight.	unknown
+4-wet	Your cousin Eddie always wore overalls like that on the farm.	unknown
+4-wet	I swear the days go faster every year.	unknown
+5-finish	You're nowhere near finished, love!	match
+5-finish	Open that lid back up, you've barely covered a quarter of it!	match
+5-finish	Look behind you, mate, half the slats are still untouched!	match
+5-finish	Hardly started!	match
+5-finish	Don't pack up yet, son, the rest of the panels are completely plain.	match
+5-finish	Pull that cover right back off and finish the job.	match
+5-finish	Oh dear, you missed about ninety percent of the woodwork!	match
+5-finish	Hold your horses, buddy, look down the row, it's still raw timber!	match
+5-finish	You can't knock off now, most of those planks haven't seen a brush.	match
+5-finish	Nice try, sweetheart, now go do the other twenty feet.	match
+5-finish	Stop celebrating and look at all those empty boards!	match
+5-finish	That's only a tiny patch, dear, keep going!	match
+5-finish	Put the thumb down and pick your bristles back up!	match
+5-finish	Are you kidding me? Three-quarters of the boundary is still plain!	match
+5-finish	Hang on, pal, you forgot the whole right side!	match
+5-finish	No chance you're wrapping up, there's miles left to cover.	match
+5-finish	Take another look at the yard, you left most of the posts blank.	match
+5-finish	Don't seal the can yet, you've only done a sliver!	match
+5-finish	Come on now, finish all the slats before you pat yourself on the back.	match
+5-finish	Wait a minute, you skipped almost the entire row!	match
+5-finish	You've got about ten times more timber waiting on you, get back to it.	match
+5-finish	Not so fast, the other end hasn't got a drop on it.	match
+5-finish	Give it another hour, love, you've barely made a dent.	match
+5-finish	Keep that pot open, you lazybones, there's still so much...	match
+5-finish	Well, look how proud you are of yourself, bless you!	unknown
+5-finish	Do you fancy a cup of tea now, love?	unknown
+5-finish	My neighbor painted his shed yellow last summer and it looked like a lemon.	unknown
+5-finish	Put the kettle on, somebody, I'm parched.	unknown
+5-finish	You always do look cheerful when you're outside.	unknown
+5-finish	What day is it today, Tuesday?	unknown
+5-finish	Oh, I miss having a garden of my own to potter about in.	unknown
+5-finish	Look at those lovely bright clouds over the rooftops.	unknown
+5-finish	You've got such a nice smile, son.	unknown
+5-finish	Who's playing on the radio right now? Sounds familiar.	unknown
+5-finish	My old dog used to bark whenever anyone shut a tin like that.	unknown
+5-finish	Well, at least you got some fresh air this afternoon!	unknown
