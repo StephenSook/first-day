@@ -53,12 +53,41 @@ const CHAT = [
   /^(is|isnt|whats) (that|it) (a|my|your|funny|little|empty)\b/,
   /\bwe (grew|had|bought)\b/,
   /\b(like|as) (that one|ours|mine)\b/,
-  // The room they are sitting in, rather than the garden on the screen.
-  /\b(kettle|tea|coffee|biscuits?|dinner|supper|lunch|glasses|curtains?|blinds?|fan|remote|volume|telly|tv|commercials?|adverts?|glare|texting)\b/,
   /\b(weather|knees?|hip) (is|at|for|are|hurts?|aches?|acting)\b/,
   /\b(any|no|be) (sound|talking)\b/,
   /^(oh |well )?(thats|its) (a|such a) (very )?(pretty|nice|lovely|beautiful|good)\b/,
   /^(oh |well )?i (do )?(like|love)\b/,
+];
+
+/**
+ * The room they are sitting in, rather than the job on the screen. A sentence about one of these is
+ * chat too, unless the step has the same thing in its picture: the fence starts with his coffee.
+ */
+const ROOM = [
+  "kettle",
+  "tea",
+  "coffee",
+  "biscuit",
+  "biscuits",
+  "dinner",
+  "supper",
+  "lunch",
+  "glasses",
+  "curtain",
+  "curtains",
+  "blind",
+  "blinds",
+  "fan",
+  "remote",
+  "volume",
+  "telly",
+  "tv",
+  "commercial",
+  "commercials",
+  "advert",
+  "adverts",
+  "glare",
+  "texting",
 ];
 
 /** Corrections strong enough to act on even in the middle of chat, sarcasm included. */
@@ -84,6 +113,10 @@ export const tidy = (text: string) =>
     .slice(0, MAX_WORDS)
     .trim();
 
+/** Matches the start of a word, so "root" also hears "roots" and "water" hears "watering". */
+const pointsAt = (step: Step, text: string) =>
+  step.about.some((word) => ` ${text}`.includes(` ${word}`));
+
 /**
  * Is this sentence about the mistake in front of them? It only decides whether he fixes it now
  * or asks which bit to change. Nobody is ever told that they were not understood.
@@ -92,9 +125,10 @@ export function landsOn(step: Step, words: string): boolean {
   const text = plain(words);
   if (PLAINLY_WRONG.some((phrase) => phrase.test(text))) return true;
   if (CHAT.some((chat) => chat.test(text))) return false;
+  const room = ROOM.filter((thing) => !pointsAt(step, thing));
+  if (room.some((thing) => ` ${text} `.includes(` ${thing} `))) return false;
   if (CORRECTIONS.some((phrase) => ` ${text} `.includes(` ${phrase} `))) return true;
-  // Matches the start of a word, so "root" also hears "roots" and "water" hears "watering".
-  return step.about.some((word) => ` ${text}`.includes(` ${word}`));
+  return pointsAt(step, text);
 }
 
 /** True when the microphone has heard him say his own line, or most of it. */

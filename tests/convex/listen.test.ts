@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { fence } from "../../jobs/fence";
 import { garden } from "../../jobs/garden";
 import { landsOn, sameWords, tidy } from "../../convex/listen";
 import fixture from "./corrections.fixture.tsv?raw";
@@ -45,6 +46,23 @@ describe("what counts as a correction", () => {
       expect(step.taps.length).toBeGreaterThan(1);
       for (const tap of step.taps) expect([tap, landsOn(step, tap)]).toEqual([tap, true]);
     }
+  });
+});
+
+describe("things in the room", () => {
+  const [dip, paint] = fence.steps;
+
+  test("are chat, while he is doing a job without them", () => {
+    expect(landsOn(garden.steps[0], "Coffee first, then the hole")).toBe(false);
+    expect(landsOn(paint, "Is that coffee on the grass")).toBe(false);
+    expect(landsOn(paint, "Put the kettle on, the fence can wait")).toBe(false);
+  });
+
+  test("are the mistake when the job has them in the picture", () => {
+    expect(landsOn(dip, "That's your coffee")).toBe(true);
+    expect(landsOn(dip, "There's tea in there, love")).toBe(true);
+    // Another thing in the room is still chat on the same step.
+    expect(landsOn(dip, "Shut the curtains, the glare")).toBe(false);
   });
 });
 
