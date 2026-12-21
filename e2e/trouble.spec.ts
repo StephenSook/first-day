@@ -10,13 +10,18 @@ test("words that don't reach him go back in the box, and the next try works", as
   let refused = 0;
   const retried: number[] = [];
   let accepted!: () => void;
-  const serverAccepted = new Promise<void>((resolve) => (accepted = resolve));
+  let refusedAgain!: (error: Error) => void;
+  const serverAccepted = new Promise<void>((resolve, reject) => {
+    accepted = resolve;
+    refusedAgain = reject;
+  });
   await page.routeWebSocket(/:3210\/api\/.+\/sync/, (ws) => {
     const server = ws.connectToServer();
     server.onMessage((message) => {
       const got = typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
-      if (got.type === "MutationResponse" && retried.includes(got.requestId) && got.success) {
-        accepted();
+      if (got.type === "MutationResponse" && retried.includes(got.requestId)) {
+        if (got.success) accepted();
+        else refusedAgain(new Error(`The server refused the retry: ${JSON.stringify(got.result)}`));
       }
       ws.send(message);
     });
@@ -51,7 +56,12 @@ test("words that don't reach him go back in the box, and the next try works", as
   expect(refused).toBe(1);
 
   await page.getByRole("button", { name: "Tell him" }).click();
-  await serverAccepted;
+  await Promise.race([
+    serverAccepted,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("The server never accepted the retry.")), 15_000),
+    ),
+  ]);
   // After a reload the notebook comes from the server alone, and holds the words exactly once.
   await page.reload();
   await expect(page.getByLabel("His notebook").getByText("Turn it round, son")).toHaveCount(1);
