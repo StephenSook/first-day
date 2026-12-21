@@ -68,6 +68,9 @@ export function Stage({
     const gone = setTimeout(() => setView((view) => ({ shown: view.shown })), FADE);
     return () => clearTimeout(gone);
   }, [was]);
+  // A clip of him getting it wrong that has ended: he is waiting to be told, so the scene breathes.
+  const [waiting, setWaiting] = useState<string>();
+  const idle = waiting === clip && !still;
   const told = useRef({ onLate, onEnd });
   useEffect(() => {
     told.current = { onLate, onEnd };
@@ -107,12 +110,15 @@ export function Stage({
     };
     const end = () => {
       clearTimeout(stuck);
+      if (live && clip.endsWith("-wrong")) setWaiting(clip);
       told.current.onEnd?.();
     };
+    const playing = () => live && setWaiting(undefined);
     watch();
     video.addEventListener("error", lose);
     video.addEventListener("timeupdate", tick);
     video.addEventListener("ended", end);
+    video.addEventListener("playing", playing);
     if (video.currentTime) video.currentTime = 0;
     const begin = setTimeout(() => {
       frame = video.requestVideoFrameCallback?.(drawn) ?? 0;
@@ -133,6 +139,7 @@ export function Stage({
       if (frame) video.cancelVideoFrameCallback(frame);
       video.removeEventListener("timeupdate", tick);
       video.removeEventListener("ended", end);
+      video.removeEventListener("playing", playing);
       video.pause();
     };
   }, [clip, pause, still]);
@@ -145,7 +152,7 @@ export function Stage({
   }, [again, clip]);
 
   return (
-    <div className="stage">
+    <div className="stage" data-idle={idle ? "" : undefined}>
       <p className="unseen" aria-live="polite">
         {words}
       </p>
