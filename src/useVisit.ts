@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { OptimisticLocalStore } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
-import { garden } from "../jobs/garden";
+import { jobFor } from "../jobs";
 import { landsOn, tidy } from "../convex/listen";
 import type { Keys } from "./keys";
 
@@ -10,31 +10,43 @@ export type Visit = NonNullable<FunctionReturnType<typeof api.visits.get>>;
 export type Note = Visit["notes"][number];
 export type How = Note["how"];
 
-const FRESH: Visit = {
-  job: garden.slug,
+/** A visit of this job that nobody has spoken to yet. */
+const fresh = (job: string): Visit => ({
+  job,
   step: 0,
   phase: "wrong",
   asides: 0,
   teacher: undefined,
   notes: [],
-};
+});
 
-/** Changes what this screen shows at once. The server's answer replaces it a moment later. */
-function draft(store: OptimisticLocalStore, token: string, change: (now: Visit) => Visit) {
+/**
+ * Changes what this screen shows at once. The server's answer replaces it a moment later. A visit
+ * that has not started yet is drawn from the job this call starts it with.
+ */
+function draft(
+  store: OptimisticLocalStore,
+  token: string,
+  job: string | undefined,
+  change: (now: Visit) => Visit,
+) {
   const now = store.getQuery(api.visits.get, { token });
   if (now === undefined) return;
-  store.setQuery(api.visits.get, { token }, change(now ?? FRESH));
+  const base = now ?? (job ? fresh(job) : undefined);
+  if (base) store.setQuery(api.visits.get, { token }, change(base));
 }
 
-export function useVisit({ token, filmKey }: Keys, resumed: boolean) {
+/** One visit, live on every screen. `picked` is the job chosen here, until the visit has its own. */
+export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: string) {
   const live = useQuery(api.visits.get, { token });
+  const job = live?.job ?? picked;
 
   const tell = useMutation(api.visits.tell).withOptimisticUpdate((store, args) =>
-    draft(store, args.token, (now) => {
+    draft(store, args.token, args.job, (now) => {
       const words = tidy(args.words);
       if (now.phase !== "wrong" || now.step !== args.step || now.asides !== args.asides) return now;
       if (!words) return now;
-      const acted = now.asides > 0 || landsOn(garden.steps[args.step], words);
+      const acted = now.asides > 0 || landsOn(jobFor(now.job).steps[args.step], words);
       const note: Note = { step: args.step, words, how: args.how, acted };
       return {
         ...now,
@@ -45,14 +57,14 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean) {
     }),
   );
   const letHim = useMutation(api.visits.letHim).withOptimisticUpdate((store, args) =>
-    draft(store, args.token, (now) =>
+    draft(store, args.token, args.job, (now) =>
       now.phase === "wrong" && now.step === args.step ? { ...now, phase: "right", asides: 0 } : now,
     ),
   );
   const next = useMutation(api.visits.next).withOptimisticUpdate((store, args) =>
-    draft(store, args.token, (now) => {
+    draft(store, args.token, undefined, (now) => {
       if (now.phase !== "right" || now.step !== args.step) return now;
-      return args.step + 1 >= garden.steps.length
+      return args.step + 1 >= jobFor(now.job).steps.length
         ? { ...now, phase: "done" }
         : { ...now, phase: "wrong", step: args.step + 1 };
     }),
@@ -62,13 +74,16 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean) {
   const erase = useMutation(api.visits.erase);
 
   return {
-    /** Undefined only while a visit that was already open is being fetched. */
-    now: live ?? (live === null || !resumed ? FRESH : undefined),
+    /**
+     * Undefined while a visit that may already have started is fetched. Null until somebody picks
+     * the job.
+     */
+    now: live ?? (live === undefined && resumed ? undefined : job ? fresh(job) : null),
     tell: (step: number, asides: number, words: string, how: How) =>
-      tell({ token, filmKey, step, asides, words, how }),
-    letHim: (step: number) => letHim({ token, filmKey, step }),
+      tell({ token, filmKey, job, step, asides, words, how }),
+    letHim: (step: number) => letHim({ token, filmKey, job, step }),
     next: (step: number) => next({ token, step }),
-    open: () => open({ token, filmKey }),
+    open: () => open({ token, filmKey, job }),
     sign: (teacher: string) => sign({ token, teacher }),
     erase: () => erase({ token }),
   };

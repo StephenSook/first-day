@@ -8,6 +8,7 @@ test("the live site runs a whole visit and erases it", async ({ page }) => {
     if (answer.status() >= 400) errors.push(`${answer.status()} ${answer.url()}`);
   });
   await page.goto("/");
+  await page.getByRole("button", { name: garden.title }).click();
   for (const { doing, taps } of garden.steps) {
     await expect(page.locator(".says")).toContainText(doing, { timeout: 20_000 });
     await page.getByRole("button", { name: taps[0], exact: true }).click();
@@ -15,6 +16,6 @@ test("the live site runs a whole visit and erases it", async ({ page }) => {
   }
   await expect(page.getByLabel("The card")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Erase all of it" }).click();
-  await expect(page.locator(".says")).toContainText(garden.steps[0].doing);
+  await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
   expect(errors).toEqual([]);
 });

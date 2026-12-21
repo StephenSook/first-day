@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { garden } from "../jobs/garden";
+import { start } from "./start";
 
 const [dig, plant] = garden.steps;
 
@@ -47,7 +48,7 @@ test("words that don't reach him go back in the box, and the next try works", as
       server.send(message);
     });
   });
-  await page.goto("/");
+  await start(page);
   const box = page.getByLabel("What did he get wrong?");
   await box.fill("Turn it round, son");
   await page.getByRole("button", { name: "Tell him" }).click();
@@ -69,7 +70,7 @@ test("words that don't reach him go back in the box, and the next try works", as
 
 test("a clip that won't load turns into a picture, and the visit goes on", async ({ page }) => {
   await page.route("**/clips/garden/1-dig-right.mp4", (route) => route.abort());
-  await page.goto("/");
+  await start(page);
   await page.getByRole("button", { name: dig.taps[0] }).click();
   await expect(page.locator('.picture img[src$="1-dig-right.webp"]')).toBeVisible();
   await expect(page.locator(".says")).toContainText(plant.doing, { timeout: 15_000 });
@@ -79,7 +80,7 @@ test("a half-typed answer does not carry over when the other screen answers firs
   page,
   context,
 }) => {
-  await page.goto("/");
+  await start(page);
   await page.getByRole("button", { name: "Two screens" }).click();
   await page.getByRole("button", { name: "Close" }).click();
   const other = await context.newPage();
@@ -91,7 +92,7 @@ test("a half-typed answer does not carry over when the other screen answers firs
 });
 
 test("a second visit in another tab leaves this tab's visit alone", async ({ page, context }) => {
-  await page.goto("/");
+  await start(page);
   await page.getByLabel("What did he get wrong?").fill("I like your apron");
   await page.getByRole("button", { name: "Tell him" }).click();
   await expect(page.getByLabel("His notebook")).toContainText("I like your apron");
@@ -100,6 +101,7 @@ test("a second visit in another tab leaves this tab's visit alone", async ({ pag
   await other.goto("/");
   await expect(other.getByLabel("His notebook")).toContainText("I like your apron");
   await other.getByRole("button", { name: "Start again" }).click();
+  await other.getByRole("button", { name: garden.title }).click();
   await expect(other.getByLabel("His notebook")).not.toContainText("I like your apron");
 
   await page.reload();

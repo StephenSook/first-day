@@ -2,12 +2,13 @@ import { useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
-import { garden } from "../jobs/garden";
+import { jobFor } from "../jobs";
 import { pictureFile, voiceFile, type Line } from "./assets";
+import { Choose } from "./Choose";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { Icon } from "./Icon";
-import { filmLink, joinLink, loadKeys, newKeys, type Keys } from "./keys";
+import { filmLink, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
 import { SecondScreen } from "./SecondScreen";
 import { Stage } from "./Stage";
@@ -32,25 +33,54 @@ export function App() {
 }
 
 function VisitPage() {
-  const [{ keys, resumed, joined }, setHeld] = useState(loadKeys);
+  const [{ keys, job, resumed, joined }, setHeld] = useState(loadKeys);
   return (
-    <Garden
+    <Visiting
       key={keys.token}
       keys={keys}
+      picked={job}
       resumed={resumed}
       joined={joined}
+      onPick={(job) => {
+        keepJob(keys, job);
+        setHeld((held) => ({ ...held, job }));
+      }}
       onStartAgain={() => setHeld({ keys: newKeys(), resumed: false, joined: false })}
     />
   );
 }
 
-type GardenProps = { keys: Keys; resumed: boolean; joined: boolean; onStartAgain: () => void };
+type VisitingProps = {
+  keys: Keys;
+  picked?: string;
+  resumed: boolean;
+  joined: boolean;
+  onPick: (job: string) => void;
+  onStartAgain: () => void;
+};
 
-function Garden({ keys, resumed, joined, onStartAgain }: GardenProps) {
-  const visit = useVisit(keys, resumed);
-  if (!visit.now) return <main className="world" aria-busy="true" />;
+function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
+  const visit = useVisit(keys, resumed, picked);
+  if (visit.now === undefined) return <main className="world" aria-busy="true" />;
+  if (visit.now === null) return <Front onPick={onPick} />;
   return (
     <Moment keys={keys} {...visit} now={visit.now} joined={joined} onStartAgain={onStartAgain} />
+  );
+}
+
+/** The first screen. Picking a job starts the visit. */
+function Front({ onPick }: { onPick: (job: string) => void }) {
+  return (
+    <div className="world front">
+      <header>
+        <p className="mark">First Day</p>
+        <h1>He's new. Tell him what he gets wrong.</h1>
+      </header>
+      <main>
+        <Choose onPick={onPick} />
+        <About />
+      </main>
+    </div>
   );
 }
 
@@ -74,32 +104,33 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   /** The step the sentence being spoken began on, while he was waiting for an answer. */
   const began = useRef<number | "busy">(undefined);
 
-  const job = garden.steps[step];
+  const job = jobFor(now.job);
+  const current = job.steps[step];
   // The film opens on this picture, so it is ready before the last step ends.
-  if (step === garden.steps.length - 1)
-    preload(pictureFile(garden, `${garden.steps[0].key}-wrong`), { as: "image" });
+  if (step === job.steps.length - 1)
+    preload(pictureFile(job, `${job.steps[0].key}-wrong`), { as: "image" });
   const right = phase === "right";
-  const clip = `${job.key}-${right ? "right" : "wrong"}`;
-  const after = garden.steps[step + 1];
-  const ahead = right ? after && `${after.key}-wrong` : `${job.key}-right`;
+  const clip = `${current.key}-${right ? "right" : "wrong"}`;
+  const after = job.steps[step + 1];
+  const ahead = right ? after && `${after.key}-wrong` : `${current.key}-right`;
   const wrote = notes.some((n) => n.step === step && n.acted);
 
   const line: Line = right
     ? late === clip
-      ? `${job.key}-learned`
+      ? `${current.key}-learned`
       : wrote
         ? "write"
         : "look"
     : asides
       ? "which"
-      : `${job.key}-doing`;
+      : `${current.key}-doing`;
   const says =
     line in SAYS
       ? SAYS[line as keyof typeof SAYS]
       : line.endsWith("-learned")
-        ? job.learned
-        : job.doing;
-  const voice = useVoice(voiceFile(garden, line), joined);
+        ? current.learned
+        : current.doing;
+  const voice = useVoice(voiceFile(job, line), joined);
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
@@ -116,7 +147,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     );
   };
 
-  const ears = useEars(keys, garden, {
+  const ears = useEars(keys, job, {
     onWords: (heard) => {
       began.current ??= phase === "wrong" ? step : "busy";
       if (began.current === step && phase === "wrong") setWords(heard);
@@ -128,7 +159,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       if (phase !== "wrong" || about !== step) return;
       if (sameWords(says, heard)) return setWords("");
       // He doesn't write down people chatting to each other. It waits in the box.
-      if (landsOn(job, heard)) say(heard, "spoken");
+      if (landsOn(current, heard)) say(heard, "spoken");
       else setWords(heard);
     },
     onProblem: setTrouble,
@@ -141,7 +172,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
 
   return (
-    <div className="world" data-phase={phase}>
+    <div className="world" data-phase={phase} data-job={job.slug}>
       <header>
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
@@ -176,7 +207,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       </header>
       <main>
         {phase === "done" ? (
-          <Film notes={notes} teacher={teacher}>
+          <Film job={job} notes={notes} teacher={teacher}>
             <div className="keep">
               <form
                 onSubmit={(event) => {
@@ -199,7 +230,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                 </div>
               </form>
               <div className="taps">
-                <CopyLink link={filmLink(keys.filmKey)} share={garden.title} ready={!!kept}>
+                <CopyLink link={filmLink(keys.filmKey)} share={job.title} ready={!!kept}>
                   Send the film
                 </CopyLink>
                 <button type="button" onClick={() => print()}>
@@ -219,11 +250,12 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
           <>
             <div className="row-scene">
               <Stage
+                job={job}
                 clip={clip}
                 ahead={ahead}
                 pause={right ? WRITING : 0}
                 again={asides}
-                words={right ? job.fixed : job.seen}
+                words={right ? current.fixed : current.seen}
                 onLate={() => setLate(clip)}
                 onEnd={() => right && setTimeout(() => run(next(step)), 900)}
               >
@@ -231,10 +263,10 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                   <span key={says}>{says}</span>
                 </p>
               </Stage>
-              <Notebook notes={notes} step={step} />
+              <Notebook job={job} notes={notes} step={step} />
             </div>
             <Tell
-              taps={job.taps}
+              taps={current.taps}
               words={words}
               setWords={setWords}
               ready={!right}
@@ -287,11 +319,12 @@ function FilmPage() {
   const [filmKey] = useState(() => location.hash.slice(1));
   const film = useQuery(api.visits.film, { filmKey });
   if (film === undefined) return <main className="world" aria-busy="true" />;
+  const job = film && jobFor(film.job);
   return (
-    <div className="world">
+    <div className="world" data-job={job?.slug}>
       <header>
         <p className="mark">First Day</p>
-        <h1>{film ? garden.title : "This film isn't here any more."}</h1>
+        <h1>{job ? job.title : "This film isn't here any more."}</h1>
         <nav>
           <a className="quiet" href="/">
             {film ? "Teach him yourself" : "Go and meet him"}
@@ -299,8 +332,8 @@ function FilmPage() {
         </nav>
       </header>
       <main>
-        {film && (
-          <Film notes={film.notes} teacher={film.teacher}>
+        {film && job && (
+          <Film job={job} notes={film.notes} teacher={film.teacher}>
             <div className="keep">
               <div className="taps">
                 <button type="button" onClick={() => print()}>

@@ -1,3 +1,4 @@
+import { isJob } from "../jobs";
 import { recall, remember } from "./store";
 
 /** A visit is held by two keys. `token` can talk to him. `filmKey` can only watch the film. */
@@ -8,39 +9,66 @@ const SHAPE = /^#with=([A-Za-z0-9_-]{22,64})\.([A-Za-z0-9_-]{22,64})$/;
 
 const make = (): Keys => ({ token: crypto.randomUUID(), filmKey: crypto.randomUUID() });
 
-function save(keys: Keys) {
-  remember(STORE, JSON.stringify(keys));
-  remember(STORE, JSON.stringify(keys), "sessionStorage");
+/** Remembers the keys, with the job once somebody has picked one. */
+function save(keys: Keys, job?: string) {
+  const kept = JSON.stringify({ ...keys, job });
+  remember(STORE, kept);
+  remember(STORE, kept, "sessionStorage");
   return keys;
 }
 
 type Held = {
   keys: Keys;
+  /** The job picked on this screen. Once the visit has started, the visit's own job counts. */
+  job?: string;
   /** The visit may already have started, here or on another screen. */
   resumed: boolean;
   /** This screen came in through a second-screen link, so another one is already talking. */
   joined: boolean;
 };
 
+/** "?job=bread" skips the first screen. It is read once and taken off the address. */
+function jobAsked() {
+  const query = new URLSearchParams(location.search);
+  const job = query.get("job");
+  if (job === null) return undefined;
+  query.delete("job");
+  const rest = query.toString();
+  history.replaceState(null, "", location.pathname + (rest && `?${rest}`) + location.hash);
+  return isJob(job) ? job : undefined;
+}
+
 /** Keys from a second-screen link, else this tab's visit, else the last one here, else new. */
 export function loadKeys(): Held {
+  const asked = jobAsked();
   const joined = SHAPE.exec(location.hash);
   if (joined) {
     history.replaceState(null, "", location.pathname);
     return { keys: save({ token: joined[1], filmKey: joined[2] }), resumed: true, joined: true };
   }
   try {
-    const kept = JSON.parse(
-      recall(STORE, "sessionStorage") ?? recall(STORE) ?? "null",
-    ) as Keys | null;
-    if (kept?.token && kept.filmKey) return { keys: kept, resumed: true, joined: false };
+    const kept = JSON.parse(recall(STORE, "sessionStorage") ?? recall(STORE) ?? "null") as
+      (Keys & { job?: unknown }) | null;
+    const job = typeof kept?.job === "string" && isJob(kept.job) ? kept.job : undefined;
+    // Asking for another job in the address starts a new visit of that job.
+    if (kept?.token && kept.filmKey && (!asked || asked === job)) {
+      return {
+        keys: { token: kept.token, filmKey: kept.filmKey },
+        job,
+        resumed: true,
+        joined: false,
+      };
+    }
   } catch {
     // Unreadable storage is the same as none.
   }
-  return { keys: save(make()), resumed: false, joined: false };
+  return { keys: save(make(), asked), job: asked, resumed: false, joined: false };
 }
 
 export const newKeys = () => save(make());
+
+/** Remembers the job picked on the first screen, so a reload keeps it. */
+export const keepJob = (keys: Keys, job: string) => void save(keys, job);
 
 // Both links keep their key after the "#", which browsers never send to a server.
 export const joinLink = ({ token, filmKey }: Keys) =>

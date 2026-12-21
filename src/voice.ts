@@ -8,8 +8,12 @@ const STORE = "first-day-quiet";
  * while that same player was started, so it is started without sound on the first touch or key.
  */
 const player = new Audio();
+const TOUCHES = ["pointerdown", "keydown"] as const;
 
 function unlock() {
+  // On the first screen he has nothing to say yet, so the touch after it does this instead.
+  if (!player.src) return;
+  for (const touch of TOUCHES) removeEventListener(touch, unlock, { capture: true });
   if (!player.paused) return;
   player.muted = true;
   const line = player.src;
@@ -21,8 +25,7 @@ function unlock() {
     () => (player.muted = false),
   );
 }
-addEventListener("pointerdown", unlock, { once: true, capture: true });
-addEventListener("keydown", unlock, { once: true, capture: true });
+for (const touch of TOUCHES) addEventListener(touch, unlock, { capture: true });
 
 /**
  * Says each new line out loud, given its file. Browsers stay silent until the first tap or key, and

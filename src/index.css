@@ -473,6 +473,60 @@ dialog img {
   gap: 0.8rem 1.2rem;
 }
 
+/* The first screen: one picture for each job, from the sky down to the grass. */
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2.5rem);
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 3.5rem;
+  list-style: none;
+  background: linear-gradient(var(--sky) 45%, var(--grass));
+}
+.jobs button {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Some first pictures are 16:9. The clips are 7:4, so every card is too. */
+.jobs img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 7 / 4;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  transition:
+    translate 0.2s,
+    box-shadow 0.2s;
+}
+.jobs button:hover img {
+  translate: 0 -0.25rem;
+  box-shadow: 0 0.6rem 1.4rem #2a2a2233;
+}
+.jobs span {
+  font: 400 clamp(1.4rem, 1.9vw, 2rem) / 1.15 var(--serif);
+  letter-spacing: -0.015em;
+}
+/* The first screen is short, so the deeper grass goes down to the bottom of the window. */
+.front {
+  display: flex;
+  flex-direction: column;
+}
+.front > main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.front .about {
+  flex: 1;
+  align-content: start;
+}
+
 /* Phones and narrow windows: his words, the picture, the question, then the notebook. */
 @media (max-width: 60rem) {
   :root {
@@ -579,6 +633,11 @@ dialog img {
     order: 2;
     width: min(100% - 2rem, 30rem);
     margin: 1rem auto 3rem;
+  }
+  .jobs {
+    grid-template-columns: minmax(0, 30rem);
+    justify-content: center;
+    padding-top: 1rem;
   }
   .about {
     order: 3;
