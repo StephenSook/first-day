@@ -40,7 +40,7 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
       }}
     >
       <label htmlFor="words">What did he get wrong?</label>
-      <div className="line">
+      <div className="line" data-typed={words.trim() ? "" : undefined}>
         <button
           type="button"
           className="talk"
