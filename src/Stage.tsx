@@ -15,6 +15,9 @@ const calm = {
 /** A clip that has not moved for this long is not going to. */
 const STUCK = 8000;
 
+/** The new clip fades in over the old one's last frame for this long. Matches --t-base. */
+export const FADE = 300;
+
 /** Every clip starts where the one before it stopped, so that picture stands in while it loads. */
 function before(job: Job, clip: string) {
   const at = job.steps.findIndex(({ key }) => clip.startsWith(key));
@@ -57,7 +60,14 @@ export function Stage({
   const box = useRef<HTMLDivElement>(null);
   const find = (name: string) =>
     box.current?.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`) ?? undefined;
-  const [shown, setShown] = useState(clip);
+  // The clip that was showing stays under the new one until the new one has faded in. Both change
+  // in one update: a clip dropped for even one render comes back as a new video with no frame.
+  const [{ shown, was }, setView] = useState<{ shown: string; was?: string }>({ shown: clip });
+  useEffect(() => {
+    if (!was) return;
+    const gone = setTimeout(() => setView((view) => ({ shown: view.shown })), FADE);
+    return () => clearTimeout(gone);
+  }, [was]);
   const told = useRef({ onLate, onEnd });
   useEffect(() => {
     told.current = { onLate, onEnd };
@@ -85,7 +95,8 @@ export function Stage({
       stuck = window.setTimeout(() => (document.hidden ? watch() : lose()), pause + STUCK);
     };
     // The old clip stays on top until this one has really drawn a frame.
-    const drawn = () => live && setShown(clip);
+    const drawn = () =>
+      live && setView((view) => (view.shown === clip ? view : { shown: clip, was: view.shown }));
     const tick = () => {
       watch();
       if (video.currentTime > 0.05) drawn();
@@ -142,20 +153,22 @@ export function Stage({
         {still ? (
           <img key={clip} src={pictureFile(job, clip)} alt="" width={1344} height={768} />
         ) : (
-          [...new Set([shown, clip, ...(ahead ? [ahead] : [])])].map((name) => (
-            <video
-              key={name}
-              data-clip={name}
-              className={name === shown ? "on" : ""}
-              src={clipFile(job, name)}
-              poster={before(job, name)}
-              muted
-              playsInline
-              preload="auto"
-              width={1344}
-              height={768}
-            />
-          ))
+          [...new Set([...(was ? [was] : []), shown, clip, ...(ahead ? [ahead] : [])])].map(
+            (name) => (
+              <video
+                key={name}
+                data-clip={name}
+                className={name === shown ? "on" : name === was ? "was" : ""}
+                src={clipFile(job, name)}
+                poster={before(job, name)}
+                muted
+                playsInline
+                preload="auto"
+                width={1344}
+                height={768}
+              />
+            ),
+          )
         )}
       </div>
       {children}
