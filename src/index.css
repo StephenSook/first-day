@@ -161,12 +161,33 @@ nav .quiet:not(.hears) {
 /* What he says is written straight on the sky. */
 .says {
   position: absolute;
-  left: 52%;
-  top: 6%;
-  width: 37%;
-  font: 400 clamp(1.4rem, calc(var(--h) * 0.062), 2.45rem) / 1.12 var(--serif);
+  left: var(--says-left, 52%);
+  top: var(--says-top, 6%);
+  width: var(--says-width, 37%);
+  font: 400 clamp(1.4rem, calc(var(--h) * 0.062 * var(--says-size, 1)), 2.45rem) / 1.12 var(--serif);
   letter-spacing: -0.015em;
   text-wrap: balance;
+}
+/* In the kitchen and the field he stands in the middle of the picture, so his words go where he
+   never stands in any of the job's drawings, on a card of paper that the rain cannot darken. */
+.world[data-job="bread"] {
+  --says-left: 3%;
+  --says-top: 2%;
+  --says-width: 37%;
+  --says-size: 0.86;
+}
+.world[data-job="fence"] {
+  --says-left: 66%;
+  --says-top: 3%;
+  --says-width: 27%;
+  --says-size: 0.86;
+}
+.world[data-job="bread"] .says,
+.world[data-job="fence"] .says {
+  padding: 0.3em 0.45em 0.35em;
+  border-radius: 0.35em;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  box-shadow: 0 0.1em 0.6em #4a4a1f26;
 }
 .says > * {
   display: block;
@@ -648,6 +669,12 @@ dialog img {
     top: 0.5rem;
     width: auto;
     font-size: 1.6rem;
+  }
+  /* On a phone his words sit on the plain sky above the picture, so they need no card. */
+  .world[data-job] .says {
+    padding: 0;
+    background: none;
+    box-shadow: none;
   }
   .go {
     top: 1rem;
