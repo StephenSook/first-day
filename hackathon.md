@@ -18,7 +18,7 @@
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
-- **AssemblyAI:** words appear while somebody talks, with a one-use token so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
+- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
 - **Hedra:** every scene, made ahead of time by a script the app never calls (`scripts/make_clips.py`, `public/clips/`)
 
 ## Log

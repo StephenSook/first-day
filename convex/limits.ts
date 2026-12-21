@@ -10,7 +10,8 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   // New visits from everybody together. It only bounds storage.
   newVisitAll: { kind: "token bucket", rate: 3000, period: HOUR, capacity: 600, shards: 4 },
   // Opening the microphone: on one visit, from one group of callers, and everybody together.
-  // Each one can cost up to ten minutes of speech.
+  // Each opening gets a token that lasts 15 seconds. AssemblyAI lets a token open more than one
+  // session in that time, and each session can last up to ten minutes.
   listen: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 4 },
   listenCaller: { kind: "fixed window", rate: 24, period: DAY },
   listenAll: { kind: "fixed window", rate: 100, period: DAY },

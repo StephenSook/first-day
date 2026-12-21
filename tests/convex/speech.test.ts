@@ -19,14 +19,30 @@ afterEach(() => {
 });
 
 describe("the microphone token", () => {
-  test("asks AssemblyAI for a short one-use token and returns only that", async () => {
+  test("asks AssemblyAI for a 15-second token that opens live transcription only", async () => {
     vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key");
     const fetch = vi.fn(async () => Response.json({ token: "one-use" }));
     vi.stubGlobal("fetch", fetch);
     expect(await start().action(api.speech.token, KEYS)).toBe("one-use");
     const [url, options] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toContain("max_session_duration_seconds=600");
-    expect(options.headers).toEqual({ Authorization: "test-key" });
+    expect(url).toBe("https://token.assemblyai.com/v1/token");
+    expect(options.method).toBe("POST");
+    expect(options.headers).toEqual({
+      Authorization: "test-key",
+      "Content-Type": "application/json",
+    });
+    expect(JSON.parse(options.body as string)).toEqual({
+      product: "streaming",
+      expires_in_seconds: 15,
+      max_session_duration_seconds: 600,
+      access: {
+        tts: { enabled: false },
+        speech_to_speech: { enabled: false },
+        llm_gateway: { enabled: false },
+        sync: { enabled: false },
+        dictation: { enabled: false },
+      },
+    });
   });
 
   test("says typing works when there is no key", async () => {

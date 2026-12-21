@@ -34,7 +34,7 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 | ------------------------------------------------- | ----------------------------------------------------------- |
 | The visit, live on every screen that joins it     | `convex/visits.ts`, a Convex query and mutations            |
 | Deciding if a sentence is about his mistake       | `convex/listen.ts`, plain rules that run in the browser too |
-| Words appearing while somebody talks              | `src/ears.ts`, AssemblyAI streaming with a one-use token    |
+| Words appearing while somebody talks              | `src/ears.ts`, AssemblyAI streaming with a 15-second token  |
 | His voice                                         | `public/voice`, made once with AssemblyAI text to speech    |
 | The ten clips of him getting it wrong, then right | `public/clips`, made once with Hedra                        |
 
