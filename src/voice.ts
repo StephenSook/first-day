@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { recall, remember } from "./store";
 
-/** His lines, recorded once. A name is a file in `public/voice`. */
-export type Line = "write" | "look" | "which" | `${string}-doing` | `${string}-learned`;
-
 const STORE = "first-day-quiet";
 
 /**
@@ -27,18 +24,21 @@ function unlock() {
 addEventListener("pointerdown", unlock, { once: true, capture: true });
 addEventListener("keydown", unlock, { once: true, capture: true });
 
-/** Says each new line out loud. Browsers stay silent until the first tap or key, and so does he. */
-export function useVoice(line: Line, startQuiet: boolean) {
+/**
+ * Says each new line out loud, given its file. Browsers stay silent until the first tap or key, and
+ * so does he.
+ */
+export function useVoice(file: string, startQuiet: boolean) {
   const [quiet, setQuiet] = useState(() => startQuiet || recall(STORE) === "yes");
 
   useEffect(() => {
-    player.src = `/voice/${line}.mp3`;
+    player.src = file;
     if (quiet) return;
     player.muted = false;
     // Refused before the first tap. The words are on the screen, so there is nothing to report.
     player.play().catch(() => undefined);
     return () => player.pause();
-  }, [line, quiet]);
+  }, [file, quiet]);
 
   return {
     quiet,

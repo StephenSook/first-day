@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { garden } from "../jobs/garden";
+import { pictureFile, voiceFile, type Line } from "./assets";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { Icon } from "./Icon";
@@ -13,7 +14,7 @@ import { Stage } from "./Stage";
 import { Tell } from "./Tell";
 import { useEars } from "./useEars";
 import { useVisit, type How, type Visit } from "./useVisit";
-import { useVoice, type Line } from "./voice";
+import { useVoice } from "./voice";
 import { landsOn, sameWords } from "../convex/listen";
 
 /** Things he says on every step. His lines for one step are in the job. */
@@ -76,7 +77,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const job = garden.steps[step];
   // The film opens on this picture, so it is ready before the last step ends.
   if (step === garden.steps.length - 1)
-    preload(`/clips/${garden.steps[0].key}-wrong.webp`, { as: "image" });
+    preload(pictureFile(garden, `${garden.steps[0].key}-wrong`), { as: "image" });
   const right = phase === "right";
   const clip = `${job.key}-${right ? "right" : "wrong"}`;
   const after = garden.steps[step + 1];
@@ -98,7 +99,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       : line.endsWith("-learned")
         ? job.learned
         : job.doing;
-  const voice = useVoice(line, joined);
+  const voice = useVoice(voiceFile(garden, line), joined);
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);

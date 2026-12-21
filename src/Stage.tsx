@@ -1,5 +1,6 @@
 import { garden } from "../jobs/garden";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { clipFile, pictureFile } from "./assets";
 
 const CALM = "(prefers-reduced-motion: reduce)";
 const calm = {
@@ -17,8 +18,8 @@ const STUCK = 8000;
 /** Every clip starts where the one before it stopped, so that picture stands in while it loads. */
 function before(clip: string) {
   const at = garden.steps.findIndex(({ key }) => clip.startsWith(key));
-  if (clip.endsWith("-right")) return `/clips/${garden.steps[at].key}-wrong.webp`;
-  return at > 0 ? `/clips/${garden.steps[at - 1].key}-right.webp` : "/clips/start.webp";
+  if (clip.endsWith("-right")) return pictureFile(garden, `${garden.steps[at].key}-wrong`);
+  return pictureFile(garden, at > 0 ? `${garden.steps[at - 1].key}-right` : "start");
 }
 
 type Props = {
@@ -136,14 +137,14 @@ export function Stage({
       </p>
       <div className="picture" aria-hidden="true" ref={box}>
         {still ? (
-          <img key={clip} src={`/clips/${clip}.webp`} alt="" width={1344} height={768} />
+          <img key={clip} src={pictureFile(garden, clip)} alt="" width={1344} height={768} />
         ) : (
           [...new Set([shown, clip, ...(ahead ? [ahead] : [])])].map((name) => (
             <video
               key={name}
               data-clip={name}
               className={name === shown ? "on" : ""}
-              src={`/clips/${name}.mp4`}
+              src={clipFile(garden, name)}
               poster={before(name)}
               muted
               playsInline

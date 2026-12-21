@@ -68,7 +68,7 @@ test("words that don't reach him go back in the box, and the next try works", as
 });
 
 test("a clip that won't load turns into a picture, and the visit goes on", async ({ page }) => {
-  await page.route("**/clips/1-dig-right.mp4", (route) => route.abort());
+  await page.route("**/clips/garden/1-dig-right.mp4", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("button", { name: dig.taps[0] }).click();
   await expect(page.locator('.picture img[src$="1-dig-right.webp"]')).toBeVisible();

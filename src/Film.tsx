@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { garden } from "../jobs/garden";
+import { pictureFile } from "./assets";
 import { Stage } from "./Stage";
 import { wordsFor, type Note } from "./useVisit";
 
@@ -57,7 +58,12 @@ function Card({ notes, teacher }: { notes: Note[]; teacher?: string }) {
           const words = wordsFor(notes, i);
           return (
             <li key={key}>
-              <img src={`/clips/${key}-right.webp`} alt={fixed} width={1344} height={768} />
+              <img
+                src={pictureFile(garden, `${key}-right`)}
+                alt={fixed}
+                width={1344}
+                height={768}
+              />
               <p className={words ? "hand" : "hand aside"}>{words ?? "He worked this one out."}</p>
             </li>
           );

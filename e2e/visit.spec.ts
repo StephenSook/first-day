@@ -145,7 +145,10 @@ test("somebody who asks for less motion gets pictures, and can still finish", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("video")).toHaveCount(0);
-  await expect(page.locator(".picture img")).toHaveAttribute("src", "/clips/1-dig-wrong.webp");
+  await expect(page.locator(".picture img")).toHaveAttribute(
+    "src",
+    "/clips/garden/1-dig-wrong.webp",
+  );
   await page.getByRole("button", { name: "Let him work it out" }).click();
   await expect(page.locator(".says")).toContainText(garden.steps[1].doing, { timeout: 15_000 });
 });
