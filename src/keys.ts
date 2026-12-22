@@ -9,11 +9,31 @@ const SHAPE = /^#with=([A-Za-z0-9_-]{22,64})\.([A-Za-z0-9_-]{22,64})$/;
 
 const make = (): Keys => ({ token: crypto.randomUUID(), filmKey: crypto.randomUUID() });
 
-/** Remembers the keys, with the job once somebody has picked one. */
-function save(keys: Keys, job?: string) {
-  const kept = JSON.stringify({ ...keys, job });
-  remember(STORE, kept);
+/** Sets, or with nothing clears, this tab's keys on the history entry, keeping anything else. */
+function onEntry(kept?: string) {
+  const state: Record<string, unknown> =
+    history.state && typeof history.state === "object" ? { ...history.state } : {};
+  if (kept === undefined) {
+    if (!(STORE in state)) return;
+    delete state[STORE];
+  } else state[STORE] = kept;
+  history.replaceState(Object.keys(state).length ? state : null, "");
+}
+
+/** A reload belongs to this tab, even if another tab has since started over. */
+function keepInTab(kept: string) {
   remember(STORE, kept, "sessionStorage");
+  // If the browser refused the write, keep the keys on this history entry, out of the URL.
+  onEntry(recall(STORE, "sessionStorage") === kept ? undefined : kept);
+}
+
+/**
+ * Remembers the keys, with the job once somebody has picked one. Only this tab's copy says it
+ * joined through a link: a new tab opened later is a screen of its own.
+ */
+function save(keys: Keys, job?: string, joined = false) {
+  remember(STORE, JSON.stringify({ ...keys, job }));
+  keepInTab(JSON.stringify({ ...keys, job, joined }));
   return keys;
 }
 
@@ -34,7 +54,7 @@ function jobAsked() {
   if (job === null) return undefined;
   query.delete("job");
   const rest = query.toString();
-  history.replaceState(null, "", location.pathname + (rest && `?${rest}`) + location.hash);
+  history.replaceState(history.state, "", location.pathname + (rest && `?${rest}`) + location.hash);
   return isJob(job) ? job : undefined;
 }
 
@@ -43,20 +63,23 @@ export function loadKeys(): Held {
   const asked = jobAsked();
   const joined = SHAPE.exec(location.hash);
   if (joined) {
-    history.replaceState(null, "", location.pathname);
-    return { keys: save({ token: joined[1], filmKey: joined[2] }), resumed: true, joined: true };
+    history.replaceState(history.state, "", location.pathname);
+    const keys = save({ token: joined[1], filmKey: joined[2] }, undefined, true);
+    return { keys, resumed: true, joined: true };
   }
   try {
-    const kept = JSON.parse(recall(STORE, "sessionStorage") ?? recall(STORE) ?? "null") as
-      (Keys & { job?: unknown }) | null;
+    const tab: string | null = history.state?.[STORE] ?? recall(STORE, "sessionStorage");
+    const saved = tab ?? recall(STORE);
+    const kept = JSON.parse(saved ?? "null") as (Keys & { job?: unknown; joined?: boolean }) | null;
     const job = typeof kept?.job === "string" && isJob(kept.job) ? kept.job : undefined;
     // Asking for another job in the address starts a new visit of that job.
     if (kept?.token && kept.filmKey && (!asked || asked === job)) {
+      if (!tab && saved) keepInTab(saved);
       return {
         keys: { token: kept.token, filmKey: kept.filmKey },
         job,
         resumed: true,
-        joined: false,
+        joined: kept.joined === true,
       };
     }
   } catch {

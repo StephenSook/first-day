@@ -86,7 +86,30 @@ type VisitingProps = {
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
+  // A screen waiting to join a visit that was erased (by the other screen, or after a long time)
+  // would wait for ever, so it starts a new visit instead.
+  const waiting = visit.now === null && joined;
+  const gone = useQuery(api.visits.erased, waiting ? { token: keys.token } : "skip");
+  useEffect(() => {
+    if (waiting && gone) onStartAgain(keys.token);
+  }, [waiting, gone, keys.token, onStartAgain]);
   if (visit.now === undefined) return <main className="world" aria-busy="true" />;
+  // An early link can arrive before the first write. Keep listening for the other screen's job.
+  if (waiting)
+    return (
+      <main className="world">
+        <header>
+          <p className="mark">First Day</p>
+          <h1>Waiting for the other screen to start.</h1>
+          <nav>
+            <button className="quiet" onClick={() => onStartAgain(keys.token)}>
+              <Icon name="again" />
+              <span>Start again</span>
+            </button>
+          </nav>
+        </header>
+      </main>
+    );
   if (visit.now === null) return <Front onPick={onPick} />;
   // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
   // starts over from it, so no clip from the other job is left playing.
@@ -266,13 +289,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
             <Icon name={voice.quiet ? "quiet" : "loud"} />
             <span>{voice.quiet ? "Sound off" : "Sound on"}</span>
           </button>
-          <button
-            className="quiet"
-            onClick={() => {
-              run(open());
-              setPairing(true);
-            }}
-          >
+          <button className="quiet" onClick={() => run(open().then(() => setPairing(true)))}>
             <Icon name="screens" />
             <span>Two screens</span>
           </button>

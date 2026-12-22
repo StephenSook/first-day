@@ -119,6 +119,13 @@ export const get = query({
   },
 });
 
+/** Whether a visit held by this key was erased, so a screen waiting to join it starts over. */
+export const erased = query({
+  args: { token: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { token }) => KEY.test(token) && (await wasErased(ctx, token)),
+});
+
 /** Opens the visit without saying anything, so a second screen has something to join. */
 export const open = mutation({
   args: { token: v.string(), filmKey: v.string(), job: jobArg },
