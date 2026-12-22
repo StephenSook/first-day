@@ -62,12 +62,14 @@ export function Notebook({ job, notes, step, writing, listening, onStopListening
     if (line) at.scrollTop = Math.max(0, line.offsetTop + line.offsetHeight - at.clientHeight);
   }, [open, step, notes.length, room]);
 
-  // Escape closes the sheet wherever the keyboard is, unless a dialog is open.
+  // Escape closes the sheet wherever the keyboard is, unless a dialog is open. Whether it is a
+  // sheet is checked at the key press, since the window can change size while it is open.
   useEffect(() => {
     const at = sheet.current;
-    if (!open || !at || getComputedStyle(at).position !== "fixed") return;
+    if (!open || !at) return;
     const shut = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (getComputedStyle(at).position !== "fixed") return;
       const inside = at.contains(document.activeElement);
       setPulled({ step, open: false });
       if (inside) pull.current?.focus();
@@ -91,7 +93,15 @@ export function Notebook({ job, notes, step, writing, listening, onStopListening
       <div className="top">
         <h2>{job.title}</h2>
         {listening && (
-          <button type="button" className="quiet stop" onClick={onStopListening}>
+          <button
+            type="button"
+            className="quiet stop"
+            onClick={() => {
+              onStopListening();
+              // The button goes once it stops, so the keyboard stays on the notebook's handle.
+              pull.current?.focus();
+            }}
+          >
             <Icon name="mic" />
             <span>Stop listening</span>
           </button>
