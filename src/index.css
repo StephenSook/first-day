@@ -119,11 +119,7 @@ nav {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Only on phones, where the question and its microphone button step aside while he works. */
-nav .hears {
-  display: none;
-}
-nav .quiet:not(.hears) {
+nav .quiet {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -362,7 +358,8 @@ nav .quiet:not(.hears) {
     0 1.4rem 2.2rem -1rem #4a4a1f80;
   rotate: 1.1deg;
 }
-.notebook .pull {
+.notebook .pull,
+.notebook .stop {
   display: none;
 }
 .notebook h2,
@@ -905,17 +902,6 @@ dialog img {
     text-align: center;
     text-decoration: none;
   }
-  /* While it listens, Stop listening is up here too, above an open notebook. */
-  nav .hears {
-    display: inline-flex;
-  }
-  nav .hears .icon {
-    box-sizing: content-box;
-    padding: 0.2rem;
-    color: var(--paper);
-    background: var(--apron);
-    border-radius: 50%;
-  }
   header {
     align-items: center;
   }
@@ -1013,6 +999,31 @@ dialog img {
     content: "";
     position: absolute;
     inset: 0;
+  }
+  /* While it listens, the strip, always in view, holds Stop listening in place of the title. */
+  .notebook .stop {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0;
+    font-size: 1rem;
+  }
+  .notebook .stop .icon {
+    box-sizing: content-box;
+    padding: 0.2rem;
+    color: var(--paper);
+    background: var(--apron);
+    border-radius: 50%;
+  }
+  .notebook .top:has(> .stop) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .stamps {
     display: flex;

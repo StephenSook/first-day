@@ -15,18 +15,20 @@ export function land() {
  * Sends a copy of somebody's words from where they said them to the line he writes them on, then
  * removes it. The note itself writes in underneath as the copy arrives. Nothing moves for people
  * who asked for less motion, and nothing is read out twice: the copy is hidden from screen readers.
+ * `from` is where the words were said, on the page rather than the screen, and so is the copy: a
+ * scroll before or during the flight moves the words, the copy and the line together.
  */
 export function fly(words: string, from: DOMRect, to: Element) {
   if (calm.now()) return;
-  const end = to.getBoundingClientRect();
-  if (!from.width || !end.width) return;
+  const line = to.getBoundingClientRect();
+  if (!from.width || !line.width) return;
+  const end = new DOMRect(line.left + scrollX, line.top + scrollY, line.width, line.height);
   const copy = document.createElement("span");
   copy.className = "flying hand";
   copy.textContent = words;
   copy.setAttribute("aria-hidden", "true");
-  // Placed on the page, not the screen, so words and line move together if the page scrolls.
-  copy.style.left = `${from.left + scrollX}px`;
-  copy.style.top = `${from.top + scrollY + (from.height - end.height) / 2}px`;
+  copy.style.left = `${from.left}px`;
+  copy.style.top = `${from.top + (from.height - end.height) / 2}px`;
   copy.style.maxWidth = `${end.width}px`;
   document.body.append(copy);
   const across = `${end.left - from.left}px ${end.top - from.top - (from.height - end.height) / 2}px`;

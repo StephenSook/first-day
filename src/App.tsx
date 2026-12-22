@@ -12,6 +12,7 @@ import { fly, land } from "./fly";
 import { Icon } from "./Icon";
 import { filmLink, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
+import { comeBack } from "./scene";
 import { SecondScreen } from "./SecondScreen";
 import { Stage } from "./Stage";
 import { Tell } from "./Tell";
@@ -176,10 +177,18 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       undo?.();
     });
   };
+  // The step answered from this screen, so the page can come back up to him (below).
+  const answered = useRef<number>(undefined);
   const say = (words: string, how: How, from?: Element | null) => {
     const box = from ?? document.getElementById("words");
-    if (box) flight.current = { words: tidy(words), step, from: box.getBoundingClientRect() };
+    // Where the words were said, on the page, so a scroll on the way does not move it.
+    const at = box?.getBoundingClientRect();
+    if (at) {
+      const page = new DOMRect(at.left + scrollX, at.top + scrollY, at.width, at.height);
+      flight.current = { words: tidy(words), step, from: page };
+    }
     setWords("");
+    answered.current = step;
     // Words that don't arrive go back in the box, unless something new is there by then.
     run(tell(step, asides, words, how), () => {
       flight.current = undefined;
@@ -214,14 +223,17 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     if (phase !== "done" || !scrollY) return;
     scrollTo({ top: 0, behavior: glide() });
   }, [phase]);
-  // Doing it right is the moment to see. The answers sit under the picture, so answering can leave
-  // him scrolled out of sight; the page comes back up to him. His notebook measures the room left
-  // under him from where he will be (Notebook.tsx).
+  // Doing it right is the moment to see. The answers sit under the picture, so answering from here
+  // can leave him partly out of sight; the page comes back up to him. An answer from the other
+  // screen leaves this page where its reader put it. His notebook measures the room left under
+  // him from where he will be (Notebook.tsx).
   useEffect(() => {
-    if (phase !== "right") return;
-    const stage = document.querySelector(".world > main .stage");
-    if (stage && stage.getBoundingClientRect().top < 0)
-      stage.scrollIntoView({ block: "start", behavior: glide() });
+    if (phase !== "right" || answered.current !== step) return;
+    answered.current = undefined;
+    if (comeBack())
+      document
+        .querySelector(".world > main .stage")
+        ?.scrollIntoView({ block: "start", behavior: glide() });
   }, [phase, step]);
 
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
@@ -232,12 +244,6 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
         <nav>
-          {ears.state !== "off" && (
-            <button className="quiet hears" onClick={ears.stop}>
-              <Icon name="mic" />
-              <span>Stop listening</span>
-            </button>
-          )}
           <button className="quiet" aria-pressed={!voice.quiet} onClick={voice.toggle}>
             <Icon name={voice.quiet ? "quiet" : "loud"} />
             <span>{voice.quiet ? "Sound off" : "Sound on"}</span>
@@ -321,7 +327,14 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                   <span key={says}>{says}</span>
                 </p>
               </Stage>
-              <Notebook job={job} notes={notes} step={step} writing={right} />
+              <Notebook
+                job={job}
+                notes={notes}
+                step={step}
+                writing={right}
+                listening={ears.state !== "off"}
+                onStopListening={ears.stop}
+              />
             </div>
             <Tell
               taps={current.taps}
@@ -338,6 +351,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
               onTell={say}
               onLetHim={() => {
                 setWords("");
+                answered.current = step;
                 run(letHim(step));
               }}
             />

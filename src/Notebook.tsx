@@ -1,5 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Job } from "../jobs/types";
+import { Icon } from "./Icon";
+import { comeBack } from "./scene";
 import type { Note } from "./useVisit";
 
 type Props = {
@@ -8,6 +10,9 @@ type Props = {
   step: number;
   /** He is writing a note down now, so on a phone the notebook opens by itself. */
   writing: boolean;
+  /** The microphone is on. On a phone the strip then has a way to stop it that is always in view. */
+  listening: boolean;
+  onStopListening: () => void;
 };
 
 /**
@@ -17,27 +22,30 @@ type Props = {
 export const ROOM = 160;
 
 /** What he has been told so far, in the person's own words. */
-export function Notebook({ job, notes, step, writing }: Props) {
+export function Notebook({ job, notes, step, writing, listening, onStopListening }: Props) {
   const list = useId();
   const sheet = useRef<HTMLElement>(null);
   const pull = useRef<HTMLButtonElement>(null);
   // On a phone the notebook is a sheet at the bottom of the screen. Somebody can open or close it
   // themselves; at the next step it goes back to opening only while he writes.
   const [pulled, setPulled] = useState<{ step: number; open: boolean }>();
-  // The room under the picture, measured as he starts writing. Only a sheet has to fit in it.
+  // The room under the picture, measured as he starts writing and again if the screen turns. Only
+  // a sheet has to fit in it.
   const [room, setRoom] = useState<number>();
   useLayoutEffect(() => {
-    const at = sheet.current;
-    if (!writing || !at || getComputedStyle(at).position !== "fixed") {
-      setRoom(undefined);
-      return;
-    }
-    const stage = document.querySelector(".world > main .stage")?.getBoundingClientRect();
-    const picture =
-      stage && document.querySelector(".world > main .stage .picture")?.getBoundingClientRect();
-    // The page is coming back up to him (App.tsx), so this is where he will be.
-    const back = stage && stage.top < 0 ? -stage.top : 0;
-    setRoom(Math.floor(innerHeight - Math.max(0, (picture?.bottom ?? 0) + back)));
+    const measure = () => {
+      const at = sheet.current;
+      if (!writing || !at || getComputedStyle(at).position !== "fixed") return setRoom(undefined);
+      const picture = document.querySelector(".world > main .stage .picture");
+      // An answer from this screen brings the page back up to him (App.tsx), so measure from where
+      // he will be. Without that scroll the sheet is only shorter than it could be.
+      const bottom = (picture?.getBoundingClientRect().bottom ?? 0) + comeBack();
+      setRoom(Math.floor(innerHeight - Math.max(0, bottom)));
+    };
+    measure();
+    if (!writing) return;
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
   }, [writing, step]);
   const byHand = pulled?.step === step;
   const fits = room === undefined || room >= ROOM;
@@ -52,7 +60,21 @@ export function Notebook({ job, notes, step, writing }: Props) {
     if (!open || !at || getComputedStyle(at).position !== "fixed") return;
     const line = at.querySelector<HTMLElement>(`li:nth-child(${step + 1})`);
     if (line) at.scrollTop = Math.max(0, line.offsetTop + line.offsetHeight - at.clientHeight);
-  }, [open, step, notes.length]);
+  }, [open, step, notes.length, room]);
+
+  // Escape closes the sheet wherever the keyboard is, unless a dialog is open.
+  useEffect(() => {
+    const at = sheet.current;
+    if (!open || !at || getComputedStyle(at).position !== "fixed") return;
+    const shut = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      const inside = at.contains(document.activeElement);
+      setPulled({ step, open: false });
+      if (inside) pull.current?.focus();
+    };
+    document.addEventListener("keydown", shut);
+    return () => document.removeEventListener("keydown", shut);
+  }, [open, step]);
 
   return (
     <section
@@ -65,19 +87,15 @@ export function Notebook({ job, notes, step, writing }: Props) {
           ? ({ "--room": `${room}px` } as CSSProperties)
           : undefined
       }
-      onKeyDown={(event) => {
-        if (
-          event.key !== "Escape" ||
-          !open ||
-          getComputedStyle(event.currentTarget).position !== "fixed"
-        )
-          return;
-        setPulled({ step, open: false });
-        pull.current?.focus();
-      }}
     >
       <div className="top">
         <h2>{job.title}</h2>
+        {listening && (
+          <button type="button" className="quiet stop" onClick={onStopListening}>
+            <Icon name="mic" />
+            <span>Stop listening</span>
+          </button>
+        )}
         <button
           ref={pull}
           type="button"
