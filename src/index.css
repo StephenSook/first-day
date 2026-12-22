@@ -175,6 +175,32 @@ nav .quiet:not(.hears) {
   z-index: 2;
   opacity: 1;
 }
+/* While he waits to be told, the last frame breathes and his question bobs now and then. */
+.stage[data-idle] .picture > video.on {
+  animation: breathe 3s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    scale: 1.015;
+  }
+}
+/* On the line itself, not its words, so his words do not arrive again when it stops. */
+.stage[data-idle] .says {
+  animation: bob 4.5s var(--ease-out) infinite;
+}
+@keyframes bob {
+  0%,
+  78%,
+  100% {
+    translate: 0 0;
+  }
+  86% {
+    translate: 0 -0.3rem;
+  }
+  93% {
+    translate: 0 0.06rem;
+  }
+}
 .picture > img {
   animation: arrive 0.6s;
 }
