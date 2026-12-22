@@ -27,6 +27,7 @@
   --t-base: 300ms;
   --t-pop: 500ms;
   --t-scene: 1000ms;
+  --t-title: 1400ms;
   /* How far a key stands up from the page. */
   --depth: 0.28rem;
   /* The picture is 7:4. It takes the height that is left after the question. */
@@ -274,15 +275,67 @@ nav .quiet:not(.hears) {
   }
 }
 .go {
+  --lift: 0rem;
   position: absolute;
   left: 50%;
   top: 14%;
   padding: 0.9rem 2rem;
   font: 400 1.5rem/1 var(--serif);
   background: var(--sun);
-  border: 0;
+  border: 2px solid var(--ink);
   border-radius: 0.35rem;
+  box-shadow: 0 calc(var(--depth) + var(--lift)) 0 var(--ink);
+  translate: 0 calc(-1 * var(--lift));
   cursor: pointer;
+  transition:
+    translate 170ms var(--ease-pop),
+    box-shadow 170ms var(--ease-pop);
+}
+.go:hover {
+  --lift: 0.15rem;
+}
+.go:active {
+  --lift: calc(-1 * var(--depth));
+  transition-duration: 60ms;
+}
+/* The film opens on the job's name, which lands, holds and fades as the film begins. */
+.title-card {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 0 10%;
+  font: 400 clamp(2rem, calc(var(--h) * 0.1), 4rem) / 1.05 var(--serif);
+  text-align: center;
+  text-wrap: balance;
+  background: color-mix(in srgb, var(--sky) 82%, transparent);
+  pointer-events: none;
+  animation: title var(--t-title) linear both;
+}
+@keyframes title {
+  0% {
+    opacity: 0;
+    scale: 1.4;
+    rotate: -3deg;
+    animation-timing-function: cubic-bezier(0.07, 1.53, 0.36, 0.94);
+  }
+  30% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* His first line waits for the name to go. */
+.title-card + .film-words > * {
+  animation-delay: var(--t-title);
+  animation-fill-mode: both;
 }
 
 /* Notebook and card: ruled paper, blue pen. */
@@ -403,6 +456,16 @@ nav .quiet:not(.hears) {
   grid-template-columns: 5.4rem 1fr;
   gap: 0.8rem;
   align-items: center;
+  /* Once the name has gone, each line is stamped on, 120 ms after the one before. */
+  animation: press var(--t-pop) var(--ease-pop) both;
+  animation-delay: calc(var(--t-title) + var(--i, 0) * 120ms);
+}
+@keyframes press {
+  from {
+    opacity: 0;
+    scale: 1.12;
+    rotate: -1.5deg;
+  }
 }
 .card li::before {
   left: -1.6rem;

@@ -202,6 +202,13 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   useEffect(() => {
     if (phase === "done") stop();
   });
+  // The film is the end of the visit. Answering the last step can leave the page scrolled down,
+  // so it comes back up to show the film from the start.
+  useEffect(() => {
+    if (phase !== "done" || !scrollY) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  }, [phase]);
 
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
 

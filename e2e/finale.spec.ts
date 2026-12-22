@@ -1,0 +1,77 @@
+import { expect, test, type Page } from "@playwright/test";
+import { garden } from "../jobs/garden";
+import { start } from "./start";
+
+/** Clips play ten times faster, so a step is over in about a second. */
+const hurry = (page: Page) =>
+  page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.playbackRate = 10;
+      return play.call(this);
+    };
+  });
+/** Teaches him every step with its first tap, from `from` on. */
+const teach = async (page: Page, from = 0, to = garden.steps.length) => {
+  for (const step of garden.steps.slice(from, to)) {
+    await expect(page.locator(".says")).toContainText(step.doing, { timeout: 15_000 });
+    await page.getByRole("button", { name: step.taps[0] }).click();
+  }
+};
+const lines = (page: Page) =>
+  page
+    .locator(".card li")
+    .evaluateAll((all) =>
+      all.map(
+        (li) => `${getComputedStyle(li).animationName} ${getComputedStyle(li).animationDelay}`,
+      ),
+    );
+
+test("the film opens on the job's name, then plays, and the card's lines are stamped in turn", async ({
+  page,
+}) => {
+  await hurry(page);
+  await start(page, garden);
+  await teach(page);
+
+  const title = page.locator(".title-card");
+  await expect(title).toHaveText(garden.title, { timeout: 15_000 });
+  expect(await title.evaluate((el) => getComputedStyle(el).animationName)).toBe("title");
+  // The film waits for the name to go.
+  const first = page.locator(".picture video.on");
+  expect(await first.evaluate((video: HTMLVideoElement) => video.currentTime)).toBe(0);
+  await expect(title).toHaveCount(0, { timeout: 10_000 });
+
+  expect(await lines(page)).toEqual([
+    "press 1.4s",
+    "press 1.52s",
+    "press 1.64s",
+    "press 1.76s",
+    "press 1.88s",
+  ]);
+  // Answering the last step can leave the page scrolled down; the film comes back into view.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+
+  const again = page.getByRole("button", { name: "Watch again" });
+  await expect(again).toBeVisible({ timeout: 15_000 });
+  expect(await again.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/px 0px$/);
+  // Watching again starts the film straight away, without the name.
+  await again.click();
+  await expect(page.locator(".film-words")).toBeVisible();
+  await expect(title).toHaveCount(0);
+});
+
+test("with less motion asked for, the film starts at once and the card is simply there", async ({
+  page,
+}) => {
+  await hurry(page);
+  await start(page, garden);
+  await teach(page, 0, 4);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await teach(page, 4);
+
+  await expect(page.locator(".film-words")).toBeVisible({ timeout: 15_000 });
+  // Counted at once: a name shown by mistake would go by itself when the first step ends.
+  expect(await page.locator(".title-card").count()).toBe(0);
+  expect((await lines(page)).every((line) => line.startsWith("none"))).toBe(true);
+});
