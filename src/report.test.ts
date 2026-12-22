@@ -27,26 +27,26 @@ afterEach(() => {
 });
 
 const token = "e172f70a-921a-44a4-a499-bd2ed7fd4db4";
-const filmKey = "B640EA62-4CA4-4ECF-A49D-C4304307AF6A";
-const film = `/film#${filmKey}`;
-const join = `/#with=${token}.${filmKey}`;
+const filmId = "B640EA62-4CA4-4ECF-A49D-C4304307AF6A";
+const film = `/film#${filmId}`;
+const join = `/#with=${token}.${filmId}`;
 
 test("the address stops at the first query or fragment", () => {
   expect(scrubUrl(film)).toBe("/film");
   expect(scrubUrl(join)).toBe("/");
   expect(scrubUrl("/made?x=1")).toBe("/made");
-  expect(scrubUrl(`/film?x=1#${filmKey}`)).toBe("/film");
+  expect(scrubUrl(`/film?x=1#${filmId}`)).toBe("/film");
   expect(scrubUrl("/made")).toBe("/made");
 });
 
 test("a key left in the path, or after an escaped # or ?, is removed too", () => {
-  expect(scrubUrl(`/film/${filmKey}`)).toBe("/film/[key]");
-  expect(scrubUrl(`/%23with=${token}.${filmKey}`)).toBe("/%23with=[key].[key]");
-  expect(scrubUrl(`/film%3F${filmKey}`)).toBe("/film%3F[key]");
+  expect(scrubUrl(`/film/${filmId}`)).toBe("/film/[key]");
+  expect(scrubUrl(`/%23with=${token}.${filmId}`)).toBe("/%23with=[key].[key]");
+  expect(scrubUrl(`/film%3F${filmId}`)).toBe("/film%3F[key]");
 });
 
 test("messages lose every key, in either case, and long text is cut", () => {
-  expect(scrubText(`could not open ${token}.${filmKey}`)).toBe("could not open [key].[key]");
+  expect(scrubText(`could not open ${token}.${filmId}`)).toBe("could not open [key].[key]");
   expect(scrubText("x".repeat(1000))).toHaveLength(300);
 });
 
@@ -77,7 +77,7 @@ test("reports keep the error and the path, and nothing free-form", () => {
       values: [
         {
           type: "Error",
-          value: filmKey,
+          value: filmId,
           mechanism: { type: "onerror", handled: false, data: { words: "private note" } },
         },
         { value: `visit ${token}` },
@@ -109,7 +109,7 @@ test("reports keep the error and the path, and nothing free-form", () => {
     },
   });
   expect(JSON.stringify(scrub(event))).not.toContain("private note");
-  expect(JSON.stringify(scrub(event))).not.toContain(filmKey);
+  expect(JSON.stringify(scrub(event))).not.toContain(filmId);
   expect(event).toEqual(original);
 });
 
@@ -154,7 +154,7 @@ test("stack frames keep where the error happened and nothing around it", () => {
     {
       filename: film,
       abs_path: join,
-      module: `film#${filmKey}`,
+      module: `film#${filmId}`,
       function: "say",
       lineno: 23,
       colno: 4,

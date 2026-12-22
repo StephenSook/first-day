@@ -11,7 +11,7 @@ const decode = (body: string | Uint8Array) =>
 afterAll(() => Sentry.close());
 
 const token = "e172f70a-921a-44a4-a499-bd2ed7fd4db4";
-const filmKey = "B640EA62-4CA4-4ECF-A49D-C4304307AF6A";
+const filmId = "B640EA62-4CA4-4ECF-A49D-C4304307AF6A";
 const words = "plant the marigold";
 
 const brokenJson = () => {
@@ -23,7 +23,7 @@ const brokenJson = () => {
 };
 
 test("the real Sentry package sends each error without keys or anyone's words", async () => {
-  history.replaceState(null, "", `/film?with=${token}#${filmKey}`);
+  history.replaceState(null, "", `/film?with=${token}#${filmId}`);
   Sentry.init({
     ...sentryOptions("test-build"),
     transport: (options) =>
@@ -41,7 +41,7 @@ test("the real Sentry package sends each error without keys or anyone's words", 
 
   Sentry.addBreadcrumb({ category: "ui.input", message: words });
   const errors: unknown[] = [
-    Object.assign(new Error(`could not open ${token}.${filmKey}`), { words }),
+    Object.assign(new Error(`could not open ${token}.${filmId}`), { words }),
     new Error(words),
     new Error("outer", { cause: new Error(words) }),
     words,
@@ -59,7 +59,7 @@ test("the real Sentry package sends each error without keys or anyone's words", 
   expect(all).toContain(NO_MESSAGE);
   expect(all).toContain("SyntaxError");
   expect(all).toContain("test-build");
-  for (const secret of [token, filmKey, filmKey.toLowerCase(), "with=", "marigold"]) {
+  for (const secret of [token, filmId, filmId.toLowerCase(), "with=", "marigold"]) {
     expect(all).not.toContain(secret);
   }
 });
