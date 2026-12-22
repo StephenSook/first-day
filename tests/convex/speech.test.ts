@@ -107,6 +107,7 @@ describe("the microphone token", () => {
     ["invalid JSON", "not JSON"],
     ["no token", "{}"],
     ["a number", '{"token":42}'],
+    ["an empty token", '{"token":" "}'],
   ])("reports a 200 reply with %s", async (_problem, body) => {
     vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key");
     vi.stubGlobal("fetch", async () => new Response(body));

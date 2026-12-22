@@ -354,7 +354,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "if \\(typeof body\\?\\.token !== \"string\"\\) throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\" \\|\\| !body\\.token\\.trim\\(\\)\\)\\s*throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/useEars.ts",
@@ -1747,7 +1747,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "if \\(typeof body\\?\\.token !== \"string\"\\) throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\" \\|\\| !body\\.token\\.trim\\(\\)\\)\\s*throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/ears.ts",

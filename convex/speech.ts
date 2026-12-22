@@ -79,7 +79,7 @@ export const token = action({
     }
     if (!answer.ok) throw await fail(answer.status);
     const body: { token?: unknown } | null = await answer.json().catch(() => null);
-    if (typeof body?.token !== "string") throw await fail(answer.status);
+    if (typeof body?.token !== "string" || !body.token.trim()) throw await fail(answer.status);
     return body.token;
   },
 });
