@@ -1,0 +1,172 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { bread } from "../jobs/bread";
+import { fence } from "../jobs/fence";
+import { App } from "./App";
+import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
+import type { Visit } from "./useVisit";
+
+// Hold the first screen's write and the second screen's live answer independently.
+const { get, write } = vi.hoisted(() => ({
+  get: vi.fn<(token: string) => Visit | null | undefined>(),
+  write: vi.fn(),
+}));
+vi.mock("convex/react", () => ({
+  useQuery: (_query: unknown, args: { token: string } | "skip") =>
+    args === "skip" ? undefined : get(args.token),
+  useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
+  useAction: vi.fn(),
+}));
+vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
+vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
+
+const keys = { token: "t".repeat(32), filmKey: "f".repeat(32) };
+const join = () => history.replaceState(null, "", joinLink(keys));
+const visit = (job: string): Visit => ({
+  job,
+  step: 0,
+  phase: "wrong",
+  asides: 0,
+  notes: [],
+  teacher: undefined,
+});
+const button = (name: string) => screen.getByRole("button", { name });
+
+beforeEach(() => {
+  get.mockReturnValue(null);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+  history.replaceState(null, "", "/");
+  sessionStorage.clear();
+  localStorage.clear();
+});
+
+test("Two screens only offers the link once the visit has opened", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  render(<App />);
+  fireEvent.click(button(bread.title));
+  fireEvent.click(button("Two screens"));
+  expect(write).toHaveBeenCalledWith(expect.objectContaining({ job: bread.slug }));
+  expect(screen.queryByText("Copy the link")).toBeNull();
+  await act(async () => finish());
+  expect(screen.getByText("Copy the link")).toBeTruthy();
+});
+
+test("a refused open shows the error without handing out a link", async () => {
+  write.mockRejectedValue(new Error("refused"));
+  render(<App />);
+  fireEvent.click(button(fence.title));
+  fireEvent.click(button("Two screens"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText("Copy the link")).toBeNull();
+});
+
+test.each([bread, fence])("an early join waits for $slug without offering a rival job", (job) => {
+  join();
+  const page = render(<App />);
+  expect(screen.queryByRole("button", { name: fence.title })).toBeNull();
+  expect(button("Start again")).toBeTruthy();
+  get.mockReturnValue(visit(job.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(job.steps[0].doing)).toBeTruthy();
+});
+
+test("the joined screen uses the live job for both kinds of answer", () => {
+  keepJob(newKeys(), fence.slug);
+  history.replaceState(null, "", "/?job=fence" + new URL(joinLink(keys)).hash);
+  get.mockReturnValue(undefined);
+  const page = render(<App />);
+  expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  get.mockReturnValue(visit(bread.slug));
+  write.mockResolvedValue(null);
+  page.rerender(<App />);
+  fireEvent.click(button(bread.steps[0].taps[0]));
+  fireEvent.click(button("Let him work it out"));
+  expect(write).toHaveBeenCalledTimes(2);
+  for (const [answer] of write.mock.calls)
+    expect(answer).toMatchObject({ ...keys, job: bread.slug });
+});
+
+test.each(["sessionStorage", "localStorage"])(
+  "an early join restored from %s still waits",
+  (store) => {
+    join();
+    render(<App />).unmount();
+    expect(location.hash).toBe("");
+    if (store === "localStorage") sessionStorage.clear();
+    else localStorage.clear();
+    const page = render(<App />);
+    expect(get).toHaveBeenLastCalledWith(keys.token);
+    expect(screen.queryByRole("button", { name: fence.title })).toBeNull();
+    get.mockReturnValue(visit(bread.slug));
+    page.rerender(<App />);
+    expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  },
+);
+
+test.each(["link", "localStorage"])(
+  "a tab joined via %s keeps its job when another tab changes visits",
+  (source) => {
+    keepJob(newKeys(), fence.slug);
+    const other = localStorage.getItem("first-day")!;
+    get.mockImplementation((token) =>
+      token === keys.token ? visit(bread.slug) : visit(fence.slug),
+    );
+    join();
+    render(<App />).unmount();
+    if (source === "localStorage") {
+      sessionStorage.clear();
+      const next = render(<App />);
+      expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+      next.unmount();
+    }
+    localStorage.setItem("first-day", other);
+    render(<App />);
+    expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  },
+);
+
+test.each(["empty", "stale"])("a reload survives refused writes with %s storage", (state) => {
+  if (state === "stale") keepJob(newKeys(), fence.slug);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  const first = render(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  first.unmount();
+  expect(location.hash).toBe("");
+  render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  fireEvent.click(button("Start again"));
+  fireEvent.click(button(fence.title));
+  expect(loadKeys()).toMatchObject({ job: fence.slug, joined: false });
+});
+
+test("Start again leaves the joined visit and remembers the new choice", () => {
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  render(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  fireEvent.click(button("Start again"));
+  fireEvent.click(button(fence.title));
+  const held = loadKeys();
+  expect(held.keys.token).not.toBe(keys.token);
+  expect(held.keys.filmKey).not.toBe(keys.filmKey);
+  expect(held).toMatchObject({ job: fence.slug, joined: false });
+  expect(screen.getByText(fence.steps[0].doing)).toBeTruthy();
+});
