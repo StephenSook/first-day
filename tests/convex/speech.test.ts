@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
 import { ERASED } from "../../convex/messages";
+import * as report from "../../convex/report";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
@@ -15,6 +16,7 @@ const start = () => {
 };
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -81,6 +83,37 @@ describe("the microphone token", () => {
     const refused = start().action(api.speech.token, KEYS);
     await expect(refused).rejects.toThrow("Typing works");
     await expect(refused).rejects.not.toThrow("test-key");
+  });
+
+  test("reports a token request that times out after eight seconds", async () => {
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key");
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = vi.spyOn(report, "reportFailure").mockResolvedValue(undefined);
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    vi.stubGlobal("fetch", async (_url: string, options: RequestInit) => {
+      if (options.signal?.aborted) throw options.signal.reason;
+      return Response.json({ token: "too-late" });
+    });
+    await expect(start().action(api.speech.token, KEYS)).rejects.toThrow("Typing works");
+    expect(timeout).toHaveBeenCalledWith(8000);
+    expect(failure).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      "assemblyai token",
+      undefined,
+    );
+  });
+
+  test.each([
+    ["invalid JSON", "not JSON"],
+    ["no token", "{}"],
+    ["a number", '{"token":42}'],
+  ])("reports a 200 reply with %s", async (_problem, body) => {
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key");
+    vi.stubGlobal("fetch", async () => new Response(body));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const failure = vi.spyOn(report, "reportFailure").mockResolvedValue(undefined);
+    await expect(start().action(api.speech.token, KEYS)).rejects.toThrow("Typing works");
+    expect(failure).toHaveBeenCalledExactlyOnceWith(expect.anything(), "assemblyai token", 200);
   });
 
   test("stops one visit from opening the microphone over and over", async () => {
