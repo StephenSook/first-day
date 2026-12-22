@@ -27,10 +27,15 @@ test("a screen still holding an erased visit's keys starts a new visit, and the 
   // The keys are refused, so this screen starts over with new ones, like Start again.
   await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
   const now = await page.evaluate(
-    () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string },
+    () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string; filmKey: string },
   );
   expect(now.token).not.toBe(old.token);
+  expect(now.filmKey).not.toBe(old.filmKey);
   await expect(page.locator(".trouble")).toHaveCount(0);
+  // The new visit works.
+  await page.getByRole("button", { name: garden.title }).click();
+  await page.getByRole("button", { name: dig.taps[0] }).click();
+  await expect.poll(() => local.query(api.visits.get, { token: now.token })).not.toBeNull();
   // Nothing came back under the old keys, so a film link sent earlier never shows a newer visit.
   expect(await local.query(api.visits.get, { token: old.token })).toBeNull();
   expect(await local.query(api.visits.film, { filmKey: old.filmKey })).toBeNull();

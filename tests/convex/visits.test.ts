@@ -188,7 +188,7 @@ describe("limits and erasing", () => {
     }
   });
 
-  test("an erased visit's keys never open a visit again, and what is kept holds no key or word", async () => {
+  test("an erased visit's keys can't open a visit while kept, and what is kept holds no key or word", async () => {
     const { t, visit, say, film } = start();
     await say(0, "other way up");
     await t.mutation(api.visits.erase, { token: visit.token });
@@ -206,6 +206,40 @@ describe("limits and erasing", () => {
     for (const row of kept) {
       expect(row.key).toMatch(/^[0-9a-f]{64}$/);
       expect(JSON.stringify(row)).not.toMatch(/token-1|film-1|other way up/);
+    }
+  });
+
+  test("a finished visit's film goes when it is erased, and its keys can't bring it back", async () => {
+    const { t, visit, say, next, film } = start();
+    for (const [step, { taps }] of garden.steps.entries()) {
+      await say(step, taps[0]);
+      await next(step);
+    }
+    expect((await film())?.notes).toHaveLength(garden.steps.length);
+    await t.mutation(api.visits.erase, { token: visit.token });
+    expect(await film()).toBeNull();
+    await expect(say(0, garden.steps[0].taps[0])).rejects.toThrow(ERASED);
+    expect(await film()).toBeNull();
+  });
+
+  test("the sweep lets go of old hashes in batches, and keeps the ones still in time", async () => {
+    vi.useFakeTimers();
+    try {
+      const { t } = start();
+      await t.run(async (ctx) => {
+        for (let i = 0; i < 60; i++) await ctx.db.insert("erased", { key: `old-${i}`, at: 0 });
+        await ctx.db.insert("erased", { key: "recent", at: Date.now() });
+      });
+      vi.advanceTimersByTime((REFUSE_DAYS + 1) * DAY);
+      await t.run(async (ctx) => {
+        await ctx.db.insert("erased", { key: "today", at: Date.now() });
+      });
+      await t.mutation(internal.visits.sweep, {});
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      const left = await t.run((ctx) => ctx.db.query("erased").collect());
+      expect(left.map((row) => row.key)).toEqual(["today"]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 

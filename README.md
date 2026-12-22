@@ -46,9 +46,9 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
   the end of a visit, removes it at once. "Start again" begins a new visit and leaves the old one to
   that 30-day erase, so a second screen on the old visit keeps working.
 - The film link works for as long as the visit is kept. The printed card is the copy that lasts.
-- Of an erased visit it keeps only a one-way hash of each of its two keys, for about 400 days, so
-  an old link or an open screen can't start a visit under them and a film link never shows a newer
-  visit.
+- Of an erased visit it keeps only a one-way hash of each of its two keys and when it was erased,
+  for about 400 days. For that time an old link or an open screen can't start a visit under those
+  keys, so a film link sent earlier can't show a newer visit.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - A visit can be opened only with its link. The film link can't talk to him or change anything.
 

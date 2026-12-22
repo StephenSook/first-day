@@ -125,9 +125,9 @@ listening, error messages, the answer box and less motion. The scroll back is no
 
 ### 2026-12-21 - 95854d7
 
-An erased visit can no longer come back under its old keys. Before, a screen still holding them (the
+For about 400 days after it is erased, a visit can't come back under its old keys. Before, a screen still holding them (the
 second screen, or a tab reopened after the 30-day erase) started a new visit under the same keys, so a
-film link already sent would show the newer visit. Erasing now keeps a one-way hash of each key for
-about 400 days and nothing else, the server refuses those keys, and the screen starts a new visit
+film link already sent would show the newer visit. Erasing now keeps a one-way hash of each key and
+when, for about 400 days and nothing else, the server refuses those keys, and the screen starts a new visit
 (`convex/visits.ts`, `convex/schema.ts`, `src/App.tsx`). Tests: `tests/convex/visits.test.ts` and
 `e2e/erased.spec.ts`, which fail without the fix.

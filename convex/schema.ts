@@ -29,7 +29,8 @@ export default defineSchema({
 
   /**
    * What is left of an erased visit: a one-way hash of each of its two keys, and when. No words,
-   * no key. Keys found here never open a visit again, so an old film link never shows a newer one.
+   * no key. While a hash is kept (REFUSE_DAYS), its key can't open a visit, so a film link sent
+   * earlier can't show a newer one.
    */
   erased: defineTable({ key: v.string(), at: v.number() })
     .index("by_key", ["key"])
