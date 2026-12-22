@@ -40,6 +40,10 @@ function assignment(id: string, phone: string) {
   };
 }
 
+// Captured before the fake timers go in, so it always waits one real event-loop turn.
+const realImmediate = globalThis.setImmediate;
+const realTurn = () => new Promise<void>((resolve) => realImmediate(() => resolve()));
+
 const held = new Map<string, ReturnType<typeof assignment>>();
 const calls: { method: string; path: string; body: unknown; key: string | null }[] = [];
 const logs: unknown[] = [];
@@ -1226,10 +1230,22 @@ test.each([408, 425, 429])(
   async (status) => {
     const t = await start();
     createStatus = status;
-    // The SDK retries these itself with a backoff, so run the clock while it waits.
-    const asked = expect(ask(t)).rejects.toThrow("busy");
-    for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(30_000);
-    await asked;
+    // The SDK retries these itself with a backoff, so run the clock while it waits. Move it only
+    // while a timer is pending, and otherwise give the real work (crypto, the database) a turn:
+    // a fixed run of clock steps can end before the first backoff starts on a busy runner.
+    let outcome: string | undefined;
+    void ask(t).then(
+      () => (outcome = "resolved"),
+      (error: Error) => (outcome = error.message),
+    );
+    let waited = 0;
+    for (let turn = 0; outcome === undefined && turn < 100_000; turn++) {
+      if (vi.getTimerCount() > 0 && waited < 20 * 30_000) {
+        await vi.advanceTimersByTimeAsync(30_000);
+        waited += 30_000;
+      } else await realTurn();
+    }
+    expect(outcome).toContain("busy");
     expect(await seats(t)).toEqual([]);
     expect(await pending(t)).toHaveLength(1);
   },
