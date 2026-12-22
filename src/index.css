@@ -119,11 +119,7 @@ nav {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Only on phones, where the question and its microphone button step aside while he works. */
-nav .hears {
-  display: none;
-}
-nav .quiet:not(.hears) {
+nav .quiet {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
@@ -362,7 +358,8 @@ nav .quiet:not(.hears) {
     0 1.4rem 2.2rem -1rem #4a4a1f80;
   rotate: 1.1deg;
 }
-.notebook .pull {
+.notebook .pull,
+.notebook .stop {
   display: none;
 }
 .notebook h2,
@@ -419,7 +416,7 @@ nav .quiet:not(.hears) {
 }
 /* Somebody's words on their way into his notebook. */
 .flying {
-  position: fixed;
+  position: absolute;
   z-index: 20;
   pointer-events: none;
 }
@@ -489,7 +486,15 @@ nav .quiet:not(.hears) {
   padding: 0.35rem 0 1.4rem;
   transition: opacity 0.3s;
 }
-.tell[data-busy="true"] {
+/* While he is busy the question fades, but the microphone key stays clear: it stops listening. */
+.tell > label,
+.tell > .taps,
+.tell .line > input {
+  transition: opacity 0.3s;
+}
+.tell[data-busy="true"] > label,
+.tell[data-busy="true"] > .taps,
+.tell[data-busy="true"] .line > :not(.talk) {
   opacity: 0.35;
 }
 .tell label,
@@ -510,7 +515,8 @@ dialog button:not(.quiet) {
   transition:
     translate 170ms var(--ease-pop),
     box-shadow 170ms var(--ease-pop),
-    background-color var(--t-quick) var(--ease-out);
+    background-color var(--t-quick) var(--ease-out),
+    opacity 0.3s;
 }
 :is(.line button, .taps button:not(.quiet), dialog button:not(.quiet)):hover:enabled {
   --lift: 0.15rem;
@@ -896,13 +902,6 @@ dialog img {
     text-align: center;
     text-decoration: none;
   }
-  nav .hears .icon {
-    box-sizing: content-box;
-    padding: 0.2rem;
-    color: var(--paper);
-    background: var(--apron);
-    border-radius: 50%;
-  }
   header {
     align-items: center;
   }
@@ -936,7 +935,8 @@ dialog img {
     inset: auto 0 0;
     z-index: 10;
     width: auto;
-    max-height: 75svh;
+    /* Opened by itself, it fits in the room under the picture (--room, set as he writes). */
+    max-height: min(75svh, var(--room, 75svh));
     margin: 0;
     padding: 0 1.25rem 1.5rem 3.4rem;
     overflow-y: auto;
@@ -948,6 +948,12 @@ dialog img {
   }
   .notebook[data-open] {
     translate: 0 0;
+  }
+  /* A message that something went wrong sits above the notebook, open or shut. */
+  .trouble {
+    z-index: 11;
+    bottom: 4.75rem;
+    max-width: calc(100% - 2rem);
   }
   .notebook:not([data-open]) ol {
     visibility: hidden;
@@ -993,6 +999,31 @@ dialog img {
     content: "";
     position: absolute;
     inset: 0;
+  }
+  /* While it listens, the strip, always in view, holds Stop listening in place of the title. */
+  .notebook .stop {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.75rem;
+    padding: 0;
+    font-size: 1rem;
+  }
+  .notebook .stop .icon {
+    box-sizing: content-box;
+    padding: 0.2rem;
+    color: var(--paper);
+    background: var(--apron);
+    border-radius: 50%;
+  }
+  .notebook .top:has(> .stop) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .stamps {
     display: flex;
@@ -1084,6 +1115,8 @@ dialog img {
   *::after {
     animation: none !important;
     transition: none !important;
+    /* Keys keep still too: no lift under the pointer, no drop when pressed. */
+    --lift: 0rem !important;
   }
 }
 
@@ -1116,6 +1149,8 @@ dialog img {
   .card li {
     grid-template-columns: 11rem 1fr;
     break-inside: avoid;
+    /* Printed straight after the film starts, every line is there, not waiting to be stamped. */
+    animation: none;
   }
   .card .hand {
     font-size: 1.7rem;

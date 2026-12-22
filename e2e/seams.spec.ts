@@ -6,12 +6,21 @@ test("the right clip fades in over the wrong one, which then goes", async ({ pag
   // Notes each time a clip is held under the one fading in.
   await page.addInitScript(() => {
     const held: string[] = [];
-    Object.assign(window, { held });
+    // How see-through the new clip is, frame by frame, while the old one is under it.
+    const fades: number[] = [];
+    Object.assign(window, { held, fades });
     new MutationObserver(() => {
       const was = document.querySelector<HTMLVideoElement>(".picture video.was");
       const on = document.querySelector<HTMLVideoElement>(".picture video.on");
       const pair = `${was?.dataset.clip} under ${on?.dataset.clip}`;
-      if (was && held.at(-1) !== pair) held.push(pair);
+      if (!was || held.at(-1) === pair) return;
+      held.push(pair);
+      const look = () => {
+        if (!document.querySelector(".picture video.was")) return;
+        fades.push(Number(getComputedStyle(on!).opacity));
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   });
   await start(page, garden);
@@ -27,6 +36,14 @@ test("the right clip fades in over the wrong one, which then goes", async ({ pag
     timeout: 10_000,
   });
   await expect(page.locator(".picture video.was")).toHaveCount(0);
-  const held = await page.evaluate(() => (window as unknown as { held: string[] }).held);
+  const { held, fades } = await page.evaluate(() => {
+    const seen = window as unknown as { held: string[]; fades: number[] };
+    return { held: seen.held, fades: seen.fades };
+  });
   expect(held).toContain(`${dig.key}-wrong under ${dig.key}-right`);
+  // A real fade, not a cut: the new clip is part-way there in some frame.
+  expect(
+    fades.some((opacity) => opacity > 0.05 && opacity < 0.95),
+    fades.join(" "),
+  ).toBe(true);
 });

@@ -43,6 +43,23 @@ test("the job cards land one after another, and the picked card grows into the s
   expect((await frames(page)).at(-1)).toMatchObject({ x: end.x, w: end.width });
 });
 
+test("asking for less motion while the scene grows puts it in place at once", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: garden.title }).click();
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(1);
+  const growing = () => page.locator(".picture").evaluate((el) => el.getAnimations().length);
+  // Still growing when less motion is asked for, so the test can't pass by arriving late.
+  expect(await growing()).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // It grows for 600 ms. Asked part way, it stops well before that.
+  await expect
+    .poll(growing, {
+      timeout: 250,
+    })
+    .toBe(0);
+});
+
 test("with less motion asked for, the cards and the scene simply appear", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await watchPicture(page);
@@ -56,6 +73,8 @@ test("with less motion asked for, the cards and the scene simply appear", async 
   await page.getByRole("button", { name: garden.title }).click();
   await expect(page.locator(".picture")).toBeVisible();
   await expect(page.locator(".world[data-arriving]")).toHaveCount(0);
+  // With nothing moving, the test can get here before the first frame with the picture is noted.
+  await expect.poll(async () => (await frames(page)).length).toBeGreaterThan(0);
   const [first] = await frames(page);
   const end = (await page.locator(".picture").boundingBox())!;
   expect(Math.abs(first.x - end.x)).toBeLessThan(1);

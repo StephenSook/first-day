@@ -29,4 +29,32 @@ test("keys move only for people who have not asked for less motion", async ({ pa
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => motion(tell)).toMatch(/^0s(, 0s)*$/);
+  // And they keep still: no lift under the pointer, no drop when pressed.
+  await page.mouse.move(0, 0);
+  const rest = (await tell.boundingBox())!.y;
+  await tell.hover();
+  expect((await tell.boundingBox())!.y).toBe(rest);
+  await page.mouse.down();
+  expect((await tell.boundingBox())!.y).toBe(rest);
+  await page.mouse.up();
+});
+
+test("with motion allowed, a key lifts under the pointer", async ({ page }) => {
+  test.skip(test.info().project.name === "phone", "A phone has no pointer to hover with.");
+  await start(page);
+  const tell = page.getByRole("button", { name: "Tell him" });
+  await page.mouse.move(0, 0);
+  const rest = (await tell.boundingBox())!.y;
+  await tell.hover();
+  await expect.poll(async () => (await tell.boundingBox())!.y).toBeLessThan(rest);
+});
+
+test("while he is busy putting it right, the answer box takes no typing", async ({ page }) => {
+  await start(page);
+  const box = page.getByLabel("What did he get wrong?");
+  await page.getByRole("button", { name: "The shovel is upside down" }).click();
+  await expect(box).toHaveAttribute("readonly", "");
+  await box.focus();
+  await page.keyboard.type("lost words");
+  await expect(box).toHaveValue("");
 });

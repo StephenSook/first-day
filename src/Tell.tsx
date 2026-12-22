@@ -63,6 +63,8 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
           onChange={(event) => setWords(event.target.value)}
           placeholder={ears.state === "on" ? "Just say it" : ""}
           maxLength={MAX_WORDS}
+          // Words typed while he is busy would be lost when the next step starts.
+          readOnly={!ready}
           autoComplete="off"
           enterKeyHint="send"
         />

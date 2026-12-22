@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Job } from "../jobs/types";
 import { pictureFile } from "./assets";
+import { calm, useCalm } from "./calm";
 import { Stage } from "./Stage";
 import { wordsFor, type Note } from "./useVisit";
 
@@ -17,10 +18,10 @@ export function Film({ job, notes, teacher, children }: Props) {
   const over = at >= steps.length;
   const step = steps[Math.min(at, steps.length - 1)];
   const words = wordsFor(notes, Math.min(at, steps.length - 1));
-  // The first showing opens on the job's name, unless somebody asked for less motion.
-  const [lead] = useState(() =>
-    matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TITLE,
-  );
+  // The first showing opens on the job's name, unless somebody asked for less motion. Asking for
+  // it while the name is up takes the name away at once.
+  const [first] = useState(() => (calm.now() ? 0 : TITLE));
+  const lead = useCalm() ? 0 : first;
   const titled = lead > 0 && showing === 0 && at === 0;
 
   return (

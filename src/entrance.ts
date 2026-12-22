@@ -1,3 +1,5 @@
+import { calm } from "./calm";
+
 /** How long the picked card takes to grow into the scene. Matches --t-pop plus a little. */
 export const GROW = 600;
 
@@ -22,12 +24,12 @@ export function take() {
  */
 export function grow(picture: HTMLElement) {
   const from = take();
-  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!from || calm.now()) return;
   const end = picture.getBoundingClientRect();
   if (!end.width || !from.width) return;
   const scale = from.width / end.width;
   const clip = Math.max(0, (end.height - from.height / scale) / 2);
-  picture.animate(
+  const growing = picture.animate(
     [
       {
         transformOrigin: "0 0",
@@ -38,6 +40,9 @@ export function grow(picture: HTMLElement) {
     ],
     { duration: GROW, easing: "cubic-bezier(0.55, 0, 0.1, 1)" },
   );
+  // Asking for less motion part way puts the picture straight in its place.
+  const off = calm.subscribe(() => calm.now() && growing.cancel());
+  growing.finished.catch(() => undefined).finally(off);
   const world = picture.closest<HTMLElement>(".world");
   if (!world) return;
   world.dataset.arriving = "";
