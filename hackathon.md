@@ -2,7 +2,7 @@
 
 - **Project:** First Day
 - **Event:** Build Break
-- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and does his old job all wrong. Dad tells him how it's really done, and the family keeps a short film and a card in Dad's words.
+- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a sunflower, baking bread or painting a fence. Dad tells him how it's really done, and at the end the family gets a short film to send and a card to print, in Dad's words.
 - **Live app:** https://wary-mule-300.convex.site
 - **Repo:** https://github.com/StephenSook/first-day
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
@@ -51,7 +51,9 @@ Put it online: public repo, Convex production deployment `wary-mule-300` with th
 static hosting, and the AssemblyAI key stored only in Convex. The secret scan now covers every
 commit, merges included, and fails if it covers too few (`scripts/scan-secrets.sh`). Checked on the
 live site: a whole visit and erase (`e2e-live/smoke.spec.ts`), and talking on laptop and phone sizes
-(`e2e-live/talk.spec.ts`), with words written down about 6 seconds after speaking.
+(`e2e-live/talk.spec.ts`): measured from pressing "Yes, start listening", the first words showed
+after about 3 seconds and the note was written down after about 6.4 seconds, a time that includes
+the recorded sentence itself.
 
 ### 2026-12-21 - 97f9d7b
 
