@@ -651,18 +651,41 @@ dialog img {
   border-radius: 0.5rem;
   /* Holds the card's place in the sky's own colour until the picture arrives. */
   background: color-mix(in srgb, var(--sky), var(--ink) 9%);
+  /* A key like the buttons: it lifts under the pointer and goes down when pressed. */
+  --lift: 0rem;
+  box-shadow: 0 calc(var(--depth) + var(--lift)) 0 var(--ink);
+  translate: 0 calc(-1 * var(--lift));
   transition:
-    translate 0.2s,
-    box-shadow 0.2s;
+    translate 170ms var(--ease-pop),
+    box-shadow 170ms var(--ease-pop);
 }
 .jobs button:hover img {
-  translate: 0 -0.25rem;
-  box-shadow: 0 0.6rem 1.4rem #2a2a2233;
+  --lift: 0.2rem;
 }
 .jobs button:active img {
-  translate: 0 0.1rem;
-  box-shadow: 0 0.2rem 0.4rem #2a2a2233;
+  --lift: calc(-1 * var(--depth));
   transition-duration: 60ms;
+}
+.jobs li {
+  animation: land var(--t-pop) var(--ease-pop) both;
+  animation-delay: calc(var(--i, 0) * 75ms);
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+    scale: 0.94;
+  }
+}
+/* Once the picked card has grown into the scene, the rest of the scene fades in around it.
+   If he is already waiting to be told, his breathing takes over. */
+.world[data-arriving] :is(.stage:not([data-idle]) .says, .notebook, .tell, header nav) {
+  animation: appear var(--t-pop) var(--ease-out) 350ms both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 .jobs span {
   font: 400 clamp(1.4rem, 1.9vw, 2rem) / 1.15 var(--serif);

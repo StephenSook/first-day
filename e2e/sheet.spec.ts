@@ -18,6 +18,8 @@ test("the header buttons show their names, and the picture is big enough to see 
   page,
 }) => {
   await start(page, garden);
+  // Measured once the picked card has finished growing into the scene.
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(0, { timeout: 3000 });
   for (const name of ["Sound on", "Two screens", "Start again"])
     await expect(page.getByRole("button", { name }).getByText(name)).toBeVisible();
   const picture = await box(page, ".picture");
