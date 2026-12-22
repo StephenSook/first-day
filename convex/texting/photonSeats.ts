@@ -72,7 +72,8 @@ const boundAt = (seat: Seat) => seat.boundAt ?? seat.expiresAt - HALF_HOUR;
 function freshCodes() {
   const codes = new Set<string>();
   const draw = new Uint16Array(1);
-  for (let i = 0; i < 32 && codes.size < PER_NUMBER; i++) {
+  // Sent seats keep their codes for a while too, so draw a few spares.
+  for (let i = 0; i < 32 && codes.size < 8; i++) {
     crypto.getRandomValues(draw);
     // Six complete sets of 10000 fit in a 16-bit draw.
     if (draw[0] < 60000) codes.add(String(draw[0] % 10000).padStart(4, "0"));
@@ -312,7 +313,13 @@ export const optIn = action({
           // A failed lookup says nothing about whether create made an assignment.
           row = await findAssignment(api, key).catch(() => undefined);
         } else {
-          refused = error instanceof ApiError && error.status >= 400 && error.status < 500;
+          // A timeout or rate limit may come after Photon made the assignment, so only a
+          // clear refusal skips the release.
+          refused =
+            error instanceof ApiError &&
+            error.status >= 400 &&
+            error.status < 500 &&
+            ![408, 409, 425, 429].includes(error.status);
         }
       }
     }
@@ -368,15 +375,17 @@ export const receive = internalMutation({
     }
     if (!textingOn() || sentAt === undefined || !messageId) return null;
     const live = seats.filter((s) => s.assignmentId && s.expiresAt > Date.now());
-    if (!live.length) return null;
-    // The first code in the text that names a live seat picks the film.
-    const seat = codes?.map((c) => live.find((s) => s.code === c)).find(Boolean);
+    // A redelivery of the text that sent a film gets nothing new.
+    if (live.some((s) => s.sent && s.replyId === messageId)) return null;
+    // A sent seat only holds the line, so its code no longer picks anything.
+    const open = live.filter((s) => !s.sent);
+    if (!open.length) return null;
+    // The first code in the text that names a waiting seat picks the film.
+    const seat = codes?.map((c) => open.find((s) => s.code === c)).find(Boolean);
     if (!seat) {
       const hint = await limiter.limit(ctx, "textHint", { key: handleKey });
       return hint.ok ? ("hint" as const) : null;
     }
-    // Its film went out. A redelivery, or the same text with a second code, gets nothing new.
-    if (seat.sent) return null;
     if (sentAt + SKEW < seat.expiresAt - HALF_HOUR || (seat.replyId && seat.replyId !== messageId))
       return null;
     // Fresh means no earlier delivery of this message may already have reached Photon.
@@ -386,7 +395,7 @@ export const receive = internalMutation({
   },
 });
 
-/** Keep the seat, and so the line, until it expires: at least LINGER after the film. */
+/** Keep the seat, and so the line, LINGER after the film, then let the sweep release it. */
 export const finish = internalMutation({
   args: { seatId: v.id("photonSeats"), messageId: v.string() },
   returns: v.null(),
@@ -395,7 +404,8 @@ export const finish = internalMutation({
     if (!seat || seat.sent || seat.replyId !== messageId) return null;
     await ctx.db.patch("photonSeats", seatId, {
       sent: true,
-      expiresAt: Math.max(seat.expiresAt, Date.now() + LINGER),
+      // Long enough for Photon to send, short enough not to hold one of the SEATS for long.
+      expiresAt: Date.now() + LINGER,
     });
     return null;
   },

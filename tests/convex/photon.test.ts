@@ -874,7 +874,8 @@ test("crypto draws that collide with a live code leave both films reachable", as
   let i = 0;
   vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => {
     if (array instanceof Uint16Array && array.length === 1) {
-      array[0] = [42, 43, 44][i++ % 3];
+      // Every ask draws only these two, so the second ask's first draw always collides.
+      array[0] = [42, 43][i++ % 2];
       return array;
     }
     return random(array);
@@ -1178,3 +1179,53 @@ test("only the message that reserved a seat can mark its film sent", async () =>
   });
   expect((await seats(t))[0].sent).toBeUndefined();
 });
+
+test("erasing a visit right after its film releases the line at once", async () => {
+  const t = await ready();
+  await post(t, await coded(t));
+  await t.mutation(api.visits.erase, { token: keys.token });
+  expect(await seats(t)).toEqual([]);
+  await settle(t);
+  expect(releases()).toHaveLength(1);
+  expect(held.size).toBe(0);
+});
+
+test("a sent seat holds the line only two minutes, so it never ties up the shared seats", async () => {
+  const t = await ready();
+  await post(t, await coded(t));
+  expect((await seats(t))[0].expiresAt - Date.now()).toBeLessThanOrEqual(2 * minute + 1000);
+  vi.advanceTimersByTime(2 * minute + 1000);
+  await sweep(t);
+  expect(await seats(t)).toEqual([]);
+  expect(releases()).toHaveLength(1);
+});
+
+test("a new text with an old code and a new one sends the new film; thanks after a film gets silence", async () => {
+  const t = await ready();
+  await visit(t, other);
+  const [first] = await seats(t);
+  await post(t, await coded(t));
+  await post(t, delivery({ id: "msg_thanks", content: text("thank you!") }));
+  expect(replies()).toHaveLength(1);
+  const later = await t.action(api.texting.photonSeats.optIn, { ...other, number });
+  vi.advanceTimersByTime(1000);
+  await post(t, delivery({ id: "msg_both", content: text(`${first.code} ${later.code}`) }));
+  expect(replies()).toHaveLength(2);
+  expect(replies()[1].body).toMatchObject({
+    content: { text: expect.stringContaining(other.filmKey) },
+  });
+});
+
+test.each([408, 425, 429])(
+  "a %i on create may hide an assignment, so it is looked up and released",
+  async (status) => {
+    const t = await start();
+    createStatus = status;
+    // The SDK retries these itself with a backoff, so run the clock while it waits.
+    const asked = expect(ask(t)).rejects.toThrow("busy");
+    for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(30_000);
+    await asked;
+    expect(await seats(t)).toEqual([]);
+    expect(await pending(t)).toHaveLength(1);
+  },
+);

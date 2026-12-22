@@ -4655,7 +4655,7 @@
       },
       {
         "file": "convex/texting/photonSeats.ts",
-        "pattern": "if \\(seat\\.sent\\) return null;"
+        "pattern": "s\\.sent && s\\.replyId === messageId"
       },
       {
         "file": "convex/texting/photonWebhook.ts",
@@ -4689,7 +4689,7 @@
       },
       {
         "file": "convex/texting/photonSeats.ts",
-        "pattern": "live\\.find\\(\\(s\\) => s\\.code === c\\)"
+        "pattern": "open\\.find\\(\\(s\\) => s\\.code === c\\)"
       }
     ]
   },
