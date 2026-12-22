@@ -4669,7 +4669,7 @@
     "docs": ["hackathon.md"],
     "evidence": [
       {
-        "file": "convex/texting/photonText.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
       },
       {
@@ -4756,7 +4756,7 @@
     "docs": ["README.md"],
     "evidence": [
       {
-        "file": "convex/texting/photonText.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
       },
       {
@@ -4770,6 +4770,59 @@
       {
         "file": "convex/texting/photonWebhook.ts",
         "pattern": "The words never leave this function\\."
+      }
+    ]
+  },
+  {
+    "id": "hack-sentry-backend",
+    "text": "failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/report.ts",
+        "pattern": "tags: \\{ runtime: \"convex\", step, status: code \\}"
+      },
+      {
+        "file": "convex/speech.ts",
+        "pattern": "reportFailure\\(ctx, \"assemblyai token\", status\\)"
+      },
+      {
+        "file": "convex/texting/photonWebhook.ts",
+        "pattern": "reportFailure\\(ctx, \"photon send\""
+      }
+    ]
+  },
+  {
+    "id": "hack-sentry-cap",
+    "text": "at most ten at once and then about one every three minutes. Without `SENTRY_DSN` it sends nothing",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/limits.ts",
+        "pattern": "report: \\{ kind: \"token bucket\", rate: 20, period: HOUR, capacity: 10 \\}"
+      },
+      {
+        "file": "convex/report.ts",
+        "pattern": "if \\(!process\\.env\\.SENTRY_DSN\\) return;"
+      }
+    ]
+  },
+  {
+    "id": "readme-sentry-backend",
+    "text": "When a call to AssemblyAI or Photon fails, the backend tells Sentry which step failed and the HTTP status, nothing else.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/report.ts",
+        "pattern": "tags: \\{ runtime: \"convex\", step, status: code \\}"
+      },
+      {
+        "file": "convex/speech.ts",
+        "pattern": "reportFailure\\(ctx, \"assemblyai token\", status\\)"
+      },
+      {
+        "file": "convex/texting/photonWebhook.ts",
+        "pattern": "reportFailure\\(ctx, \"photon send\""
       }
     ]
   }

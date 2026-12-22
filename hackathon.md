@@ -13,22 +13,28 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T07:01:50Z
+- **Last updated:** 2026-12-22T07:56:44Z
 
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
-- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`)
+- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Photon:** the film link texted back on Photon's shared iMessage line. The family texts a 4-digit
   code from the last screen, and the reply goes once to that conversation. The backend keeps a keyed
   hash of the number, never the number (`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`,
-  `convex/texting/photonText.ts`, `src/TextFilm.tsx`)
+  `src/TextFilm.tsx`)
 
 ## Log
 
 Newest first.
+
+### 2026-12-22 - backend sentry
+
+The backend tells Sentry when a call to AssemblyAI or Photon fails: which step and the HTTP
+status, nothing else, at most ten at once and then about one every three minutes. Without
+`SENTRY_DSN` it sends nothing (`convex/report.ts`).
 
 ### 2026-12-22 - photon text
 

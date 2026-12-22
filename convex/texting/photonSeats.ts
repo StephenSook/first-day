@@ -12,7 +12,40 @@ import {
 } from "../_generated/server";
 import { callerGroup } from "../caller";
 import { limiter } from "../limits";
-import { handleKey, normalizeHandle } from "./photonText";
+import { reportFailure } from "../report";
+
+/** A phone number in international form. US numbers may be written without +1. */
+export function normalizeHandle(raw: string): string | null {
+  const s = raw.trim();
+  if (s.length > 254) return null;
+  const compact = s.replace(/[\s().-]/g, "");
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
+  if (/^[2-9]\d{9}$/.test(compact)) return `+1${compact}`;
+  if (/^1[2-9]\d{9}$/.test(compact)) return `+${compact}`;
+  return null;
+}
+
+/** The same number finds its seats without keeping the number. */
+export async function handleKey(handle: string, secret: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(handle));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function messageTime(createdAt: unknown, timestamp: string | null) {
+  const sent = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
+  if (Number.isFinite(sent)) return sent;
+  if (!timestamp || !/^\d+$/.test(timestamp)) return undefined;
+  const signed = Number(timestamp) * 1000;
+  return Number.isSafeInteger(signed) ? signed : undefined;
+}
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -300,6 +333,12 @@ export const optIn = action({
         gone = !!row.releasedAt;
       } catch (error) {
         gone = error instanceof ApiError && error.status === 404;
+        if (!gone)
+          await reportFailure(
+            ctx,
+            "photon lookup",
+            error instanceof ApiError ? error.status : undefined,
+          );
       }
     } else {
       try {
@@ -320,6 +359,11 @@ export const optIn = action({
             error.status >= 400 &&
             error.status < 500 &&
             ![408, 409, 425, 429].includes(error.status);
+          await reportFailure(
+            ctx,
+            "photon create",
+            error instanceof ApiError ? error.status : undefined,
+          );
         }
       }
     }
@@ -483,8 +527,13 @@ export const release = internalAction({
             ...args,
             assignmentId,
           });
-      } catch {
+      } catch (error) {
         // Even a 404 from list does not confirm the assignment is gone.
+        await reportFailure(
+          ctx,
+          "photon lookup",
+          error instanceof ApiError ? error.status : undefined,
+        );
         return null;
       }
     }
@@ -495,7 +544,14 @@ export const release = internalAction({
           path: { projectId: api.projectId, assignmentId },
         });
       } catch (error) {
-        if (!(error instanceof ApiError && error.status === 404)) return null;
+        if (!(error instanceof ApiError && error.status === 404)) {
+          await reportFailure(
+            ctx,
+            "photon release",
+            error instanceof ApiError ? error.status : undefined,
+          );
+          return null;
+        }
       }
     }
     await ctx.runMutation(internal.texting.photonSeats.completeRelease, args);
