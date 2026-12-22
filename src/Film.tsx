@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Job } from "../jobs/types";
 import { pictureFile } from "./assets";
 import { Stage } from "./Stage";
 import { wordsFor, type Note } from "./useVisit";
 
 type Props = { job: Job; notes: Note[]; teacher?: string; children?: ReactNode };
+
+/** The job's name stands over the first picture this long before the film starts. Matches --t-title. */
+export const TITLE = 1400;
 
 /** The job done properly from start to finish, with the person's words over it, and the card. */
 export function Film({ job, notes, teacher, children }: Props) {
@@ -14,6 +17,11 @@ export function Film({ job, notes, teacher, children }: Props) {
   const over = at >= steps.length;
   const step = steps[Math.min(at, steps.length - 1)];
   const words = wordsFor(notes, Math.min(at, steps.length - 1));
+  // The first showing opens on the job's name, unless somebody asked for less motion.
+  const [lead] = useState(() =>
+    matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : TITLE,
+  );
+  const titled = lead > 0 && showing === 0 && at === 0;
 
   return (
     <>
@@ -24,8 +32,14 @@ export function Film({ job, notes, teacher, children }: Props) {
           clip={`${step.key}-right`}
           ahead={at + 1 < steps.length ? `${steps[at + 1].key}-right` : undefined}
           words={step.fixed}
+          pause={titled ? lead : 0}
           onEnd={() => setAt((now) => now + 1)}
         >
+          {titled && (
+            <p className="title-card" aria-hidden="true">
+              {job.title}
+            </p>
+          )}
           {!over && (
             <p key={at} className="says film-words">
               <span className={words ? "hand" : undefined}>{words ?? step.learned}</span>
@@ -59,7 +73,8 @@ function Card({ job, notes, teacher }: { job: Job; notes: Note[]; teacher?: stri
         {job.steps.map(({ key, fixed }, i) => {
           const words = wordsFor(notes, i);
           return (
-            <li key={key}>
+            // The lines are stamped onto the card one after another.
+            <li key={key} style={{ "--i": i } as CSSProperties}>
               <img src={pictureFile(job, `${key}-right`)} alt={fixed} width={1344} height={768} />
               <p className={words ? "hand" : "hand aside"}>{words ?? "He worked this one out."}</p>
             </li>
