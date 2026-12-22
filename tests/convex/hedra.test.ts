@@ -262,6 +262,7 @@ describe("the shared spending cap", () => {
     const reserve = (estimate: number) =>
       t.mutation(hedra.reserve, { ...reservation, name: "other/0-start", estimate });
     await expect(reserve(-1)).rejects.toThrow("estimate");
+    await expect(reserve(0)).rejects.toThrow("estimate");
     await expect(reserve(0.41)).rejects.toThrow("over the Hedra cap");
     await t.run((ctx) => ctx.db.patch("hedraJobs", row._id, { status: "failed", cost: 0.75 }));
     // The new job counts at 125% too: $0.75 + 1.25 x $0.20 is exactly the $1 cap.
@@ -275,7 +276,7 @@ describe("the shared spending cap", () => {
     const reserve = (name: string, estimate: number) =>
       t.mutation(hedra.reserve, { ...reservation, name, estimate });
     const a = await reserve("a", 0.1);
-    await t.run((ctx) => ctx.db.patch("hedraJobs", a._id, { status: "done" }));
+    await t.run((ctx) => ctx.db.patch("hedraJobs", a._id, { status: "done", cost: 0.1 }));
     // $0.10 done + 1.25 x $0.16 in flight = $0.30 exactly.
     await reserve("b", 0.16);
     await expect(reserve("c", 0.000001)).rejects.toThrow("over the Hedra cap");
@@ -332,7 +333,7 @@ test.each([400, 404, 422])("a refused submit fails the row on HTTP %i", async (s
   expect(row).toMatchObject({ status: "failed", error });
   expect(row?.jobId).toBeUndefined();
   expect(row?.submittingUntil).toBeUndefined();
-  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toBeNull();
 });
 
 test.each([undefined, null, "bad", {}, { job_id: 1 }, { job_id: "" }])(
@@ -379,6 +380,7 @@ test("a submit with no reply keeps its lease, so nothing resends for 60 seconds"
   expect(await t.query(hedra.get, { id: row._id })).toEqual({
     ...row,
     submittingUntil: Date.now() + 60000,
+    lease: expect.any(String),
   });
   await expect(t.action(hedra.make, first)).rejects.toThrow("being sent");
   expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -387,9 +389,9 @@ test("a submit with no reply keeps its lease, so nothing resends for 60 seconds"
 test("only one caller can claim a submission for 60 seconds", async () => {
   const t = start();
   const { _id: id } = await t.mutation(hedra.reserve, reservation);
-  expect(await t.mutation(hedra.claim, { id })).toBe(true);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toEqual(expect.any(String));
   vi.advanceTimersByTime(59999);
-  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toBeNull();
   // A second sender stops with an error, so advance never runs past an unsent job.
   await expect(t.action(hedra.make, first)).rejects.toThrow("being sent");
   expect(fetchMock).not.toHaveBeenCalled();
@@ -404,7 +406,7 @@ test("only one caller can claim a submission for 60 seconds", async () => {
     if (r.status === "rejected") expect(String(r.reason)).toContain("being sent");
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect((await t.query(hedra.get, { id }))?.submittingUntil).toBeUndefined();
-  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toBeNull();
 });
 
 test("a lost reply reuses the saved submission, and a known job id prevents a second job", async () => {
@@ -551,23 +553,53 @@ async function expectRetry({ t, id }: Awaited<ReturnType<typeof sent>>) {
   );
 }
 
-test.each([{ cost: "bad" }, { cost: 1, currency: "CAD" }, { cost: 1, currency: ["USD"] }])(
-  "poll retries an unreadable charge %j",
+test.each([
+  { cost: "bad" },
+  { cost: 1, currency: "CAD" },
+  { cost: 1, currency: ["USD"] },
+  { cost: { amount: "0.50", currency: null } },
+])(
+  "a finished job with an unreadable charge %j keeps its file and its 125% hold",
   async (price) => {
     const { t, id } = await sent();
-    fetchMock.mockResolvedValueOnce(
-      Response.json({
-        status: "COMPLETED",
-        ...price,
-        outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
-      }),
-    );
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json({
+          status: "COMPLETED",
+          ...price,
+          outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
+        }),
+      )
+      .mockResolvedValueOnce(new Response("picture"));
     await t.action(hedra.poll, { id, tries: 0 });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect((await t.query(hedra.get, { id }))?.cost).toBeUndefined();
-    await expectRetry({ t, id });
+    const row = await t.query(hedra.get, { id });
+    expect(row).toMatchObject({ status: "done", assetId: "a" });
+    expect(row?.cost).toBeUndefined();
+    // Still held at $0.75 of the $1 cap: 1.25 x $0.20 fills it.
+    const reserve = (estimate: number) =>
+      t.mutation(hedra.reserve, { ...reservation, name: "other", estimate });
+    await expect(reserve(0.2001)).rejects.toThrow("over the Hedra cap");
+    expect(await reserve(0.2)).toMatchObject({ status: "reserved" });
   },
 );
+
+test("a finished job whose price never came stays held at 125%", async () => {
+  const { t, id } = await sent();
+  fetchMock
+    .mockResolvedValueOnce(
+      Response.json({
+        status: "COMPLETED",
+        cost: null,
+        outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
+      }),
+    )
+    .mockResolvedValueOnce(new Response("picture"));
+  await t.action(hedra.poll, { id, tries: 0 });
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "done" });
+  await expect(
+    t.mutation(hedra.reserve, { ...reservation, name: "other", estimate: 0.2001 }),
+  ).rejects.toThrow("over the Hedra cap");
+});
 
 test.each(["missing key", "request timeout", "download timeout"])(
   "poll retries a %s",
@@ -687,7 +719,8 @@ test("a failed job keeps its charge and never submits again", async () => {
     Response.json({ status: "FAILED", cost: "0.25", error: "failed job" }),
   );
   await t.action(hedra.poll, { id, tries: 0 });
-  await t.action(hedra.make, first);
+  // A failed item stops the run loudly instead of being skipped.
+  await expect(t.action(hedra.make, first)).rejects.toThrow("Redo it first");
   expect(await t.query(hedra.get, { id })).toMatchObject({
     status: "failed",
     cost: 0.25,
@@ -873,19 +906,53 @@ test("force cannot redo a sent job or a reservation with a job id", async () => 
   const args = { name: first.name, force: true };
   await expect(t.mutation(hedra.redo, args)).rejects.toThrow("still running");
   await t.run((ctx) => ctx.db.patch("hedraJobs", id, { status: "reserved" }));
-  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toBeNull();
   await expect(t.mutation(hedra.redo, args)).rejects.toThrow("still running");
 });
 
 test("force cannot redo a reservation while a submit holds its lease", async () => {
   const t = start();
   const { _id: id } = await t.mutation(hedra.reserve, reservation);
-  expect(await t.mutation(hedra.claim, { id })).toBe(true);
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toEqual(expect.any(String));
   const args = { name: first.name, force: true };
   // The post may still be on its way to Hedra, so nothing on the dashboard proves it failed.
   await expect(t.mutation(hedra.redo, args)).rejects.toThrow("still running");
   vi.advanceTimersByTime(60000);
   expect(await t.mutation(hedra.redo, args)).toBe(`${first.name}-old-1`);
+});
+
+test("a sender cannot claim a row that redo renamed after it read it", async () => {
+  const t = start();
+  const { _id: id } = await t.mutation(hedra.reserve, reservation);
+  await t.mutation(hedra.redo, { name: first.name, force: true });
+  expect(await t.mutation(hedra.claim, { id, name: first.name })).toBeNull();
+});
+
+test("a retry rechecks the cap after other jobs were charged more", async () => {
+  const t = start();
+  const reserve = (name: string, estimate: number) =>
+    t.mutation(hedra.reserve, { ...reservation, name, estimate });
+  const a = await reserve("a", 0.4);
+  const b = await reserve("b", 0.4);
+  await t.run((ctx) => ctx.db.patch("hedraJobs", a._id, { status: "done", cost: 0.7 }));
+  // $0.70 charged plus 1.25 x $0.40 held is $1.20, over the $1 cap.
+  await expect(t.mutation(hedra.claim, { id: b._id, name: "b" })).rejects.toThrow(
+    "over the Hedra cap",
+  );
+});
+
+test("a late error from an old lease leaves a newer sender's lease alone", async () => {
+  const t = start();
+  const { _id: id } = await t.mutation(hedra.reserve, reservation);
+  const old = await t.mutation(hedra.claim, { id, name: first.name });
+  vi.advanceTimersByTime(60000);
+  const current = await t.mutation(hedra.claim, { id, name: first.name });
+  expect(current).toEqual(expect.any(String));
+  expect(current).not.toBe(old);
+  await t.mutation(hedra.submitError, { id, error: "late", refused: false, lease: old! });
+  const row = await t.query(hedra.get, { id });
+  expect(row).toMatchObject({ lease: current, submittingUntil: Date.now() + 60000 });
+  expect(row?.error).toBeUndefined();
 });
 
 test("redo refuses a job that is still running or unknown", async () => {

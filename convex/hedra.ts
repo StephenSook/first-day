@@ -153,25 +153,32 @@ export const get = internalQuery({
   handler: (ctx, { id }) => ctx.db.get("hedraJobs", id),
 });
 
+/**
+ * What each row holds against the cap. A job is held at 125% of its estimate, or its charge if
+ * that is larger, until its price is known: while it is reserved or sent, and after it is done
+ * if Hedra never gave a readable price. 65 of 65 earlier Hedra charges were at or under their
+ * estimate. The cap limits what is held, not Hedra's bill: Hedra could still charge more than
+ * 125%, and the prepaid Hedra wallet is the hard stop behind it.
+ */
+const held = (row: Doc<"hedraJobs">): Amount =>
+  row.status === "reserved" ||
+  row.status === "sent" ||
+  (row.status === "done" && row.cost === undefined)
+    ? { pending: row.estimate, cost: row.cost }
+    : Math.max(row.estimate, row.cost ?? 0);
+
 export const reserve = internalMutation({
   args: { name: v.string(), model: v.string(), input: v.string(), estimate: v.number() },
   handler: async (ctx, args) => {
     const existing = await byName(ctx, args.name);
     if (existing) return existing;
     const cap = capUsd();
-    if (!Number.isFinite(args.estimate) || args.estimate < 0)
+    // No paid job is free, so a zero estimate would hold nothing for a real charge.
+    if (!Number.isFinite(args.estimate) || args.estimate <= 0)
       throw new ConvexError("Invalid Hedra estimate.");
     // Convex retries this whole mutation if another reservation or charge changes the total.
     const rows = await ctx.db.query("hedraJobs").collect();
-    // 65 of 65 earlier Hedra charges were at or under their estimate.
-    // Allow 25% extra while a job is reserved or sent, this one included, even once a first
-    // charge is recorded: a charge read mid-job can still grow.
-    const spent = rows.map((row): Amount =>
-      row.status === "reserved" || row.status === "sent"
-        ? { pending: row.estimate, cost: row.cost }
-        : Math.max(row.estimate, row.cost ?? 0),
-    );
-    if (overCap(cap, [...spent, { pending: args.estimate }]))
+    if (overCap(cap, [...rows.map(held), { pending: args.estimate }]))
       throw new ConvexError("over the Hedra cap");
     const id = await ctx.db.insert("hedraJobs", {
       ...args,
@@ -215,29 +222,45 @@ async function request(key: string, path: string, body?: object) {
 const needsPoll = (row: Doc<"hedraJobs">) =>
   row.status === "reserved" || (row.status === "sent" && row.sentAt === undefined);
 
+/**
+ * Takes the 60-second lease to send one reserved job, and returns its owner token, or null if
+ * the row is not the one the sender read (redo renamed it), is already sent, or is leased. The
+ * cap is checked again here: a retry can come after other jobs were charged more.
+ */
 export const claim = internalMutation({
-  args: { id: v.id("hedraJobs") },
-  handler: async (ctx, { id }) => {
+  args: { id: v.id("hedraJobs"), name: v.string() },
+  handler: async (ctx, { id, name }) => {
     const row = await ctx.db.get("hedraJobs", id);
     const now = Date.now();
-    if (row?.status !== "reserved" || row.jobId || (row.submittingUntil ?? 0) > now) return false;
-    await ctx.db.patch("hedraJobs", id, { submittingUntil: now + 60000 });
-    return true;
+    if (row?.name !== name || row.status !== "reserved" || row.jobId) return null;
+    if ((row.submittingUntil ?? 0) > now) return null;
+    const rows = await ctx.db.query("hedraJobs").collect();
+    if (overCap(capUsd(), rows.map(held))) throw new ConvexError("over the Hedra cap");
+    const lease = crypto.randomUUID();
+    await ctx.db.patch("hedraJobs", id, { submittingUntil: now + 60000, lease });
+    return lease;
   },
 });
 
 export const submitError = internalMutation({
-  args: { id: v.id("hedraJobs"), error: v.string(), refused: v.boolean() },
-  handler: async (ctx, { id, error, refused }) => {
+  args: { id: v.id("hedraJobs"), error: v.string(), refused: v.boolean(), lease: v.string() },
+  handler: async (ctx, { id, error, refused, lease }) => {
     const row = await ctx.db.get("hedraJobs", id);
-    if (row?.status !== "reserved" || row.jobId) return;
+    // A late answer to an old lease never touches a newer sender's.
+    if (row?.status !== "reserved" || row.jobId || row.lease !== lease) return;
     await ctx.db.patch(
       "hedraJobs",
       id,
       refused
-        ? { error, status: "failed", doneAt: Date.now(), submittingUntil: undefined }
+        ? {
+            error,
+            status: "failed",
+            doneAt: Date.now(),
+            submittingUntil: undefined,
+            lease: undefined,
+          }
         : // Hedra answered, so a retry with the same key may go at once.
-          { error, submittingUntil: undefined },
+          { error, submittingUntil: undefined, lease: undefined },
     );
   },
 });
@@ -252,6 +275,7 @@ export const sent = internalMutation({
       sentAt: Date.now(),
       status: "sent",
       submittingUntil: undefined,
+      lease: undefined,
       error: undefined,
     });
     await ctx.scheduler.runAfter(0, internal.hedra.poll, { id, tries: 0 });
@@ -266,6 +290,9 @@ export const make = internalAction({
   },
   handler: async (ctx, { name, model, input }): Promise<void> => {
     let row: Doc<"hedraJobs"> | null = await ctx.runQuery(internal.hedra.named, { name });
+    // A failed item stops the run, so nothing after it is made as if it were fine.
+    if (row?.status === "failed")
+      throw new ConvexError(`${name} failed (${row.error ?? "no reason given"}). Redo it first.`);
     if (row && !needsPoll(row)) return;
     capUsd();
     if (!row) {
@@ -287,8 +314,8 @@ export const make = internalAction({
       const id = row._id;
       const key = apiKey();
       // Another run is sending it now. Stop here, so advance never goes past an unsent job.
-      if (!(await ctx.runMutation(internal.hedra.claim, { id })))
-        throw new ConvexError(`${name} is being sent. Try again in a minute.`);
+      const lease = await ctx.runMutation(internal.hedra.claim, { id, name });
+      if (!lease) throw new ConvexError(`${name} is being sent. Try again in a minute.`);
       try {
         const reply = await request(key, `/models/${encodeURIComponent(row.model)}`, {
           input: JSON.parse(row.input),
@@ -304,12 +331,12 @@ export const make = internalAction({
         const error = refused
           ? `Hedra refused the job (HTTP ${cause.status}).`
           : `Hedra returned HTTP ${cause.status}.`;
-        await ctx.runMutation(internal.hedra.submitError, { id, error, refused });
+        await ctx.runMutation(internal.hedra.submitError, { id, error, refused, lease });
         throw new ConvexError(error);
       }
       if (typeof jobId !== "string" || !jobId.trim()) {
         const error = "No job id in Hedra's reply.";
-        await ctx.runMutation(internal.hedra.submitError, { id, error, refused: false });
+        await ctx.runMutation(internal.hedra.submitError, { id, error, refused: false, lease });
         throw new ConvexError(error);
       }
     }
@@ -346,6 +373,7 @@ export const finish = internalMutation({
     await ctx.db.patch("hedraJobs", id, {
       ...result,
       submittingUntil: undefined,
+      lease: undefined,
       doneAt: Date.now(),
       status: failed ? "failed" : "done",
     });
@@ -373,10 +401,17 @@ export const poll = internalAction({
       const reply = await request(apiKey(), `/jobs/${encodeURIComponent(row.jobId)}`);
       const output = reply.outputs?.[0];
       // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
-      // without a currency is in dollars; another currency is unreadable and retried.
+      // without a currency is in dollars. A price we cannot read is skipped, never a reason to
+      // lose the file: the row stays held at 125% until a readable charge comes.
       if (reply.cost != null) {
-        const cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
-        if (cost !== row.cost) await ctx.runMutation(internal.hedra.charge, { id, cost });
+        let cost: number | undefined;
+        try {
+          cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
+        } catch {
+          cost = undefined;
+        }
+        if (cost !== undefined && cost !== row.cost)
+          await ctx.runMutation(internal.hedra.charge, { id, cost });
       }
       if (failedStatuses.has(reply.status) || failedStatuses.has(output?.status)) {
         const error = String(reply.error || output?.error || "Hedra job failed.");

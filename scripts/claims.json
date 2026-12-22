@@ -4458,7 +4458,7 @@
     "evidence": [
       {
         "file": "convex/hedra.ts",
-        "pattern": "export const reserve = internalMutation[\\s\\S]*?overCap\\(cap, \\[\\.\\.\\.spent, \\{ pending: args\\.estimate \\}\\]\\)[\\s\\S]*?ctx\\.db\\.insert\\(\"hedraJobs\""
+        "pattern": "export const reserve = internalMutation[\\s\\S]*?overCap\\(cap, \\[\\.\\.\\.rows\\.map\\(held\\), \\{ pending: args\\.estimate \\}\\]\\)[\\s\\S]*?ctx\\.db\\.insert\\(\"hedraJobs\""
       },
       {
         "file": "convex/hedra.ts",
