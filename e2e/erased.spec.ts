@@ -98,3 +98,32 @@ test("an answer to a visit already left can't start the new one over", async ({ 
   expect((await keysNow()).token).toBe(second.token);
   await expect(page.locator(".notebook li").first()).toHaveAttribute("data-done", "");
 });
+
+test("a second screen whose visit is erased by the first starts a new visit", async ({
+  page,
+  browser,
+}) => {
+  const [dig] = garden.steps;
+  await start(page, garden);
+  await page.getByRole("button", { name: dig.taps[0] }).click();
+  const first = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string; filmKey: string },
+  );
+  await expect.poll(() => local.query(api.visits.get, { token: first.token })).not.toBeNull();
+
+  const phone = await (await browser.newContext()).newPage();
+  await phone.goto(`/#with=${first.token}.${first.filmKey}`);
+  // The phone is on the same visit, already told the first step.
+  await expect(phone.locator(".says")).toContainText(dig.learned);
+
+  await page.getByRole("button", { name: "Start again" }).click();
+  await local.mutation(api.visits.erase, { token: first.token });
+  // The phone does not wait for ever on a visit that is gone: it starts its own.
+  await expect(phone.getByRole("button", { name: garden.title })).toBeVisible({ timeout: 15_000 });
+  const own = await phone.evaluate(
+    () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string; joined: boolean },
+  );
+  expect(own.token).not.toBe(first.token);
+  expect(own.joined).toBe(false);
+  await phone.context().close();
+});

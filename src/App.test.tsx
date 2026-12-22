@@ -7,16 +7,24 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, write } = vi.hoisted(() => ({
+const { get, erased, write } = vi.hoisted(() => ({
   get: vi.fn<(token: string) => Visit | null | undefined>(),
+  erased: vi.fn<(token: string) => boolean | undefined>(),
   write: vi.fn(),
 }));
-vi.mock("convex/react", () => ({
-  useQuery: (_query: unknown, args: { token: string } | "skip") =>
-    args === "skip" ? undefined : get(args.token),
-  useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
-  useAction: vi.fn(),
-}));
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useQuery: (query: Parameters<typeof getFunctionName>[0], args: { token: string } | "skip") =>
+      args === "skip"
+        ? undefined
+        : getFunctionName(query) === "visits:erased"
+          ? erased(args.token)
+          : get(args.token),
+    useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
+    useAction: vi.fn(),
+  };
+});
 vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
 vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
 
@@ -34,6 +42,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 
 beforeEach(() => {
   get.mockReturnValue(null);
+  erased.mockReturnValue(false);
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
@@ -75,6 +84,7 @@ test("a refused open shows the error without handing out a link", async () => {
 test.each([bread, fence])("an early join waits for $slug without offering a rival job", (job) => {
   join();
   const page = render(<App />);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
   expect(screen.queryByRole("button", { name: fence.title })).toBeNull();
   expect(button("Start again")).toBeTruthy();
   get.mockReturnValue(visit(job.slug));
@@ -99,22 +109,55 @@ test("the joined screen uses the live job for both kinds of answer", () => {
     expect(answer).toMatchObject({ ...keys, job: bread.slug });
 });
 
-test.each(["sessionStorage", "localStorage"])(
-  "an early join restored from %s still waits",
-  (store) => {
-    join();
-    render(<App />).unmount();
-    expect(location.hash).toBe("");
-    if (store === "localStorage") sessionStorage.clear();
-    else localStorage.clear();
-    const page = render(<App />);
-    expect(get).toHaveBeenLastCalledWith(keys.token);
-    expect(screen.queryByRole("button", { name: fence.title })).toBeNull();
-    get.mockReturnValue(visit(bread.slug));
-    page.rerender(<App />);
-    expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
-  },
-);
+test("an early join reloaded in its own tab still waits", () => {
+  join();
+  render(<App />).unmount();
+  expect(location.hash).toBe("");
+  localStorage.clear();
+  const page = render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  get.mockReturnValue(visit(bread.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+});
+
+test("a new tab opened later is a screen of its own, not a joined one", () => {
+  join();
+  render(<App />).unmount();
+  sessionStorage.clear();
+  const page = render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(loadKeys().joined).toBe(false);
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  get.mockReturnValue(visit(bread.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+});
+
+test("a screen waiting to join a visit that was erased starts a new one", () => {
+  erased.mockImplementation((token) => token === keys.token);
+  join();
+  render(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  const held = loadKeys();
+  expect(held.keys.token).not.toBe(keys.token);
+  expect(held.joined).toBe(false);
+});
+
+test("keeping the keys on the history entry leaves anything else there alone", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  history.replaceState({ other: 1 }, "", joinLink(keys));
+  render(<App />);
+  expect(history.state).toMatchObject({ other: 1 });
+  expect(JSON.parse((history.state as Record<string, string>)["first-day"])).toMatchObject({
+    ...keys,
+    joined: true,
+  });
+});
 
 test.each(["link", "localStorage"])(
   "a tab joined via %s keeps its job when another tab changes visits",
@@ -149,8 +192,13 @@ test.each(["empty", "stale"])("a reload survives refused writes with %s storage"
   expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
   first.unmount();
   expect(location.hash).toBe("");
-  render(<App />);
+  // Before the visit answers, the reloaded screen still knows it joined through a link.
+  get.mockReturnValue(null);
+  const second = render(<App />);
   expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  second.rerender(<App />);
   expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
   fireEvent.click(button("Start again"));
   fireEvent.click(button(fence.title));

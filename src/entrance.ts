@@ -10,11 +10,11 @@ export function remember(rect: DOMRect) {
   card = { rect, at: performance.now() };
 }
 
-/** Where the picked card was, once. Too old to matter after a few seconds. */
-export function take() {
+/** Where the picked card was, and how long ago it was picked. Given out once. */
+function take() {
   const picked = card;
   card = undefined;
-  return picked && performance.now() - picked.at < 4000 ? picked.rect : undefined;
+  return picked && { rect: picked.rect, age: performance.now() - picked.at };
 }
 
 /**
@@ -23,12 +23,15 @@ export function take() {
  * clipped to the card's shape while it grows. Nothing moves for people who asked for less motion.
  */
 export function grow(picture: HTMLElement) {
-  const from = take();
-  if (!from) return;
+  const picked = take();
+  if (!picked) return;
   // Reaching a card lower down scrolls the chooser. The scene starts at the top, so he is in view
-  // on a small screen too. The card's place was noted on screen, so the growth still starts there.
+  // on a small screen too, however long the scene took to arrive. The card's place was noted on
+  // screen, so the growth still starts there.
   if (scrollY) scrollTo({ top: 0, behavior: "instant" });
-  if (calm.now()) return;
+  // A few seconds after the tap (a slow phone or network), growing from the card means nothing.
+  if (picked.age > 4000 || calm.now()) return;
+  const from = picked.rect;
   const end = picture.getBoundingClientRect();
   if (!end.width || !from.width) return;
   const scale = from.width / end.width;

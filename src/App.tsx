@@ -86,9 +86,16 @@ type VisitingProps = {
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
+  // A screen waiting to join a visit that was erased (by the other screen, or after a long time)
+  // would wait for ever, so it starts a new visit instead.
+  const waiting = visit.now === null && joined;
+  const gone = useQuery(api.visits.erased, waiting ? { token: keys.token } : "skip");
+  useEffect(() => {
+    if (waiting && gone) onStartAgain(keys.token);
+  }, [waiting, gone, keys.token, onStartAgain]);
   if (visit.now === undefined) return <main className="world" aria-busy="true" />;
   // An early link can arrive before the first write. Keep listening for the other screen's job.
-  if (visit.now === null && joined)
+  if (waiting)
     return (
       <main className="world">
         <header>
