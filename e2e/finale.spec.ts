@@ -107,3 +107,39 @@ test("asking for less motion while the name is up takes it away at once", async 
   await expect(title).toHaveCount(0, { timeout: 500 });
   await expect(page.locator(".film-words")).toBeVisible();
 });
+
+test("leaving while the job's name is up stops the film cleanly", async ({ page }) => {
+  await hurry(page);
+  // Notes every time any clip is asked to play, so a timer left running after leaving shows up.
+  await page.addInitScript(() => {
+    const plays: number[] = [];
+    Object.assign(window, { plays });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      plays.push(performance.now());
+      return play.call(this);
+    };
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  await start(page, garden);
+  await teach(page);
+
+  await expect(page.locator(".title-card")).toHaveText(garden.title, { timeout: 15_000 });
+  const left = await page.evaluate(() => performance.now());
+  await page.getByRole("button", { name: "Start again" }).click();
+
+  // The chooser is back, and nothing from the film carries on behind it, even after the time
+  // the name would have stood and the first step would have played.
+  await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
+  await page.waitForTimeout(1400 + 1500);
+  await expect(page.locator(".title-card")).toHaveCount(0);
+  await expect(page.locator(".film-words, .card, video")).toHaveCount(0);
+  const late = await page.evaluate(
+    (since) => (window as unknown as { plays: number[] }).plays.filter((at) => at > since).length,
+    left,
+  );
+  expect(late).toBe(0);
+  expect(errors).toEqual([]);
+});
