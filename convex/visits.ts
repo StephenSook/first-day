@@ -14,6 +14,7 @@ import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./messages";
+import { removeSeat } from "./texting/photonSeats";
 import { how, phase } from "./schema";
 
 const KEY = /^[A-Za-z0-9_-]{22,64}$/;
@@ -236,6 +237,11 @@ export const film = query({
 });
 
 async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
+  const seats = await ctx.db
+    .query("photonSeats")
+    .withIndex("by_film", (q) => q.eq("filmKey", visit.filmKey))
+    .collect();
+  for (const seat of seats) await removeSeat(ctx, seat);
   const notes = await ctx.db
     .query("notes")
     .withIndex("by_visit", (q) => q.eq("visitId", visit._id))

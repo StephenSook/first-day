@@ -621,6 +621,14 @@ header .quiet {
   align-items: end;
   gap: 1rem 2rem;
 }
+.text-film {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.text-film a {
+  color: inherit;
+  font-weight: 700;
+}
 .said:not(:empty) {
   overflow-wrap: anywhere;
 }

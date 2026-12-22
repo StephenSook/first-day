@@ -52,6 +52,35 @@ export default defineSchema({
     .index("by_film", ["filmKey"])
     .index("by_touched", ["touchedAt"]),
 
+  /** A place on the shared line until the person texts or half an hour passes. */
+  photonSeats: defineTable({
+    handleKey: v.string(),
+    assignmentId: v.string(),
+    filmKey: v.string(),
+    // Seats from before codes were introduced can still expire or receive STOP.
+    code: v.optional(v.string()),
+    boundAt: v.optional(v.number()),
+    replyId: v.optional(v.string()),
+    // The film went out; the seat now only holds the line until it expires.
+    sent: v.optional(v.boolean()),
+    // An ask's GET or create proved the line, so a failed GET elsewhere must not drop it.
+    confirmed: v.optional(v.boolean()),
+    expiresAt: v.number(),
+  })
+    .index("by_handle", ["handleKey"])
+    .index("by_film", ["filmKey"])
+    .index("by_expiry", ["expiresAt"]),
+
+  /** Keep the number reserved until Photon confirms the last seat's release. */
+  photonReleases: defineTable({
+    handleKey: v.string(),
+    assignmentId: v.optional(v.string()),
+    nextAttempt: v.number(),
+    delay: v.number(),
+  })
+    .index("by_handle", ["handleKey"])
+    .index("by_due", ["nextAttempt"]),
+
   /**
    * What is left of an erased visit: a one-way hash of each of its two keys, and when. No words,
    * no key. While a hash is kept (REFUSE_DAYS), its key can't open a visit, so a film link sent

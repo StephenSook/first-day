@@ -7,8 +7,10 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, erased, write, media } = vi.hoisted(() => ({
+const { get, erased, write, media, texting, ask } = vi.hoisted(() => ({
   media: vi.fn<(slug: string) => Record<string, string> | null | undefined>(),
+  texting: vi.fn(),
+  ask: vi.fn(),
   get: vi.fn<(token: string) => Visit | null | undefined>(),
   erased: vi.fn<(token: string) => boolean | undefined>(),
   write: vi.fn(),
@@ -23,10 +25,11 @@ vi.mock("convex/react", async () => {
       if (args === "skip") return undefined;
       const name = getFunctionName(query);
       if (name === "hedra:media") return media(args.slug);
+      if (name === "texting/photonSeats:status") return texting();
       return name === "visits:erased" ? erased(args.token) : get(args.token);
     },
     useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
-    useAction: vi.fn(),
+    useAction: () => ask,
   };
 });
 vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
@@ -226,6 +229,37 @@ test("a browser stops keeping an erased visit's keys", () => {
   render(<App />);
   expect(button(fence.title)).toBeTruthy();
   expect(localStorage.getItem("first-day")).toBeNull();
+});
+
+test("Text it to my iPhone only appears when on and opens Messages on the shared line", async () => {
+  keepJob(keys, bread.slug);
+  get.mockReturnValue({ ...visit(bread.slug), step: 4, phase: "done" });
+  texting.mockReturnValue({ on: false });
+  const page = render(<App />);
+  expect(button("Send the film")).toBeTruthy();
+  expect(screen.queryByText("Text it to my iPhone")).toBeNull();
+  texting.mockReturnValue({ on: true });
+  page.rerender(<App />);
+  fireEvent.click(button("Text it to my iPhone"));
+  const input = screen.getByLabelText("Your iPhone number");
+  expect(input.getAttribute("type")).toBe("tel");
+  expect(input.getAttribute("aria-describedby")).toBe("number-hint");
+  expect(screen.getByText("Outside the US, start with + and the country code.").id).toBe(
+    "number-hint",
+  );
+  expect(input.getAttribute("autocomplete")).toBe("tel");
+  const number = "(212) 555-0123";
+  fireEvent.change(input, { target: { value: number } });
+  ask.mockResolvedValue({ line: "+14045550100", code: "0042", minutes: 30 });
+  fireEvent.click(button("Get the number"));
+  const link = await screen.findByRole("link", { name: "Open Messages" });
+  expect(ask).toHaveBeenCalledWith({ ...keys, number });
+  expect(link.getAttribute("href")).toBe("sms:+14045550100?&body=0042");
+  expect(
+    screen.getByText("Text 0042 to +14045550100 within 30 minutes. The film comes right back."),
+  ).toBeTruthy();
+  expect(screen.queryByLabelText("Your iPhone number")).toBeNull();
+  expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(number);
 });
 
 test("Erase all of it leaves no erased keys behind, whichever answer comes first", async () => {
