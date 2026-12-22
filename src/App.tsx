@@ -201,7 +201,8 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
       : line.endsWith("-learned")
         ? current.learned
         : current.doing;
-  const voice = useVoice(voiceFile(job, line), joined);
+  // The film has no voice. His last line would otherwise play again over its first picture.
+  const voice = useVoice(phase === "done" ? undefined : voiceFile(job, line), joined);
 
   /** Words on their way into the notebook, from where they were said. */
   const flight = useRef<{ words: string; step: number; from: DOMRect }>(undefined);

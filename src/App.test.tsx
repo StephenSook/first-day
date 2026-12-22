@@ -7,7 +7,9 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, erased, write, media, texting, ask } = vi.hoisted(() => ({
+const { get, erased, write, media, texting, ask, spoken } = vi.hoisted(() => ({
+  /** The voice file each render asks to play. */
+  spoken: vi.fn<(file: string | undefined) => void>(),
   media: vi.fn<(slug: string) => Record<string, string> | null | undefined>(),
   texting: vi.fn(),
   ask: vi.fn(),
@@ -32,7 +34,12 @@ vi.mock("convex/react", async () => {
     useAction: () => ask,
   };
 });
-vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
+vi.mock("./voice", () => ({
+  useVoice: (file: string | undefined) => {
+    spoken(file);
+    return { quiet: true };
+  },
+}));
 vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
 
 const keys = { token: "t".repeat(32), filmKey: "f".repeat(32) };
@@ -390,4 +397,18 @@ test("the notebook's hidden name is one piece of text, so VoiceOver keeps its sp
   render(<App />);
   const pull = button(`Open his notebook. 0 of ${bread.steps.length} learned.`);
   expect(pull.querySelector(".unseen")?.childNodes).toHaveLength(1);
+});
+
+test("the film opens without his last mistake's line", () => {
+  // At the end he had said his last step's mistake line, and it played again over the film.
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token
+      ? { ...visit(bread.slug), step: bread.steps.length - 1, phase: "done" }
+      : null,
+  );
+  render(<App />);
+  expect(button("Send the film")).toBeTruthy();
+  expect(spoken).toHaveBeenCalled();
+  expect(spoken.mock.lastCall?.[0]).toBeUndefined();
 });
