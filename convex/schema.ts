@@ -28,6 +28,7 @@ export default defineSchema({
     error: v.optional(v.string()),
     submittingUntil: v.optional(v.number()),
     lease: v.optional(v.string()),
+    unpriced: v.optional(v.boolean()),
     sentAt: v.optional(v.number()),
     doneAt: v.optional(v.number()),
   }).index("by_name", ["name"]),

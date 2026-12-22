@@ -732,6 +732,66 @@ test("a failed job keeps its charge and never submits again", async () => {
   ).rejects.toThrow("over the Hedra cap");
 });
 
+test("a sent job that fails without a readable price stays held at 125%", async () => {
+  const { t, id } = await sent();
+  fetchMock.mockResolvedValueOnce(Response.json({ status: "FAILED", error: "failed job" }));
+  await t.action(hedra.poll, { id, tries: 0 });
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "failed", unpriced: true });
+  await expect(
+    t.mutation(hedra.reserve, { ...reservation, name: "other", estimate: 0.2001 }),
+  ).rejects.toThrow("over the Hedra cap");
+});
+
+test("an early charge then an unreadable final price keeps the 125% hold", async () => {
+  const { t, id } = await sent();
+  fetchMock
+    .mockResolvedValueOnce(Response.json({ status: "PROCESSING", cost: 0.01 }))
+    .mockResolvedValueOnce(
+      Response.json({
+        status: "COMPLETED",
+        cost: "bad",
+        outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
+      }),
+    )
+    .mockResolvedValueOnce(new Response("picture"));
+  await t.action(hedra.poll, { id, tries: 0 });
+  await t.action(hedra.poll, { id, tries: 1 });
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "done", cost: 0.01 });
+  await expect(
+    t.mutation(hedra.reserve, { ...reservation, name: "other", estimate: 0.2001 }),
+  ).rejects.toThrow("over the Hedra cap");
+});
+
+test("a readable final price settles the job at its charge", async () => {
+  const { t, id } = await sent();
+  fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(new Response("picture"));
+  await t.action(hedra.poll, { id, tries: 0 });
+  const row = await t.query(hedra.get, { id });
+  expect(row).toMatchObject({ status: "done", cost: 0.75 });
+  expect(row?.unpriced).toBeUndefined();
+  // $0.75 charged leaves $0.25: 1.25 x $0.20 fits.
+  expect(
+    await t.mutation(hedra.reserve, { ...reservation, name: "other", estimate: 0.2 }),
+  ).toMatchObject({ status: "reserved" });
+});
+
+test("make stops on an item another run failed while this one waited for its estimate", async () => {
+  const t = start();
+  fetchMock.mockImplementationOnce(async () => {
+    await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", {
+        ...reservation,
+        status: "failed",
+        error: "refused",
+        idem: "other-run",
+      }),
+    );
+    return Response.json({ estimated_cost: 0.6 });
+  });
+  await expect(t.action(hedra.make, first)).rejects.toThrow("Redo it first");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 test("a failed output records its price and error without downloading", async () => {
   const { t, id } = await sent();
   fetchMock.mockResolvedValueOnce(

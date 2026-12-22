@@ -155,15 +155,13 @@ export const get = internalQuery({
 
 /**
  * What each row holds against the cap. A job is held at 125% of its estimate, or its charge if
- * that is larger, until its price is known: while it is reserved or sent, and after it is done
- * if Hedra never gave a readable price. 65 of 65 earlier Hedra charges were at or under their
- * estimate. The cap limits what is held, not Hedra's bill: Hedra could still charge more than
- * 125%, and the prepaid Hedra wallet is the hard stop behind it.
+ * that is larger, until its price is known: while it is reserved or sent, and for good once it
+ * ends (done, failed or timed out) without a readable final price from Hedra. 65 of 65 earlier
+ * Hedra charges were at or under their estimate. The cap limits what is held, not Hedra's bill:
+ * Hedra could still charge more than 125%, and the prepaid Hedra wallet is the hard stop.
  */
 const held = (row: Doc<"hedraJobs">): Amount =>
-  row.status === "reserved" ||
-  row.status === "sent" ||
-  (row.status === "done" && row.cost === undefined)
+  row.status === "reserved" || row.status === "sent" || row.unpriced
     ? { pending: row.estimate, cost: row.cost }
     : Math.max(row.estimate, row.cost ?? 0);
 
@@ -306,6 +304,9 @@ export const make = internalAction({
         input: JSON.stringify(data),
         estimate,
       });
+      // Another run can make and fail the same item while this one waits for its estimate.
+      if (row.status === "failed")
+        throw new ConvexError(`${name} failed (${row.error ?? "no reason given"}). Redo it first.`);
     }
     if (!needsPoll(row)) return;
     // A lost reply leaves the original model, input and key together for the next run.
@@ -357,12 +358,14 @@ export const charge = internalMutation({
 export const finish = internalMutation({
   args: {
     id: v.id("hedraJobs"),
+    // Whether the reply that ended the job carried a readable price.
+    priced: v.boolean(),
     result: v.union(
       v.object({ error: v.string() }),
       v.object({ storageId: v.id("_storage"), assetId: v.string() }),
     ),
   },
-  handler: async (ctx, { id, result }) => {
+  handler: async (ctx, { id, priced, result }) => {
     const row = await ctx.db.get("hedraJobs", id);
     if (row?.status !== "sent") {
       if ("storageId" in result && result.storageId !== row?.storageId)
@@ -372,6 +375,7 @@ export const finish = internalMutation({
     const failed = "error" in result;
     await ctx.db.patch("hedraJobs", id, {
       ...result,
+      unpriced: priced ? undefined : true,
       submittingUntil: undefined,
       lease: undefined,
       doneAt: Date.now(),
@@ -392,7 +396,7 @@ export const poll = internalAction({
     const retry = async () => {
       if (tries >= MAX_TRIES) {
         const error = "Hedra job timed out after 25 minutes.";
-        await ctx.runMutation(internal.hedra.finish, { id, result: { error } });
+        await ctx.runMutation(internal.hedra.finish, { id, priced: false, result: { error } });
         throw new ConvexError(error);
       }
       await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, { id, tries: tries + 1 });
@@ -402,9 +406,9 @@ export const poll = internalAction({
       const output = reply.outputs?.[0];
       // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
       // without a currency is in dollars. A price we cannot read is skipped, never a reason to
-      // lose the file: the row stays held at 125% until a readable charge comes.
+      // lose the file: a job that ends without one stays held at 125%.
+      let cost: number | undefined;
       if (reply.cost != null) {
-        let cost: number | undefined;
         try {
           cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
         } catch {
@@ -415,7 +419,8 @@ export const poll = internalAction({
       }
       if (failedStatuses.has(reply.status) || failedStatuses.has(output?.status)) {
         const error = String(reply.error || output?.error || "Hedra job failed.");
-        await ctx.runMutation(internal.hedra.finish, { id, result: { error } });
+        const priced = cost !== undefined;
+        await ctx.runMutation(internal.hedra.finish, { id, priced, result: { error } });
         return;
       }
       if (reply.status !== "COMPLETED" || output?.status !== "COMPLETED") return retry();
@@ -436,7 +441,12 @@ export const poll = internalAction({
       if (!blob.size) return retry();
       const storageId = await ctx.storage.store(blob);
       try {
-        await ctx.runMutation(internal.hedra.finish, { id, result: { storageId, assetId } });
+        const priced = cost !== undefined;
+        await ctx.runMutation(internal.hedra.finish, {
+          id,
+          priced,
+          result: { storageId, assetId },
+        });
       } catch (error) {
         // A lost reply can hide a committed finish. Keep the file if the row owns it.
         const latest = await ctx.runQuery(internal.hedra.get, { id });
