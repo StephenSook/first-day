@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T01:07:14Z
+- **Last updated:** 2026-12-22T01:07:50Z
 
 ## Partner evidence
 
@@ -122,3 +122,12 @@ listening, error messages sit above the notebook, the answer box takes no typing
 nothing moves for people who ask for less motion, even when they ask part way. Browser tests that
 fail without their fix cover the notebook's room and newest note, turning the phone, Escape, Stop
 listening, error messages, the answer box and less motion. The scroll back is not tested on its own.
+
+### 2026-12-21 - 95854d7
+
+An erased visit can no longer come back under its old keys. Before, a screen still holding them (the
+second screen, or a tab reopened after the 30-day erase) started a new visit under the same keys, so a
+film link already sent would show the newer visit. Erasing now keeps a one-way hash of each key for
+about 400 days and nothing else, the server refuses those keys, and the screen starts a new visit
+(`convex/visits.ts`, `convex/schema.ts`, `src/App.tsx`). Tests: `tests/convex/visits.test.ts` and
+`e2e/erased.spec.ts`, which fail without the fix.
