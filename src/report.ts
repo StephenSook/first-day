@@ -23,6 +23,28 @@ const MAX_TEXT = 300;
  * type and where it happened are enough to find it.
  */
 export const NO_MESSAGE = "(message not sent)";
+/**
+ * Error types sent as they are: the platform's error classes, the names the Sentry SDK gives
+ * non-Error values, and Convex's. Any other name might be someone's words, so it goes as Error.
+ */
+const TYPES = new Set([
+  ...["Error", "TypeError", "SyntaxError", "RangeError", "ReferenceError", "URIError"],
+  ...["EvalError", "AggregateError", "InternalError", "ConvexError", "UnhandledRejection"],
+  ...["Event", "ErrorEvent", "PromiseRejectionEvent", "WebAssembly.Exception"],
+  ...["DOMException", "DOMError", "AbortError", "NotAllowedError", "NotFoundError"],
+  ...["NotReadableError", "NotSupportedError", "InvalidStateError", "SecurityError"],
+  ...["QuotaExceededError", "NetworkError", "TimeoutError", "EncodingError", "DataCloneError"],
+]);
+/** Event fields kept as they are; every other field is dropped. None holds page text. */
+const KEPT = [
+  "event_id",
+  "timestamp",
+  "platform",
+  "level",
+  "release",
+  "environment",
+  "sdk",
+] as const;
 /** Links between chained errors that the SDK itself names. */
 const LINK = /^(cause|errors\[\d+\])$/;
 /** Errors kept while Sentry is still loading, so a crash at start is not lost. */
@@ -53,11 +75,10 @@ const scrubFrame = (frame: StackFrame): StackFrame => ({
 const scrubException = (item: Exception): Exception => {
   const m = item.mechanism;
   return {
-    // A class name, such as TypeError. Anything else might be a thrown string.
-    type: item.type && /^[A-Za-z_$][\w$.]{0,60}$/.test(item.type) ? item.type : "Error",
+    type: item.type && TYPES.has(item.type) ? item.type : "Error",
     value: item.value && NO_MESSAGE,
     mechanism: m && {
-      type: m.type,
+      type: /^[\w.]{1,40}$/.test(m.type) ? m.type : "generic",
       handled: m.handled,
       // Kept so chained errors (a cause, or the errors of a group) still show as one report.
       exception_id: m.exception_id,
@@ -69,13 +90,15 @@ const scrubException = (item: Exception): Exception => {
   };
 };
 
-/** Runs on every event before it leaves the page. Never changes the event it is given. */
+/**
+ * Runs on every event before it leaves the page. Never changes the event it is given. Builds a
+ * new event from named fields only, so a field nobody listed (culprit, extra, breadcrumbs, a
+ * thrown object's contents) never leaves.
+ */
 export function scrub(event: SentryEvent): SentryEvent {
-  const clean = { ...event };
-  // A thrown object can contain a whole visit, so nothing free-form is kept.
-  for (const field of ["user", "extra", "tags", "logentry", "threads", "breadcrumbs"] as const) {
-    delete clean[field];
-  }
+  const clean: SentryEvent = { type: undefined };
+  for (const field of KEPT)
+    if (event[field] !== undefined) Object.assign(clean, { [field]: event[field] });
   if (event.request) {
     const url = event.request.url;
     clean.request = url ? { url: scrubUrl(url) } : {};
@@ -123,24 +146,32 @@ export function startReports() {
   if (started || !import.meta.env.PROD || location.host !== LIVE_HOST) return;
   started = true;
   // Until Sentry is loaded, errors outside React (a failed start, a lost promise) wait here too.
-  const early = (event: ErrorEvent | PromiseRejectionEvent) =>
-    reportError("reason" in event ? event.reason : event.error);
-  addEventListener("error", early);
-  addEventListener("unhandledrejection", early);
+  const early = (event: ErrorEvent | PromiseRejectionEvent) => {
+    const error = "reason" in event ? event.reason : event.error;
+    // A cross-origin "Script error." has nothing to report; it must not take a waiting slot.
+    if (error != null) reportError(error);
+  };
+  const stopEarly = () => {
+    window.removeEventListener("error", early);
+    window.removeEventListener("unhandledrejection", early);
+  };
+  window.addEventListener("error", early);
+  window.addEventListener("unhandledrejection", early);
   const load = async () => {
     try {
       const Sentry = await import("./sentry");
       Sentry.init(
         sentryOptions(document.querySelector<HTMLMetaElement>('meta[name="build"]')?.content),
       );
+      // Sentry's own handlers take over from here, so nothing is reported twice.
+      stopEarly();
       capture = Sentry.captureException;
-      for (const error of waiting.splice(0)) capture(error);
+      // Each through reportError, so one that throws does not lose the rest.
+      for (const error of waiting.splice(0)) reportError(error);
     } catch {
-      // A blocked error reporter must not interrupt the visit.
-    } finally {
-      // Sentry's own handlers take over from here.
-      removeEventListener("error", early);
-      removeEventListener("unhandledrejection", early);
+      // A blocked error reporter must not interrupt the visit, or keep errors it cannot send.
+      stopEarly();
+      waiting.length = 0;
     }
   };
   if (document.readyState === "complete") void load();
@@ -150,7 +181,10 @@ export function startReports() {
 export function reportError(error: unknown) {
   try {
     if (capture) capture(error);
-    else if (started && waiting.length < MAX_WAITING) waiting.push(error);
+    // The same error can come from React and from the page; it waits once.
+    else if (started && waiting.length < MAX_WAITING && !waiting.includes(error)) {
+      waiting.push(error);
+    }
   } catch {
     // Reporting an error must never cause another one.
   }

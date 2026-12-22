@@ -84,9 +84,19 @@ test("reports keep the error and the path, and nothing free-form", () => {
       ],
     },
     breadcrumbs: [{ category: "ui.input", message: "private note" }],
+    // Fields nobody listed leave nothing, whatever they hold.
+    culprit: film,
+    fingerprint: ["private note"],
+    modules: { "private note": "1" },
+    event_id: "abc123",
+    level: "error" as const,
+    release: "test-build",
   };
   const original = structuredClone(event);
   expect(scrub(event)).toEqual({
+    event_id: "abc123",
+    level: "error",
+    release: "test-build",
     request: { url: "/film" },
     transaction: "/film",
     contexts: { browser: { name: "Safari" }, os: { name: "iOS" } },
@@ -99,6 +109,7 @@ test("reports keep the error and the path, and nothing free-form", () => {
     },
   });
   expect(JSON.stringify(scrub(event))).not.toContain("private note");
+  expect(JSON.stringify(scrub(event))).not.toContain(filmKey);
   expect(event).toEqual(original);
 });
 
@@ -118,6 +129,9 @@ test("no error message leaves the page, but chained errors stay linked", () => {
           mechanism: { type: "chained", source: "words: plant the marigold", exception_id: 2 },
         },
         { type: "AggregateError", mechanism: { type: "generic", is_exception_group: true } },
+        // One word, or words joined by dots, is still not a known error type.
+        { type: "marigold", mechanism: { type: "plant the marigold" } },
+        { type: "plant.the.marigold" },
       ],
     },
   });
@@ -129,6 +143,8 @@ test("no error message leaves the page, but chained errors stay linked", () => {
     },
     { type: "Error", value: NO_MESSAGE, mechanism: { type: "chained", exception_id: 2 } },
     { type: "AggregateError", mechanism: { type: "generic", is_exception_group: true } },
+    { type: "Error", mechanism: { type: "generic" } },
+    { type: "Error" },
   ]);
   expect(JSON.stringify(clean)).not.toContain("marigold");
 });
@@ -205,16 +221,27 @@ test("only the live production page imports Sentry, after load, once", async () 
     startReports();
     const early = new Error("early");
     reportError(early);
-    // An error outside React, before Sentry has loaded, waits too.
+    // The same error from React and from the page waits once.
+    reportError(early);
+    // An error outside React, before Sentry has loaded, waits too, and so does a lost promise.
     const outside = new Error("outside");
     window.dispatchEvent(new ErrorEvent("error", { error: outside }));
+    const lost = new Error("lost");
+    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: lost }));
+    // A cross-origin "Script error." carries no error, and takes no place in the queue.
+    window.dispatchEvent(new ErrorEvent("error", { message: "Script error." }));
     await vi.dynamicImportSettled();
     expect(imported).not.toHaveBeenCalled();
     expect(captureException).not.toHaveBeenCalled();
+    // The first waiting error makes Sentry throw; the others are still sent.
+    captureException.mockImplementationOnce(() => {
+      throw new Error("Sentry broke");
+    });
     state.mockReturnValue("complete");
     window.dispatchEvent(new Event("load"));
     await vi.dynamicImportSettled();
     expect(init).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls).toEqual([[early], [outside], [lost]]);
     expect(init.mock.calls[0][0]).toMatchObject({
       dsn: expect.stringContaining("ingest.us.sentry.io/4512643684171776"),
       release: "test-build",
@@ -229,6 +256,7 @@ test("only the live production page imports Sentry, after load, once", async () 
     window.dispatchEvent(new ErrorEvent("error", { error: new Error("after") }));
     window.removeEventListener("error", seen);
     expect(seen).toHaveBeenCalledOnce();
+    window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: "after" }));
     expect(captureException).not.toHaveBeenCalled();
     const later = new Error("later");
     reportError(later);
@@ -240,4 +268,29 @@ test("only the live production page imports Sentry, after load, once", async () 
   } finally {
     build.remove();
   }
+});
+
+test("a reporter that cannot start lets the visit go on and keeps nothing", async () => {
+  vi.resetModules();
+  const fresh = await import("./report");
+  vi.spyOn(document, "readyState", "get").mockReturnValue("complete");
+  vi.stubGlobal("location", { host: "wary-mule-300.convex.site" });
+  vi.stubEnv("PROD", true);
+  init.mockImplementationOnce(() => {
+    throw new Error("blocked");
+  });
+  captureException.mockClear();
+  fresh.reportError(new Error("waits"));
+  fresh.startReports();
+  fresh.reportError(new Error("waits too"));
+  await vi.dynamicImportSettled();
+  expect(init).toHaveBeenCalled();
+  expect(captureException).not.toHaveBeenCalled();
+  // Its listeners are gone: a page error now reaches only the page.
+  const seen = vi.fn();
+  window.addEventListener("error", seen);
+  window.dispatchEvent(new ErrorEvent("error", { error: new Error("after") }));
+  window.removeEventListener("error", seen);
+  expect(seen).toHaveBeenCalledOnce();
+  expect(captureException).not.toHaveBeenCalled();
 });

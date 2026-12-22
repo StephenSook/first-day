@@ -23,7 +23,7 @@ const brokenJson = () => {
 };
 
 test("the real Sentry package sends each error without keys or anyone's words", async () => {
-  history.replaceState(null, "", `/film#${filmKey}`);
+  history.replaceState(null, "", `/film?with=${token}#${filmKey}`);
   Sentry.init({
     ...sentryOptions("test-build"),
     transport: (options) =>
@@ -47,6 +47,8 @@ test("the real Sentry package sends each error without keys or anyone's words", 
     words,
     { [words]: 1 },
     brokenJson(),
+    Object.assign(new Error("x"), { name: "marigold" }),
+    new AggregateError([new Error(words)], words),
   ];
   for (const error of errors) Sentry.captureException(error, { extra: { words } });
   expect(await Sentry.flush(2000)).toBe(true);
