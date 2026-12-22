@@ -412,3 +412,20 @@ test("the film opens without his last mistake's line", () => {
   expect(spoken).toHaveBeenCalled();
   expect(spoken.mock.lastCall?.[0]).toBeUndefined();
 });
+
+test("Erase all of it keeps another tab's saved visit when the erase reply comes first", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  render(<App />);
+  // Another tab in this browser has started its own visit since.
+  const other = JSON.stringify({ ...newKeysFor("o"), job: fence.slug });
+  localStorage.setItem("first-day", other);
+  fireEvent.click(button("Erase all of it"));
+  await act(async () => finish());
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBe(other);
+});

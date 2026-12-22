@@ -350,7 +350,8 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => run(erase().then(onStartAgain))}
+                  // Starts over as an erased visit does, so another tab's saved visit stays saved.
+                  onClick={() => run(erase().then(onGone))}
                 >
                   Erase all of it
                 </button>
