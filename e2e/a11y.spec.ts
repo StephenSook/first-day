@@ -3,9 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { garden } from "../jobs/garden";
 import { start } from "./start";
 
-// Every screen a family meets is checked against WCAG 2.2 A and AA with axe, on the laptop and
-// the phone. axe cannot judge the contrast of text drawn over a playing film, so this does not
-// cover that; everything else must pass here.
+// The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and
+// the phone: the job chooser, a visit, the two-screen panel, the microphone question, the finale,
+// the film page, a waiting second screen, a film link that leads nowhere, and how he was made. The
+// texting form is off in this local backend, so it is not scanned. axe cannot judge the contrast
+// of text drawn over a playing film, so this does not cover that; everything else must pass here.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
 /**
@@ -62,7 +64,7 @@ test("the job chooser and the evidence page pass", async ({ page }) => {
   await expectAccessible(page, "how he was made");
 });
 
-test("a visit, the two-screen panel, the finale and the film page pass", async ({ page }) => {
+test("a visit, its panels, the finale and the film page pass", async ({ page }) => {
   await hurry(page);
   await start(page, garden);
   await expect(page.locator(".says")).toContainText(garden.steps[0].doing, { timeout: 15_000 });
@@ -71,6 +73,12 @@ test("a visit, the two-screen panel, the finale and the film page pass", async (
   await page.getByRole("button", { name: "Two screens" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expectAccessible(page, "the two-screen panel");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByRole("dialog", { name: "Is everyone happy to be heard?" })).toBeVisible();
+  await expectAccessible(page, "the microphone question");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -89,4 +97,19 @@ test("a visit, the two-screen panel, the finale and the film page pass", async (
   await page.goto(`/film#${filmKey}`);
   await expect(page.locator(".card")).toBeVisible({ timeout: 15_000 });
   await expectAccessible(page, "the film page");
+});
+
+test("a second screen waiting for the first, and a film link that leads nowhere, pass", async ({
+  page,
+}) => {
+  // Keys of a visit nobody has started: the second screen waits for the first.
+  const keys = () => crypto.randomUUID();
+  await page.goto(`/#with=${keys()}.${keys()}`);
+  await expect(page.getByText("Waiting for the other screen to start.")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expectAccessible(page, "a waiting second screen");
+  await page.goto(`/film#${keys()}`);
+  await expect(page.getByText("This film isn't here any more.")).toBeVisible({ timeout: 15_000 });
+  await expectAccessible(page, "a film link that leads nowhere");
 });

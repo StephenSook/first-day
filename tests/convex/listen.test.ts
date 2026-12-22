@@ -103,6 +103,31 @@ describe("sentences from other models, per job", () => {
   });
 });
 
+describe("held-out sentences stay unseen", () => {
+  const said = (table: string) => read(table).map((row) => row.words.trim().toLowerCase());
+
+  // Two models can write the same short sentence, and twice they did. "Not down there!" is in both
+  // fence sets, and "Wrong one!" is in the fence held-out set and the garden's tuning set, which
+  // tuned the phrase lists every job shares. Every other held-out sentence is new to the words.
+  test("no held-out sentence is one the words were tuned on, but the two known", () => {
+    const tuned = new Set([fixture, sentences, tuneBread, tuneFence].flatMap(said));
+    const shared = [heldoutGarden, heldoutBread, heldoutFence]
+      .flatMap(said)
+      .filter((words) => tuned.has(words));
+    expect(shared).toEqual(["wrong one!", "not down there!"]);
+  });
+
+  test("without those two, fence still acts on 93 of 118 corrections", () => {
+    const unseen = heldoutFence
+      .split("\n")
+      .filter((line) => !/\t(Not down there|Wrong one)!\t/.test(line))
+      .join("\n");
+    const got = score("fence", unseen);
+    expect(got.rows).toBe(178);
+    expect(got.heard).toBeGreaterThanOrEqual(93);
+  });
+});
+
 describe("what counts as a correction", () => {
   test("the fixture is all there", () => {
     expect(rows).toHaveLength(40);

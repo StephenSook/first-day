@@ -1078,6 +1078,32 @@
     ]
   },
   {
+    "id": "heldout-overlap",
+    "text": "apart from two short fence sentences a tuning set also has (\"Not down there!\" and \"Wrong one!\")",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(shared\\)\\.toEqual\\(\\[\"wrong one!\", \"not down there!\"\\]\\);"
+      }
+    ]
+  },
+  {
+    "id": "heldout-without-overlap",
+    "text": "Without those two, fence acts on 93 of its 118 corrections.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(got\\.rows\\)\\.toBe\\(178\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(got\\.heard\\)\\.toBeGreaterThanOrEqual\\(93\\);"
+      }
+    ]
+  },
+  {
     "id": "about-wait",
     "text": "Let him get it wrong, and wait.",
     "docs": ["src/App.tsx"],
@@ -4434,7 +4460,7 @@
   },
   {
     "id": "hedra-backend-cap",
-    "text": "For new jobs, the backend can make pictures and clips with Hedra under a hard spending cap (`convex/hedra.ts`).",
+    "text": "For new jobs, the backend can make pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, and Hedra's prepaid wallet is the hard stop.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4456,6 +4482,10 @@
       {
         "file": "convex/hedra.ts",
         "pattern": "throw new ConvexError\\(\"over the Hedra cap\"\\)"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "the prepaid Hedra wallet is the hard stop"
       }
     ]
   },
@@ -4710,7 +4740,7 @@
   },
   {
     "id": "hack-a11y",
-    "text": "Every screen a family meets is checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after its animations settle",
+    "text": "The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after their animations settle",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4732,6 +4762,18 @@
       {
         "file": "playwright.config.ts",
         "pattern": "name: \\\"phone\\\""
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"the microphone question\"\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"a waiting second screen\"\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"a film link that leads nowhere\"\\)"
       }
     ]
   },
