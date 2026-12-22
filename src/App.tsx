@@ -348,7 +348,7 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                 <CopyLink link={filmLink(keys.filmKey)} share={job.title} ready={!!kept}>
                   Send the film
                 </CopyLink>
-                <TextFilm keys={keys} />
+                <TextFilm keys={keys} ready={!!kept} />
                 <button type="button" onClick={() => print()}>
                   Print the card
                 </button>

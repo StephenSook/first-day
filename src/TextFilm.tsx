@@ -1,23 +1,47 @@
 import { useAction, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import type { Keys } from "./keys";
 
-export function TextFilm({ keys }: { keys: Keys }) {
+/** `ready` is false until the server has the finished visit, which it needs to send the film. */
+export function TextFilm({ keys, ready }: { keys: Keys; ready: boolean }) {
   const status = useQuery(api.texting.photonSeats.status, {});
   const ask = useAction(api.texting.photonSeats.optIn);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<{ line: string; code: string; minutes: number }>();
   const [error, setError] = useState<string>();
+  const [late, setLate] = useState(false);
+  // A code works for the minutes the server gave. After that the screen offers a new one.
+  useEffect(() => {
+    if (!reply) return;
+    const timer = setTimeout(() => setLate(true), reply.minutes * 60_000);
+    return () => clearTimeout(timer);
+  }, [reply]);
 
   if (!status?.on) return null;
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)}>
+      <button type="button" disabled={!ready} onClick={() => setOpen(true)}>
         Text it to my iPhone
       </button>
+    );
+  if (reply && late)
+    return (
+      <div className="text-film" role="status">
+        That code has run out.{" "}
+        <button
+          type="button"
+          className="plain"
+          onClick={() => {
+            setReply(undefined);
+            setLate(false);
+          }}
+        >
+          Get a new code
+        </button>
+      </div>
     );
   if (reply)
     return (

@@ -454,3 +454,40 @@ test("speech leaves words somebody typed in the box alone", () => {
   expect(box.value).toBe("In the bowl, not on your head");
   expect(write.mock.calls.length).toBe(sent);
 });
+
+test("Text it to my iPhone waits until the server has the finished visit", () => {
+  keepJob(keys, bread.slug);
+  texting.mockReturnValue({ on: true });
+  // The last step's end is shown at once on this screen; the server's film answer is still to come.
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  render(<App />);
+  expect(button("Text it to my iPhone").hasAttribute("disabled")).toBe(true);
+});
+
+test("a texting code that has run out offers a new one", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    keepJob(keys, bread.slug);
+    get.mockReturnValue({ ...visit(bread.slug), step: 4, phase: "done" });
+    texting.mockReturnValue({ on: true });
+    render(<App />);
+    fireEvent.click(button("Text it to my iPhone"));
+    fireEvent.change(screen.getByLabelText("Your iPhone number"), {
+      target: { value: "(212) 555-0123" },
+    });
+    ask.mockResolvedValue({ line: "+14045550100", code: "0042", minutes: 2 });
+    await act(async () => {
+      fireEvent.click(button("Get the number"));
+    });
+    expect(screen.getByRole("link", { name: "Open Messages" })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(screen.queryByRole("link", { name: "Open Messages" })).toBeNull();
+    expect(screen.getByText("That code has run out.")).toBeTruthy();
+    fireEvent.click(button("Get a new code"));
+    expect(screen.getByLabelText("Your iPhone number")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
