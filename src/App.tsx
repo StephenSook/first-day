@@ -169,10 +169,12 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
   const [trouble, setTrouble] = useState<string>();
   const [pairing, setPairing] = useState(false);
   const [late, setLate] = useState<string>();
-  /** What is in the box, and the step it is about. */
-  const [draft, setDraft] = useState({ step: 0, words: "" });
+  /** What is in the box, the step it is about, and whether somebody typed it. */
+  const [draft, setDraft] = useState({ step: 0, words: "", typed: false });
   const words = draft.step === step ? draft.words : "";
-  const setWords = (words: string) => setDraft({ step, words });
+  const setWords = (words: string, typed = false) => setDraft({ step, words, typed });
+  /** Typed words stay as they are: the microphone leaves the box alone until they are sent. */
+  const typing = draft.step === step && draft.typed && draft.words.trim() !== "";
   /** The step the sentence being spoken began on, while he was waiting for an answer. */
   const began = useRef<number | "busy">(undefined);
 
@@ -247,20 +249,23 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
     run(tell(step, asides, words, how), () => {
       flight.current = undefined;
       answered.current = undefined;
-      setDraft((now) => (now.step === step && now.words ? now : { step, words }));
+      setDraft((now) =>
+        now.step === step && now.words ? now : { step, words, typed: how === "typed" },
+      );
     });
   };
 
   const ears = useEars(keys, job, {
     onWords: (heard) => {
       began.current ??= phase === "wrong" ? step : "busy";
-      if (began.current === step && phase === "wrong") setWords(heard);
+      if (!typing && began.current === step && phase === "wrong") setWords(heard);
     },
     onSentence: (heard) => {
       const about = began.current ?? step;
       began.current = undefined;
-      // A sentence from the step before is too late, and he never answers himself.
-      if (phase !== "wrong" || about !== step) return;
+      // A sentence from the step before is too late, and he never answers himself. Words somebody
+      // typed meanwhile are theirs to send, so a spoken sentence doesn't replace them.
+      if (typing || phase !== "wrong" || about !== step) return;
       if (sameWords(says, heard)) return setWords("");
       // He doesn't write down people chatting to each other. It waits in the box.
       if (landsOn(current, heard)) say(heard, "spoken");
@@ -391,7 +396,7 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
             <Tell
               taps={current.taps}
               words={words}
-              setWords={setWords}
+              setWords={(words) => setWords(words, true)}
               ready={!right}
               ears={{
                 ...ears,

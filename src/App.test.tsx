@@ -41,6 +41,15 @@ vi.mock("./voice", () => ({
   },
 }));
 vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
+// The microphone itself is not started here. Its callbacks are kept, to hand the page words.
+type Heard = { onWords: (words: string) => void; onSentence: (words: string) => void };
+const ears = vi.hoisted(() => ({ heard: undefined as Heard | undefined }));
+vi.mock("./useEars", () => ({
+  useEars: (_keys: unknown, _job: unknown, heard: Heard) => {
+    ears.heard = heard;
+    return { state: "off", start: () => undefined, stop: () => undefined };
+  },
+}));
 
 const keys = { token: "t".repeat(32), filmKey: "f".repeat(32) };
 const join = () => history.replaceState(null, "", joinLink(keys));
@@ -428,4 +437,20 @@ test("Erase all of it keeps another tab's saved visit when the erase reply comes
   await act(async () => finish());
   expect(button(fence.title)).toBeTruthy();
   expect(localStorage.getItem("first-day")).toBe(other);
+});
+
+test("speech leaves words somebody typed in the box alone", () => {
+  write.mockResolvedValue(undefined);
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  render(<App />);
+  const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+  act(() => ears.heard!.onWords("the flour"));
+  expect(box.value).toBe("the flour");
+  const sent = write.mock.calls.length;
+  fireEvent.change(box, { target: { value: "In the bowl, not on your head" } });
+  act(() => ears.heard!.onWords("the flour goes"));
+  act(() => ears.heard!.onSentence("The flour goes in the bowl."));
+  expect(box.value).toBe("In the bowl, not on your head");
+  expect(write.mock.calls.length).toBe(sent);
 });
