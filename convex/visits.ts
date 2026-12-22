@@ -13,10 +13,28 @@ import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
+import { ERASED } from "./messages";
 import { how, phase } from "./schema";
 
 const KEY = /^[A-Za-z0-9_-]{22,64}$/;
 const DAY = 24 * 60 * 60 * 1000;
+/** How long the keys of an erased visit stay refused. A tab can sit open far longer than a visit. */
+export const REFUSE_DAYS = 400;
+
+/** A one-way SHA-256 of a key, in hex. What is kept of an erased visit's keys. */
+async function hashOf(key: string) {
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(sum), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function wasErased(ctx: QueryCtx, key: string) {
+  const hash = await hashOf(key);
+  const found = await ctx.db
+    .query("erased")
+    .withIndex("by_key", (q) => q.eq("key", hash))
+    .first();
+  return found !== null;
+}
 /** Visits nobody has opened for this long are erased. */
 export const KEEP_DAYS = 30;
 /** He asks "which bit do I change?" once. After that he works it out from whatever he is told. */
@@ -53,6 +71,9 @@ export async function openVisit(
   if (found) return found;
   if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
     throw new ConvexError("This visit link is not complete.");
+  }
+  if ((await wasErased(ctx, keys.token)) || (await wasErased(ctx, keys.filmKey))) {
+    throw new ConvexError(ERASED);
   }
   const taken = await ctx.db
     .query("visits")
@@ -209,6 +230,12 @@ async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
     .collect();
   for (const note of notes) await ctx.db.delete("notes", note._id);
   await ctx.db.delete("visits", visit._id);
+  // Its per-visit counters go too, so nothing keyed by it is left.
+  await limiter.reset(ctx, "tellHim", { key: visit._id });
+  await limiter.reset(ctx, "listen", { key: visit._id });
+  const at = Date.now();
+  for (const key of [visit.token, visit.filmKey])
+    await ctx.db.insert("erased", { key: await hashOf(key), at });
 }
 
 /** Erases the visit, the notebook, the film and the card straight away. */
@@ -222,7 +249,10 @@ export const erase = mutation({
   },
 });
 
-/** Runs every night. Erases visits nobody has touched for KEEP_DAYS, 50 at a time. */
+/**
+ * Runs every night. Erases visits nobody has touched for KEEP_DAYS, and lets go of erased keys
+ * after REFUSE_DAYS, 50 of each at a time. Returns how many visits it erased.
+ */
 export const sweep = internalMutation({
   args: {},
   returns: v.number(),
@@ -232,7 +262,13 @@ export const sweep = internalMutation({
       .withIndex("by_touched", (q) => q.lt("touchedAt", Date.now() - KEEP_DAYS * DAY))
       .take(50);
     for (const visit of old) await eraseVisit(ctx, visit);
-    if (old.length === 50) await ctx.scheduler.runAfter(0, internal.visits.sweep, {});
+    const stale = await ctx.db
+      .query("erased")
+      .withIndex("by_at", (q) => q.lt("at", Date.now() - REFUSE_DAYS * DAY))
+      .take(50);
+    for (const row of stale) await ctx.db.delete("erased", row._id);
+    if (old.length === 50 || stale.length === 50)
+      await ctx.scheduler.runAfter(0, internal.visits.sweep, {});
     return old.length;
   },
 });

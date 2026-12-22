@@ -13,6 +13,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
+import type * as messages from "../messages.js";
 import type * as speech from "../speech.js";
 import type * as visits from "../visits.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   limits: typeof limits;
   listen: typeof listen;
+  messages: typeof messages;
   speech: typeof speech;
   visits: typeof visits;
 }>;

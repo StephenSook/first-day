@@ -6,7 +6,11 @@ import { bread } from "../../jobs/bread";
 import { garden } from "../../jobs/garden";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
-import { KEEP_DAYS } from "../../convex/visits";
+import { limiter } from "../../convex/limits";
+import { ERASED } from "../../convex/messages";
+import { KEEP_DAYS, REFUSE_DAYS } from "../../convex/visits";
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const keys = (n = 1) => ({
   token: `token-${n}`.padEnd(32, "x"),
@@ -170,6 +174,20 @@ describe("limits and erasing", () => {
     expect(await t.run((ctx) => ctx.db.query("notes").collect())).toEqual([]);
   });
 
+  test("erase also clears the visit's own rate counters", async () => {
+    const { t, visit, say } = start();
+    await say(0, "other way up");
+    await t.mutation(internal.speech.allow, visit);
+    const id = await t.run(async (ctx) => (await ctx.db.query("visits").first())!._id);
+    const left = (name: "tellHim" | "listen") =>
+      t.run(async (ctx) => (await limiter.getValue(ctx, name, { key: id })).value);
+    expect(await left("tellHim")).toBeLessThan(20);
+    expect(await left("listen")).toBeLessThan(4);
+    await t.mutation(api.visits.erase, { token: visit.token });
+    expect(await left("tellHim")).toBe(20);
+    expect(await left("listen")).toBe(4);
+  });
+
   test("the nightly sweep erases old visits and leaves today's", async () => {
     vi.useFakeTimers();
     try {
@@ -180,6 +198,80 @@ describe("limits and erasing", () => {
       expect(await t.mutation(internal.visits.sweep, {})).toBe(1);
       const left = await t.run((ctx) => ctx.db.query("visits").collect());
       expect(left.map((v) => v.token)).toEqual([keys(2).token]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("an erased visit's keys can't open a visit while kept, and what is kept holds no key or word", async () => {
+    const { t, visit, say, film } = start();
+    await say(0, "other way up");
+    await t.mutation(api.visits.erase, { token: visit.token });
+    // A screen still holding the keys cannot bring it back, so a film link never shows a newer visit.
+    await expect(say(0, "other way up")).rejects.toThrow(ERASED);
+    await expect(
+      t.mutation(api.visits.open, { ...keys(3), filmKey: visit.filmKey }),
+    ).rejects.toThrow(ERASED);
+    await expect(t.mutation(api.visits.open, { ...keys(4), token: visit.token })).rejects.toThrow(
+      ERASED,
+    );
+    expect(await film()).toBeNull();
+    const kept = await t.run((ctx) => ctx.db.query("erased").collect());
+    expect(kept).toHaveLength(2);
+    for (const row of kept) {
+      expect(row.key).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(row)).not.toMatch(/token-1|film-1|other way up/);
+    }
+  });
+
+  test("a finished visit's film goes when it is erased, and its keys can't bring it back", async () => {
+    const { t, visit, say, next, film } = start();
+    for (const [step, { taps }] of garden.steps.entries()) {
+      await say(step, taps[0]);
+      await next(step);
+    }
+    expect((await film())?.notes).toHaveLength(garden.steps.length);
+    await t.mutation(api.visits.erase, { token: visit.token });
+    expect(await film()).toBeNull();
+    await expect(say(0, garden.steps[0].taps[0])).rejects.toThrow(ERASED);
+    expect(await film()).toBeNull();
+  });
+
+  test("the sweep lets go of old hashes in batches, and keeps the ones still in time", async () => {
+    vi.useFakeTimers();
+    try {
+      const { t } = start();
+      await t.run(async (ctx) => {
+        for (let i = 0; i < 60; i++) await ctx.db.insert("erased", { key: `old-${i}`, at: 0 });
+      });
+      vi.advanceTimersByTime((REFUSE_DAYS + 1) * DAY);
+      await t.run(async (ctx) => {
+        await ctx.db.insert("erased", { key: "in-time", at: Date.now() - (REFUSE_DAYS - 1) * DAY });
+        await ctx.db.insert("erased", { key: "today", at: Date.now() });
+      });
+      await t.mutation(internal.visits.sweep, {});
+      await t.finishAllScheduledFunctions(vi.runAllTimers);
+      const left = await t.run((ctx) => ctx.db.query("erased").collect());
+      expect(left.map((row) => row.key).sort()).toEqual(["in-time", "today"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("keys the nightly sweep erased stay refused for over a year, then are let go", async () => {
+    vi.useFakeTimers();
+    try {
+      const { t, say } = start();
+      await say(0, "other way up");
+      vi.advanceTimersByTime((KEEP_DAYS + 1) * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      await expect(say(0, "other way up")).rejects.toThrow(ERASED);
+      vi.advanceTimersByTime((REFUSE_DAYS - 1) * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      expect(await t.run((ctx) => ctx.db.query("erased").collect())).toHaveLength(2);
+      vi.advanceTimersByTime(2 * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      expect(await t.run((ctx) => ctx.db.query("erased").collect())).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

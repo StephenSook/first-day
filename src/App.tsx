@@ -1,7 +1,9 @@
 import { useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
+import { ERASED } from "../convex/messages";
 import { jobFor } from "../jobs";
 import { pictureFile, voiceFile, type Line } from "./assets";
 import { glide } from "./calm";
@@ -47,6 +49,10 @@ export function App() {
 
 function VisitPage() {
   const [{ keys, job, resumed, joined }, setHeld] = useState(loadKeys);
+  // The visit on screen now. Only it can start over: a late answer from a visit already left
+  // (after Start again or erasing) must not throw away the new one. Set at the moment of starting
+  // over, so two answers arriving together start over once.
+  const onScreen = useRef(keys.token);
   return (
     <Visiting
       key={keys.token}
@@ -58,7 +64,12 @@ function VisitPage() {
         keepJob(keys, job);
         setHeld((held) => ({ ...held, job }));
       }}
-      onStartAgain={() => setHeld({ keys: newKeys(), resumed: false, joined: false })}
+      onStartAgain={(from) => {
+        if (from !== onScreen.current) return;
+        const fresh = newKeys();
+        onScreen.current = fresh.token;
+        setHeld({ keys: fresh, resumed: false, joined: false });
+      }}
     />
   );
 }
@@ -69,7 +80,8 @@ type VisitingProps = {
   resumed: boolean;
   joined: boolean;
   onPick: (job: string) => void;
-  onStartAgain: () => void;
+  /** Starts a new visit, if `from` is still the visit on screen. */
+  onStartAgain: (from: string) => void;
 };
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
@@ -85,7 +97,7 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
       {...visit}
       now={visit.now}
       joined={joined}
-      onStartAgain={onStartAgain}
+      onStartAgain={() => onStartAgain(keys.token)}
     />
   );
 }
@@ -172,7 +184,10 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
-    work.catch(() => {
+    work.catch((error: unknown) => {
+      // This visit was erased, here or on another screen, and the server refuses its keys. The
+      // screen starts a new visit instead, the same as Start again.
+      if (error instanceof ConvexError && error.data === ERASED) return onStartAgain();
       setTrouble("That didn't reach him. Try once more.");
       undo?.();
     });
@@ -214,6 +229,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       else setWords(heard);
     },
     onProblem: setTrouble,
+    onErased: onStartAgain,
   });
   const stop = ears.stop;
   useEffect(() => {

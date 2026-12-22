@@ -49,9 +49,11 @@ export const token = action({
   args: { token: v.string(), filmKey: v.string(), job: jobArg },
   returns: v.string(),
   handler: async (ctx, visit): Promise<string> => {
+    // The visit is checked first, so a screen holding an erased visit hears that even where
+    // talking is switched off, and starts over.
+    await ctx.runMutation(internal.speech.allow, visit);
     const key = process.env.ASSEMBLYAI_API_KEY;
     if (!key) throw new ConvexError("Talking is switched off here. Typing works.");
-    await ctx.runMutation(internal.speech.allow, visit);
     const answer = await fetch(TOKEN_URL, {
       method: "POST",
       headers: { Authorization: key, "Content-Type": "application/json" },

@@ -1,6 +1,8 @@
 import { useAction } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
+import { ERASED } from "../convex/messages";
 import type { Job } from "../jobs/types";
 import { listen } from "./ears";
 import type { Keys } from "./keys";
@@ -9,6 +11,8 @@ type Heard = {
   onWords: (words: string) => void;
   onSentence: (words: string) => void;
   onProblem: (message: string) => void;
+  /** The visit was erased, so the server will not open the microphone for it. */
+  onErased: () => void;
 };
 
 /** The microphone, on or off, listening for words from this job. It stays on between steps. */
@@ -25,7 +29,12 @@ export function useEars({ token, filmKey }: Keys, job: Job, heard: Heard) {
   const start = useCallback(() => {
     if (close.current) return;
     setState("opening");
-    close.current = listen(job, () => getToken({ token, filmKey, job: job.slug }), {
+    const ask = () =>
+      getToken({ token, filmKey, job: job.slug }).catch((error: unknown) => {
+        if (error instanceof ConvexError && error.data === ERASED) now.current.onErased();
+        throw error;
+      });
+    close.current = listen(job, ask, {
       onOpen: () => setState("on"),
       onWords: (words) => now.current.onWords(words),
       onSentence: (words) => now.current.onSentence(words),

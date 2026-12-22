@@ -27,6 +27,15 @@ export default defineSchema({
     .index("by_film", ["filmKey"])
     .index("by_touched", ["touchedAt"]),
 
+  /**
+   * What is left of an erased visit: a one-way hash of each of its two keys, and when. No words,
+   * no key. While a hash is kept (REFUSE_DAYS), its key can't open a visit, so a film link sent
+   * earlier can't show a newer one.
+   */
+  erased: defineTable({ key: v.string(), at: v.number() })
+    .index("by_key", ["key"])
+    .index("by_at", ["at"]),
+
   /** His notebook: the person's own words, one row for each thing they told him. */
   notes: defineTable({
     visitId: v.id("visits"),
