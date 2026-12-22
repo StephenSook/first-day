@@ -218,4 +218,6 @@ test("while it listens, a way to stop it is always in view, and problems show ab
   await stop.click();
   await expect(stop).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Talk" })).toHaveAttribute("data-ears", "off");
+  // The button is gone, so the keyboard lands on the notebook's handle, not the top of the page.
+  await expect(page.locator(".notebook .pull")).toBeFocused();
 });

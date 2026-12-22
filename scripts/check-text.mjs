@@ -30,8 +30,8 @@ const unkind =
 // One sentence can run over several lines of code, with JSX spaces and curly apostrophes.
 const flat = (text) =>
   text
-    .replace(/\{(" "|' ')\}/g, " ")
-    .replace(/&(apos|rsquo|#39|#x27);/g, "'")
+    .replace(/\{\s*(" "|' '|` `)\s*\}/g, " ")
+    .replace(/&(apos|lsquo|rsquo|#0*39|#0*821[67]|#x0*27|#x0*201[89]);/gi, "'")
     .replace(/[\u2018\u2019\u02bc]/g, "'")
     .replace(/\s+/g, " ");
 const harsh = shown.flatMap((f) =>

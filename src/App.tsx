@@ -193,10 +193,12 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       flight.current = { words: tidy(words), step, from: page };
     }
     setWords("");
-    answered.current = step;
+    // Only words he acts on put him right; a sentence he only writes down leaves the page alone.
+    answered.current = asides > 0 || landsOn(current, words) ? step : undefined;
     // Words that don't arrive go back in the box, unless something new is there by then.
     run(tell(step, asides, words, how), () => {
       flight.current = undefined;
+      answered.current = undefined;
       setDraft((now) => (now.step === step && now.words ? now : { step, words }));
     });
   };
@@ -357,7 +359,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
               onLetHim={() => {
                 setWords("");
                 answered.current = step;
-                run(letHim(step));
+                run(letHim(step), () => (answered.current = undefined));
               }}
             />
           </>

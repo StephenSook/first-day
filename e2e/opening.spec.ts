@@ -48,10 +48,13 @@ test("asking for less motion while the scene grows puts it in place at once", as
   await page.waitForTimeout(500);
   await page.getByRole("button", { name: garden.title }).click();
   await expect(page.locator(".world[data-arriving]")).toHaveCount(1);
+  const growing = () => page.locator(".picture").evaluate((el) => el.getAnimations().length);
+  // Still growing when less motion is asked for, so the test can't pass by arriving late.
+  expect(await growing()).toBeGreaterThan(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
   // It grows for 600 ms. Asked part way, it stops well before that.
   await expect
-    .poll(() => page.locator(".picture").evaluate((el) => el.getAnimations().length), {
+    .poll(growing, {
       timeout: 250,
     })
     .toBe(0);
