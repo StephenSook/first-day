@@ -64,9 +64,11 @@ function VisitPage() {
         keepJob(keys, job);
         setHeld((held) => ({ ...held, job }));
       }}
-      onStartAgain={(from) => {
+      onStartAgain={(from, gone) => {
         if (from !== onScreen.current) return;
-        const fresh = newKeys();
+        // After an erase this tab starts over by itself, so another tab's saved visit stays
+        // saved for this browser until somebody here picks a job.
+        const fresh = newKeys(gone);
         onScreen.current = fresh.token;
         setHeld({ keys: fresh, resumed: false, joined: false });
       }}
@@ -81,21 +83,23 @@ type VisitingProps = {
   joined: boolean;
   onPick: (job: string) => void;
   /** Starts a new visit, if `from` is still the visit on screen. */
-  onStartAgain: (from: string) => void;
+  /** `gone` says the visit was erased, so this screen starts over by itself. */
+  onStartAgain: (from: string, gone?: boolean) => void;
 };
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
-  // A screen waiting to join a visit that was erased (by the other screen, or after a long time)
-  // would wait for ever, so it starts a new visit instead.
-  const waiting = visit.now === null && joined;
-  const gone = useQuery(api.visits.erased, waiting ? { token: keys.token } : "skip");
+  // Keys with no visit behind them may be keys of an erased visit (erased on another screen, or
+  // after a long time). Such a screen would wait for ever, or take a first answer the server then
+  // refuses, so it starts a new visit instead. Kept keys wait for the answer before showing anything.
+  const gone = useQuery(api.visits.erased, visit.missing ? { token: keys.token } : "skip");
   useEffect(() => {
-    if (waiting && gone) onStartAgain(keys.token);
-  }, [waiting, gone, keys.token, onStartAgain]);
-  if (visit.now === undefined) return <main className="world" aria-busy="true" />;
+    if (visit.missing && gone) onStartAgain(keys.token, true);
+  }, [visit.missing, gone, keys.token, onStartAgain]);
+  if (visit.now === undefined || (visit.missing && (gone || (resumed && gone === undefined))))
+    return <main className="world" aria-busy="true" />;
   // An early link can arrive before the first write. Keep listening for the other screen's job.
-  if (waiting)
+  if (visit.now === null && joined)
     return (
       <main className="world">
         <header>
@@ -121,6 +125,7 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
       now={visit.now}
       joined={joined}
       onStartAgain={() => onStartAgain(keys.token)}
+      onGone={() => onStartAgain(keys.token, true)}
     />
   );
 }
@@ -146,9 +151,11 @@ type MomentProps = Omit<ReturnType<typeof useVisit>, "now"> & {
   keys: Keys;
   joined: boolean;
   onStartAgain: () => void;
+  /** The server refused this visit's keys because it was erased. */
+  onGone: () => void;
 };
 
-function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
+function Moment({ now, keys, joined, onStartAgain, onGone, ...visit }: MomentProps) {
   const { step, phase, asides, notes, teacher } = now;
   const { tell, letHim, next, open, sign, erase } = visit;
   const [trouble, setTrouble] = useState<string>();
@@ -210,7 +217,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     work.catch((error: unknown) => {
       // This visit was erased, here or on another screen, and the server refuses its keys. The
       // screen starts a new visit instead, the same as Start again.
-      if (error instanceof ConvexError && error.data === ERASED) return onStartAgain();
+      if (error instanceof ConvexError && error.data === ERASED) return onGone();
       setTrouble("That didn't reach him. Try once more.");
       undo?.();
     });
@@ -252,7 +259,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       else setWords(heard);
     },
     onProblem: setTrouble,
-    onErased: onStartAgain,
+    onErased: onGone,
   });
   const stop = ears.stop;
   useEffect(() => {
@@ -294,7 +301,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
             <span>Two screens</span>
           </button>
           {/* From the first step, so a job picked by mistake can be changed at once. */}
-          <button className="quiet" onClick={onStartAgain}>
+          <button className="quiet" onClick={() => onStartAgain()}>
             <Icon name="again" />
             <span>Start again</span>
           </button>

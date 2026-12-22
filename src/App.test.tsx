@@ -39,6 +39,7 @@ const visit = (job: string): Visit => ({
   teacher: undefined,
 });
 const button = (name: string) => screen.getByRole("button", { name });
+const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
 
 beforeEach(() => {
   get.mockReturnValue(null);
@@ -144,6 +145,53 @@ test("a screen waiting to join a visit that was erased starts a new one", () => 
   const held = loadKeys();
   expect(held.keys.token).not.toBe(keys.token);
   expect(held.joined).toBe(false);
+});
+
+test.each([undefined, bread.slug])(
+  "keys of an erased visit, with job %s, start a new visit before anything is offered",
+  (job) => {
+    if (job) keepJob(keys, job);
+    else localStorage.setItem("first-day", JSON.stringify(keys));
+    sessionStorage.clear();
+    erased.mockReturnValue(undefined);
+    const page = render(<App />);
+    // Until the server says whether these keys were erased, nothing can be answered or picked.
+    expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+    erased.mockImplementation((token) => token === keys.token);
+    page.rerender(<App />);
+    expect(button(fence.title)).toBeTruthy();
+    expect(screen.queryByText(bread.steps[0].doing)).toBeNull();
+    expect(loadKeys().keys.token).not.toBe(keys.token);
+  },
+);
+
+test("starting over by itself after an erase keeps another tab's saved visit", () => {
+  join();
+  const page = render(<App />);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  // Another tab in this browser starts its own visit and picks a job.
+  const other = JSON.stringify({ ...newKeysFor("o"), job: fence.slug });
+  localStorage.setItem("first-day", other);
+  erased.mockImplementation((token) => token === keys.token);
+  page.rerender(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBe(other);
+  const mine = JSON.parse(sessionStorage.getItem("first-day")!) as { token: string };
+  expect(mine.token).not.toBe(keys.token);
+  // Once somebody here picks a job, this visit is the one the browser keeps.
+  fireEvent.click(button(bread.title));
+  expect(JSON.parse(localStorage.getItem("first-day")!)).toMatchObject({
+    token: mine.token,
+    job: bread.slug,
+  });
+});
+
+test("only this tab's own copy of the keys can say it joined", () => {
+  localStorage.setItem("first-day", JSON.stringify({ ...keys, joined: true }));
+  render(<App />);
+  expect(loadKeys().joined).toBe(false);
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  expect(button(fence.title)).toBeTruthy();
 });
 
 test("keeping the keys on the history entry leaves anything else there alone", () => {
