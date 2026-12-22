@@ -120,6 +120,7 @@ test("a whole visit: five corrections, the film, the card and the link", async (
   await guest.close();
 
   await page.getByRole("button", { name: "Erase all of it" }).click();
+  await page.getByRole("button", { name: "Yes, erase it" }).click();
   await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
   expect(errors).toEqual([]);
 });

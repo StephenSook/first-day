@@ -16,6 +16,7 @@ test("the live site runs a whole visit and erases it", async ({ page }) => {
   }
   await expect(page.getByLabel("The card")).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Erase all of it" }).click();
+  await page.getByRole("button", { name: "Yes, erase it" }).click();
   await expect(page.getByRole("button", { name: garden.title })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -23,10 +23,14 @@ export function Film({ job, notes, teacher, children }: Props) {
   const [first] = useState(() => (calm.now() ? 0 : TITLE));
   const lead = useCalm() ? 0 : first;
   const titled = lead > 0 && showing === 0 && at === 0;
+  // On a phone their words sit in the sky over him. A long line gets more sky for the whole film,
+  // so it never covers him and the picture never jumps between steps.
+  const longest = Math.max(0, ...steps.map((_, i) => wordsFor(notes, i)?.length ?? 0));
+  const sky = longest > 96 ? "long" : longest > 48 ? "more" : undefined;
 
   return (
     <>
-      <div className="row-scene">
+      <div className="row-scene" data-sky={sky}>
         <Stage
           key={showing}
           job={job}

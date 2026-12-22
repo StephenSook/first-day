@@ -1083,6 +1083,19 @@ dialog img {
     background: none;
     box-shadow: none;
   }
+  /* A long line of theirs in the film: more sky above him, slightly smaller writing. */
+  .row-scene[data-sky="more"] .stage {
+    padding-top: 6.8rem;
+  }
+  .row-scene[data-sky="long"] .stage {
+    padding-top: 10rem;
+  }
+  .row-scene[data-sky="more"] .film-words .hand {
+    font-size: 0.9em;
+  }
+  .row-scene[data-sky="long"] .film-words .hand {
+    font-size: 0.74em;
+  }
   .go {
     top: 1rem;
     left: 1rem;
