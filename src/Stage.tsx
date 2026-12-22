@@ -1,24 +1,8 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Job } from "../jobs/types";
 import { clipFile, pictureFile } from "./assets";
+import { useCalm } from "./calm";
 import { grow } from "./entrance";
-
-const CALM = "(prefers-reduced-motion: reduce)";
-const calm = {
-  subscribe(change: () => void) {
-    const query = matchMedia(CALM);
-    query.addEventListener("change", change);
-    return () => query.removeEventListener("change", change);
-  },
-  now: () => matchMedia(CALM).matches,
-};
 
 /** A clip that has not moved for this long is not going to. */
 const STUCK = 8000;
@@ -64,7 +48,7 @@ export function Stage({
   children,
 }: Props) {
   const [lost, setLost] = useState(false);
-  const still = useSyncExternalStore(calm.subscribe, calm.now) || lost;
+  const still = useCalm() || lost;
   const box = useRef<HTMLDivElement>(null);
   // The card that was picked grows into this picture.
   useLayoutEffect(() => {

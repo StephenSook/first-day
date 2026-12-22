@@ -67,6 +67,12 @@ test("his notebook and its five stamps are always in view, and it opens while he
   await expect(pull).toHaveAttribute("aria-expanded", "false");
   await pull.click();
   await expect(book).toHaveAttribute("data-open", "");
+  // Escape closes it too, and leaves the keyboard on its handle.
+  await page.keyboard.press("Escape");
+  await expect(book).not.toHaveAttribute("data-open");
+  await expect(pull).toBeFocused();
+  await pull.click();
+  await expect(book).toHaveAttribute("data-open", "");
 
   // Left open by hand, it still closes at the next step, so it never covers the question.
   await expect(page.locator(".says")).toContainText(plant.doing, { timeout: 15_000 });
@@ -74,4 +80,76 @@ test("his notebook and its five stamps are always in view, and it opens while he
   await pull.click();
   await expect(book).toHaveAttribute("data-open", "");
   await expect(list).toBeVisible();
+});
+
+test("opening by itself, the notebook never covers him, even on a short or sideways screen", async ({
+  page,
+}) => {
+  const [dig] = garden.steps;
+  const book = page.locator(".notebook");
+  // A small phone, a phone on its side, and a laptop at 200% zoom.
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 844, height: 390 },
+    { width: 720, height: 450 },
+  ]) {
+    await page.setViewportSize(size);
+    await start(page, garden);
+    await expect(page.locator(".world[data-arriving]")).toHaveCount(0, { timeout: 3000 });
+    await page.getByRole("button", { name: dig.taps[0] }).click();
+    await expect(book.locator(".stamps i[data-done]")).toHaveCount(1);
+    const label = `${size.width}x${size.height}`;
+    // Answering from under the picture, he still does it right in full view.
+    await expect(page.locator(".picture"), label).toBeInViewport({ ratio: 1 });
+    // Measured once the sheet has finished sliding and the page has stopped scrolling.
+    await book.evaluate((el) => Promise.all(el.getAnimations().map((motion) => motion.finished)));
+    await expect
+      .poll(async () => {
+        const before = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(150);
+        return (await page.evaluate(() => scrollY)) === before;
+      }, label)
+      .toBe(true);
+    const picture = await box(page, ".picture");
+    const sheet = await box(page, ".notebook");
+    expect(sheet.y, label).toBeGreaterThanOrEqual(picture.y + picture.height - 1);
+    // Where it does open, the new note is the line in view.
+    if (await book.getAttribute("data-open")) {
+      await expect(book.locator("li").first().locator("p"), label).toBeInViewport();
+    }
+    await page.getByRole("button", { name: "Start again" }).click();
+  }
+});
+
+test("while it listens, Stop listening is in the header, and problems show above the notebook", async ({
+  page,
+}) => {
+  // The microphone refuses the first time, then never answers, so it stays on its way.
+  await page.addInitScript(() => {
+    let asked = 0;
+    navigator.mediaDevices.getUserMedia = () =>
+      asked++
+        ? new Promise<MediaStream>(() => undefined)
+        : Promise.reject(new DOMException("No", "NotAllowedError"));
+  });
+  await start(page, garden);
+  await page.getByRole("button", { name: "Talk" }).click();
+  await page.getByRole("button", { name: "Yes, start listening" }).click();
+  await expect(page.locator(".trouble")).toHaveText(
+    "The browser is blocking the microphone. Typing works.",
+  );
+  // Nothing is drawn over the message, and on a phone it sits above the notebook's strip.
+  const trouble = await box(page, ".trouble");
+  const onTop = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest(".trouble") !== null,
+    [trouble.x + trouble.width / 2, trouble.y + trouble.height - 3],
+  );
+  expect(onTop).toBe(true);
+  if (phone())
+    expect(trouble.y + trouble.height).toBeLessThanOrEqual((await box(page, ".notebook")).y);
+
+  await page.getByRole("button", { name: "Talk" }).click();
+  await expect(page.getByRole("button", { name: "One second" })).toBeVisible();
+  // On a phone the notebook can cover the question, so the header has a way to stop too.
+  if (phone()) await expect(page.getByRole("button", { name: "Stop listening" })).toBeInViewport();
 });

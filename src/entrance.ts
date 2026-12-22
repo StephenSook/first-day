@@ -1,3 +1,5 @@
+import { calm } from "./calm";
+
 /** How long the picked card takes to grow into the scene. Matches --t-pop plus a little. */
 export const GROW = 600;
 
@@ -22,7 +24,7 @@ export function take() {
  */
 export function grow(picture: HTMLElement) {
   const from = take();
-  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!from || calm.now()) return;
   const end = picture.getBoundingClientRect();
   if (!end.width || !from.width) return;
   const scale = from.width / end.width;

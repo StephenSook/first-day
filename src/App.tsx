@@ -4,10 +4,11 @@ import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { jobFor } from "../jobs";
 import { pictureFile, voiceFile, type Line } from "./assets";
+import { glide } from "./calm";
 import { Choose } from "./Choose";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
-import { fly } from "./fly";
+import { fly, land } from "./fly";
 import { Icon } from "./Icon";
 import { filmLink, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
@@ -17,7 +18,7 @@ import { Tell } from "./Tell";
 import { useEars } from "./useEars";
 import { useVisit, type How, type Visit } from "./useVisit";
 import { useVoice } from "./voice";
-import { landsOn, sameWords } from "../convex/listen";
+import { landsOn, sameWords, tidy } from "../convex/listen";
 
 /** Things he says on every step. His lines for one step are in the job. */
 const SAYS = {
@@ -159,10 +160,14 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
     flight.current = undefined;
     const to =
       going && document.querySelector(`.notebook li:nth-child(${going.step + 1}) > p:last-child`);
+    // Only onto the line with these words: a note from the other screen is not theirs to land on.
+    const theirs = to?.textContent === going?.words;
     // On a phone the notebook is a sheet that slides up as he writes. That is the motion there.
     const sheet = to && getComputedStyle(to.closest(".notebook")!).position === "fixed";
-    if (going && to && !sheet) fly(going.words, going.from, to);
+    if (going && to && theirs && !sheet) fly(going.words, going.from, to);
   }, [notes.length]);
+  // Words still in the air when the visit ends go with it.
+  useEffect(() => land, []);
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
@@ -173,12 +178,13 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   };
   const say = (words: string, how: How, from?: Element | null) => {
     const box = from ?? document.getElementById("words");
-    if (box) flight.current = { words: words.trim(), step, from: box.getBoundingClientRect() };
+    if (box) flight.current = { words: tidy(words), step, from: box.getBoundingClientRect() };
     setWords("");
     // Words that don't arrive go back in the box, unless something new is there by then.
-    run(tell(step, asides, words, how), () =>
-      setDraft((now) => (now.step === step && now.words ? now : { step, words })),
-    );
+    run(tell(step, asides, words, how), () => {
+      flight.current = undefined;
+      setDraft((now) => (now.step === step && now.words ? now : { step, words }));
+    });
   };
 
   const ears = useEars(keys, job, {
@@ -206,9 +212,17 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   // so it comes back up to show the film from the start.
   useEffect(() => {
     if (phase !== "done" || !scrollY) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    scrollTo({ top: 0, behavior: glide() });
   }, [phase]);
+  // Doing it right is the moment to see. The answers sit under the picture, so answering can leave
+  // him scrolled out of sight; the page comes back up to him. His notebook measures the room left
+  // under him from where he will be (Notebook.tsx).
+  useEffect(() => {
+    if (phase !== "right") return;
+    const stage = document.querySelector(".world > main .stage");
+    if (stage && stage.getBoundingClientRect().top < 0)
+      stage.scrollIntoView({ block: "start", behavior: glide() });
+  }, [phase, step]);
 
   const kept = useQuery(api.visits.film, phase === "done" ? { filmKey: keys.filmKey } : "skip");
 

@@ -31,16 +31,34 @@ test("the film opens on the job's name, then plays, and the card's lines are sta
   page,
 }) => {
   await hurry(page);
+  // Notes when the name goes up and when the film first plays after it.
+  await page.addInitScript(() => {
+    const seen = { title: 0, film: 0 };
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      if (!seen.title && document.querySelector(".title-card")) seen.title = performance.now();
+    }).observe(document, { subtree: true, childList: true });
+    const note = () => {
+      if (seen.title && !seen.film) seen.film = performance.now();
+    };
+    document.addEventListener("playing", note, true);
+  });
   await start(page, garden);
   await teach(page);
 
   const title = page.locator(".title-card");
   await expect(title).toHaveText(garden.title, { timeout: 15_000 });
   expect(await title.evaluate((el) => getComputedStyle(el).animationName)).toBe("title");
-  // The film waits for the name to go.
-  const first = page.locator(".picture video.on");
-  expect(await first.evaluate((video: HTMLVideoElement) => video.currentTime)).toBe(0);
   await expect(title).toHaveCount(0, { timeout: 10_000 });
+  // The film waited the name's whole time before it played.
+  const { title: up, film } = await page.evaluate(
+    () => (window as unknown as { seen: { title: number; film: number } }).seen,
+  );
+  const hold = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--t-title")),
+  );
+  expect(hold).toBe(1400);
+  expect(film - up).toBeGreaterThanOrEqual(hold - 100);
 
   expect(await lines(page)).toEqual([
     "press 1.4s",
@@ -73,5 +91,19 @@ test("with less motion asked for, the film starts at once and the card is simply
   await expect(page.locator(".film-words")).toBeVisible({ timeout: 15_000 });
   // Counted at once: a name shown by mistake would go by itself when the first step ends.
   expect(await page.locator(".title-card").count()).toBe(0);
-  expect((await lines(page)).every((line) => line.startsWith("none"))).toBe(true);
+  const all = await lines(page);
+  expect(all).toHaveLength(5);
+  expect(all.every((line) => line.startsWith("none"))).toBe(true);
+});
+
+test("asking for less motion while the name is up takes it away at once", async ({ page }) => {
+  await hurry(page);
+  await start(page, garden);
+  await teach(page);
+  const title = page.locator(".title-card");
+  await expect(title).toBeVisible({ timeout: 15_000 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Left alone, the name would stay up for more than a second yet.
+  await expect(title).toHaveCount(0, { timeout: 500 });
+  await expect(page.locator(".film-words")).toBeVisible();
 });
