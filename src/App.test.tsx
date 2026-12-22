@@ -287,6 +287,7 @@ test("Erase all of it leaves no erased keys behind, whichever answer comes first
   );
   const page = render(<App />);
   fireEvent.click(button("Erase all of it"));
+  fireEvent.click(button("Yes, erase it"));
   // The server's live answers beat the reply to the erase itself.
   get.mockReturnValue(null);
   erased.mockImplementation((token) => token === keys.token);
@@ -434,6 +435,7 @@ test("Erase all of it keeps another tab's saved visit when the erase reply comes
   const other = JSON.stringify({ ...newKeysFor("o"), job: fence.slug });
   localStorage.setItem("first-day", other);
   fireEvent.click(button("Erase all of it"));
+  fireEvent.click(button("Yes, erase it"));
   await act(async () => finish());
   expect(button(fence.title)).toBeTruthy();
   expect(localStorage.getItem("first-day")).toBe(other);

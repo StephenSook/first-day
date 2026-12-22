@@ -143,3 +143,41 @@ test("leaving while the job's name is up stops the film cleanly", async ({ page 
   expect(late).toBe(0);
   expect(errors).toEqual([]);
 });
+
+for (const [size, said] of [
+  [
+    "a long",
+    "Turn it right over and dig with the metal end, like a spade. Then make it as deep as your hand.",
+  ],
+  [
+    "the longest",
+    "Turn it right over, love, and dig with the flat metal end, not the wooden handle. Make the hole about as deep as your whole hand, then stop and show me before the flower goes in there.",
+  ],
+] as const) {
+  test(`on a phone ${size} sentence of theirs stays in the sky above him, and the picture holds still`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== "phone", "only a phone puts their words over the picture");
+    await hurry(page);
+    await start(page);
+    const box = page.getByLabel("What did he get wrong?");
+    await box.fill(said);
+    await page.getByRole("button", { name: "Tell him" }).click();
+    await expect(page.locator(".says")).toContainText(/write that down/);
+    await teach(page, 1);
+
+    const theirs = page.locator(".film-words").filter({ hasText: said.slice(0, 24) });
+    await expect(theirs).toBeVisible({ timeout: 20_000 });
+    const picture = page.locator(".row-scene .picture");
+    const [words, frame] = [await theirs.boundingBox(), await picture.boundingBox()];
+    // His head starts about a tenth of the way down the picture.
+    expect(words!.y + words!.height).toBeLessThanOrEqual(frame!.y + frame!.height * 0.08);
+
+    // A later step's caption (clips run fast here, so any later one).
+    await expect(page.locator(".film-words")).not.toContainText(said.slice(0, 24), {
+      timeout: 20_000,
+    });
+    await expect(page.locator(".film-words")).toBeVisible();
+    expect((await picture.boundingBox())!.y).toBeCloseTo(frame!.y, 0);
+  });
+}

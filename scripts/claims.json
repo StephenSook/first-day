@@ -759,7 +759,11 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?<EraseAll[\\s\\S]*?onErase=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}"
+      },
+      {
+        "file": "src/EraseAll.tsx",
+        "pattern": "<button type=\"button\" className=\"quiet\" onClick=\\{onErase\\}>\\s*Yes, erase it"
       },
       {
         "file": "src/useVisit.ts",
@@ -1275,7 +1279,11 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?<EraseAll[\\s\\S]*?onErase=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}"
+      },
+      {
+        "file": "src/EraseAll.tsx",
+        "pattern": "<button type=\"button\" className=\"quiet\" onClick=\\{onErase\\}>\\s*Yes, erase it"
       },
       {
         "file": "src/useVisit.ts",

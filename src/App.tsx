@@ -16,6 +16,7 @@ import { Icon } from "./Icon";
 import { filmLink, forget, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
 import { comeBack } from "./scene";
+import { EraseAll } from "./EraseAll";
 import { SecondScreen } from "./SecondScreen";
 import { Stage } from "./Stage";
 import { Tell } from "./Tell";
@@ -352,14 +353,10 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                 <button type="button" onClick={() => print()}>
                   Print the card
                 </button>
-                <button
-                  type="button"
-                  className="quiet"
+                <EraseAll
                   // Starts over as an erased visit does, so another tab's saved visit stays saved.
-                  onClick={() => run(erase().then(onGone))}
-                >
-                  Erase all of it
-                </button>
+                  onErase={() => run(erase().then(onGone))}
+                />
               </div>
             </div>
           </Film>
