@@ -119,8 +119,9 @@ export function Notebook({ job, notes, step, writing, listening, onStopListening
               <i key={i} data-done={yes ? "" : undefined} />
             ))}
           </span>
+          {/* One piece of text: iOS VoiceOver drops the spaces between separate pieces. */}
           <span className="unseen">
-            {open ? "Close" : "Open"} his notebook. {learned} of {job.steps.length} learned.
+            {`${open ? "Close" : "Open"} his notebook. ${learned} of ${job.steps.length} learned.`}
           </span>
         </button>
       </div>

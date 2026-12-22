@@ -57,6 +57,8 @@ input {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+  /* Kept on one line, so a screen reader never reads the words run together. */
+  white-space: nowrap;
 }
 :focus-visible {
   outline: 3px solid var(--ink);
