@@ -1,0 +1,45 @@
+/** How long the picked card takes to grow into the scene. Matches --t-pop plus a little. */
+export const GROW = 600;
+
+let card: { rect: DOMRect; at: number } | undefined;
+
+/** Remembers where the picked card was, so the scene can grow out of it. */
+export function remember(rect: DOMRect) {
+  card = { rect, at: performance.now() };
+}
+
+/** Where the picked card was, once. Too old to matter after a few seconds. */
+export function take() {
+  const picked = card;
+  card = undefined;
+  return picked && performance.now() - picked.at < 4000 ? picked.rect : undefined;
+}
+
+/**
+ * Grows the scene's picture out of the card that was picked, then lets the rest of the scene
+ * arrive around it. The picture keeps its shape: it is scaled evenly and its top and bottom are
+ * clipped to the card's shape while it grows. Nothing moves for people who asked for less motion.
+ */
+export function grow(picture: HTMLElement) {
+  const from = take();
+  if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const end = picture.getBoundingClientRect();
+  if (!end.width || !from.width) return;
+  const scale = from.width / end.width;
+  const clip = Math.max(0, (end.height - from.height / scale) / 2);
+  picture.animate(
+    [
+      {
+        transformOrigin: "0 0",
+        transform: `translate(${from.left - end.left}px, ${from.top - end.top - clip * scale}px) scale(${scale})`,
+        clipPath: `inset(${clip}px 0 round ${8 / scale}px)`,
+      },
+      { transformOrigin: "0 0", transform: "none", clipPath: "inset(0 0 round 0)" },
+    ],
+    { duration: GROW, easing: "cubic-bezier(0.55, 0, 0.1, 1)" },
+  );
+  const world = picture.closest<HTMLElement>(".world");
+  if (!world) return;
+  world.dataset.arriving = "";
+  setTimeout(() => delete world.dataset.arriving, GROW + 600);
+}

@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { Job } from "../jobs/types";
 import { clipFile, pictureFile } from "./assets";
+import { grow } from "./entrance";
 
 const CALM = "(prefers-reduced-motion: reduce)";
 const calm = {
@@ -58,6 +66,10 @@ export function Stage({
   const [lost, setLost] = useState(false);
   const still = useSyncExternalStore(calm.subscribe, calm.now) || lost;
   const box = useRef<HTMLDivElement>(null);
+  // The card that was picked grows into this picture.
+  useLayoutEffect(() => {
+    if (box.current) grow(box.current);
+  }, []);
   const find = (name: string) =>
     box.current?.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`) ?? undefined;
   // The clip that was showing stays under the new one until the new one has faded in. Both change

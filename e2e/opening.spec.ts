@@ -1,0 +1,63 @@
+import { expect, test, type Page } from "@playwright/test";
+import { garden } from "../jobs/garden";
+
+/** Notes where the scene's picture is on every frame from the moment it exists. */
+const watchPicture = (page: Page) =>
+  page.addInitScript(() => {
+    const frames: { x: number; y: number; w: number }[] = [];
+    Object.assign(window, { frames });
+    const look = () => {
+      const p = document.querySelector(".picture")?.getBoundingClientRect();
+      if (p) frames.push({ x: p.left, y: p.top, w: p.width });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+const frames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { frames: { x: number; w: number }[] }).frames);
+
+test("the job cards land one after another, and the picked card grows into the scene", async ({
+  page,
+}) => {
+  await watchPicture(page);
+  await page.goto("/");
+  const cards = page.locator(".jobs li");
+  await expect(cards).toHaveCount(3);
+  const looks = await cards.evaluateAll((all) =>
+    all.map((li) => `${getComputedStyle(li).animationName} ${getComputedStyle(li).animationDelay}`),
+  );
+  expect(looks).toEqual(["land 0s", "land 0.075s", "land 0.15s"]);
+
+  const pick = page.getByRole("button", { name: garden.title });
+  await page.waitForTimeout(500);
+  const card = (await pick.locator("img").boundingBox())!;
+  await pick.click();
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(1);
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(0, { timeout: 3000 });
+  const [first] = await frames(page);
+  const end = (await page.locator(".picture").boundingBox())!;
+  // It starts on the card and ends as the scene.
+  expect(Math.abs(first.x - card.x)).toBeLessThan(3);
+  expect(Math.abs(first.w - card.width)).toBeLessThan(3);
+  expect(end.width).toBeGreaterThan(card.width + 20);
+  expect((await frames(page)).at(-1)).toMatchObject({ x: end.x, w: end.width });
+});
+
+test("with less motion asked for, the cards and the scene simply appear", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await watchPicture(page);
+  await page.goto("/");
+  expect(
+    await page
+      .locator(".jobs li")
+      .first()
+      .evaluate((li) => getComputedStyle(li).animationName),
+  ).toBe("none");
+  await page.getByRole("button", { name: garden.title }).click();
+  await expect(page.locator(".picture")).toBeVisible();
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(0);
+  const [first] = await frames(page);
+  const end = (await page.locator(".picture").boundingBox())!;
+  expect(Math.abs(first.x - end.x)).toBeLessThan(1);
+  expect(Math.abs(first.w - end.width)).toBeLessThan(1);
+});
