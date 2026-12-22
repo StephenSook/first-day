@@ -9,6 +9,14 @@ export function recall(name: string, where: Where = "localStorage"): string | nu
   }
 }
 
+export function forgetItem(name: string, where: Where = "localStorage") {
+  try {
+    window[where].removeItem(name);
+  } catch {
+    // Nothing was kept, or the browser refuses.
+  }
+}
+
 export function remember(name: string, value: string, where: Where = "localStorage") {
   try {
     window[where].setItem(name, value);

@@ -166,6 +166,23 @@ describe("limits and erasing", () => {
     await expect(flood()).rejects.toThrow(/RateLimited/);
   });
 
+  test("says whether a visit's keys were erased, and nothing for keys never seen", async () => {
+    const { t, visit, say } = start();
+    const asked = () => t.query(api.visits.erased, { token: visit.token });
+    expect(await asked()).toBe(false);
+    expect(await t.query(api.visits.erased, { token: "short" })).toBe(false);
+    await say(0, "other way up");
+    expect(await asked()).toBe(false);
+    await t.mutation(api.visits.erase, { token: visit.token });
+    expect(await asked()).toBe(true);
+    // The film key alone counts too, the same as when a visit is opened.
+    const other = keys(2);
+    expect(await t.query(api.visits.erased, { token: other.token, filmKey: visit.filmKey })).toBe(
+      true,
+    );
+    expect(await t.query(api.visits.erased, other)).toBe(false);
+  });
+
   test("erase removes the visit, the notes and the film", async () => {
     const { t, visit, say, get } = start();
     await say(0, "other way up");

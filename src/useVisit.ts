@@ -79,6 +79,8 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: st
      * the job.
      */
     now: live ?? (live === undefined && resumed ? undefined : job ? fresh(job) : null),
+    /** The server has no visit under these keys: not opened yet, or erased. */
+    missing: live === null,
     tell: (step: number, asides: number, words: string, how: How) =>
       tell({ token, filmKey, job, step, asides, words, how }),
     letHim: (step: number) => letHim({ token, filmKey, job, step }),

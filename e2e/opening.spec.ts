@@ -1,20 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import { garden } from "../jobs/garden";
+import { fence } from "../jobs/fence";
 
 /** Notes where the scene's picture is on every frame from the moment it exists. */
 const watchPicture = (page: Page) =>
   page.addInitScript(() => {
-    const frames: { x: number; y: number; w: number }[] = [];
+    const frames: { x: number; y: number; w: number; h: number }[] = [];
     Object.assign(window, { frames });
     const look = () => {
       const p = document.querySelector(".picture")?.getBoundingClientRect();
-      if (p) frames.push({ x: p.left, y: p.top, w: p.width });
+      if (p) frames.push({ x: p.left, y: p.top, w: p.width, h: p.height });
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
   });
 const frames = (page: Page) =>
-  page.evaluate(() => (window as unknown as { frames: { x: number; w: number }[] }).frames);
+  page.evaluate(
+    () =>
+      (window as unknown as { frames: { x: number; y: number; w: number; h: number }[] }).frames,
+  );
 
 test("the job cards land one after another, and the picked card grows into the scene", async ({
   page,
@@ -80,3 +84,44 @@ test("with less motion asked for, the cards and the scene simply appear", async 
   expect(Math.abs(first.x - end.x)).toBeLessThan(1);
   expect(Math.abs(first.w - end.width)).toBeLessThan(1);
 });
+
+for (const reduced of [false, true])
+  test(`on a small screen, a job picked further down opens with him in view${reduced ? ", with less motion" : ""}`, async ({
+    page,
+  }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+    else await watchPicture(page);
+    // Where the card is at the moment of the click, which is where the scene grows from.
+    await page.addInitScript(() =>
+      document.addEventListener(
+        "click",
+        (event) => {
+          const img = (event.target as Element).closest(".jobs button")?.querySelector("img");
+          if (img) Object.assign(window, { clicked: img.getBoundingClientRect().toJSON() });
+        },
+        true,
+      ),
+    );
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    // The last card is below the fold, so reaching it scrolls the chooser down.
+    const last = page.getByRole("button", { name: fence.title });
+    await last.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await last.click();
+    await expect(page.locator(".says")).toContainText(fence.steps[0].doing);
+    await page.waitForTimeout(800);
+    await expect(page.locator(".picture")).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    if (reduced) return;
+    // The growth still starts where the card was on screen, though the page moved under it.
+    const [first] = await frames(page);
+    const card = await page.evaluate(
+      () =>
+        (window as unknown as { clicked: { x: number; y: number; width: number; height: number } })
+          .clicked,
+    );
+    expect(Math.abs(first.x - card.x)).toBeLessThan(3);
+    expect(Math.abs(first.w - card.width)).toBeLessThan(3);
+    expect(Math.abs(first.y + first.h / 2 - (card.y + card.height / 2))).toBeLessThan(3);
+  });

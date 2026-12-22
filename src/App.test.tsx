@@ -1,0 +1,309 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { bread } from "../jobs/bread";
+import { fence } from "../jobs/fence";
+import { App } from "./App";
+import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
+import type { Visit } from "./useVisit";
+
+// Hold the first screen's write and the second screen's live answer independently.
+const { get, erased, write } = vi.hoisted(() => ({
+  get: vi.fn<(token: string) => Visit | null | undefined>(),
+  erased: vi.fn<(token: string) => boolean | undefined>(),
+  write: vi.fn(),
+}));
+vi.mock("convex/react", async () => {
+  const { getFunctionName } = await import("convex/server");
+  return {
+    useQuery: (query: Parameters<typeof getFunctionName>[0], args: { token: string } | "skip") =>
+      args === "skip"
+        ? undefined
+        : getFunctionName(query) === "visits:erased"
+          ? erased(args.token)
+          : get(args.token),
+    useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
+    useAction: vi.fn(),
+  };
+});
+vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
+vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
+
+const keys = { token: "t".repeat(32), filmKey: "f".repeat(32) };
+const join = () => history.replaceState(null, "", joinLink(keys));
+const visit = (job: string): Visit => ({
+  job,
+  step: 0,
+  phase: "wrong",
+  asides: 0,
+  notes: [],
+  teacher: undefined,
+});
+const button = (name: string) => screen.getByRole("button", { name });
+const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
+
+beforeEach(() => {
+  get.mockReturnValue(null);
+  erased.mockReturnValue(false);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.resetAllMocks();
+  history.replaceState(null, "", "/");
+  sessionStorage.clear();
+  localStorage.clear();
+});
+
+test("Two screens only offers the link once the visit has opened", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  render(<App />);
+  fireEvent.click(button(bread.title));
+  fireEvent.click(button("Two screens"));
+  expect(write).toHaveBeenCalledWith(expect.objectContaining({ job: bread.slug }));
+  expect(screen.queryByText("Copy the link")).toBeNull();
+  await act(async () => finish());
+  expect(screen.getByText("Copy the link")).toBeTruthy();
+});
+
+test("a refused open shows the error without handing out a link", async () => {
+  write.mockRejectedValue(new Error("refused"));
+  render(<App />);
+  fireEvent.click(button(fence.title));
+  fireEvent.click(button("Two screens"));
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.queryByText("Copy the link")).toBeNull();
+});
+
+test.each([bread, fence])("an early join waits for $slug without offering a rival job", (job) => {
+  join();
+  const page = render(<App />);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: fence.title })).toBeNull();
+  expect(button("Start again")).toBeTruthy();
+  get.mockReturnValue(visit(job.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(job.steps[0].doing)).toBeTruthy();
+});
+
+test("the joined screen uses the live job for both kinds of answer", () => {
+  keepJob(newKeys(), fence.slug);
+  history.replaceState(null, "", "/?job=fence" + new URL(joinLink(keys)).hash);
+  get.mockReturnValue(undefined);
+  const page = render(<App />);
+  expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  get.mockReturnValue(visit(bread.slug));
+  write.mockResolvedValue(null);
+  page.rerender(<App />);
+  fireEvent.click(button(bread.steps[0].taps[0]));
+  fireEvent.click(button("Let him work it out"));
+  expect(write).toHaveBeenCalledTimes(2);
+  for (const [answer] of write.mock.calls)
+    expect(answer).toMatchObject({ ...keys, job: bread.slug });
+});
+
+test("an early join reloaded in its own tab still waits", () => {
+  join();
+  render(<App />).unmount();
+  expect(location.hash).toBe("");
+  localStorage.clear();
+  const page = render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  get.mockReturnValue(visit(bread.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+});
+
+test("a new tab opened later is a screen of its own, not a joined one", () => {
+  join();
+  render(<App />).unmount();
+  sessionStorage.clear();
+  const page = render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(loadKeys().joined).toBe(false);
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  get.mockReturnValue(visit(bread.slug));
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+});
+
+test("a screen waiting to join a visit that was erased starts a new one", () => {
+  erased.mockImplementation((token) => token === keys.token);
+  join();
+  render(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  const held = loadKeys();
+  expect(held.keys.token).not.toBe(keys.token);
+  expect(held.joined).toBe(false);
+});
+
+test.each([undefined, bread.slug])(
+  "keys of an erased visit, with job %s, start a new visit before anything is offered",
+  (job) => {
+    if (job) keepJob(keys, job);
+    else localStorage.setItem("first-day", JSON.stringify(keys));
+    sessionStorage.clear();
+    erased.mockReturnValue(undefined);
+    const page = render(<App />);
+    // Until the server says whether these keys were erased, nothing can be answered or picked.
+    expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+    erased.mockImplementation((token) => token === keys.token);
+    page.rerender(<App />);
+    expect(button(fence.title)).toBeTruthy();
+    expect(screen.queryByText(bread.steps[0].doing)).toBeNull();
+    expect(loadKeys().keys.token).not.toBe(keys.token);
+  },
+);
+
+test("kept keys show the visit once the server says they were not erased", () => {
+  keepJob(keys, bread.slug);
+  sessionStorage.clear();
+  erased.mockReturnValue(undefined);
+  const page = render(<App />);
+  expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+  erased.mockReturnValue(false);
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  expect(loadKeys().keys.token).toBe(keys.token);
+});
+
+test("a browser stops keeping an erased visit's keys", () => {
+  keepJob(keys, bread.slug);
+  sessionStorage.clear();
+  erased.mockImplementation((token) => token === keys.token);
+  render(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBeNull();
+});
+
+test("Erase all of it leaves no erased keys behind, whichever answer comes first", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  const page = render(<App />);
+  fireEvent.click(button("Erase all of it"));
+  // The server's live answers beat the reply to the erase itself.
+  get.mockReturnValue(null);
+  erased.mockImplementation((token) => token === keys.token);
+  page.rerender(<App />);
+  await act(async () => finish());
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day") ?? "").not.toContain(keys.token);
+  expect(loadKeys().keys.token).not.toBe(keys.token);
+});
+
+test("starting over by itself after an erase keeps another tab's saved visit", () => {
+  join();
+  const page = render(<App />);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  // Another tab in this browser starts its own visit and picks a job.
+  const other = JSON.stringify({ ...newKeysFor("o"), job: fence.slug });
+  localStorage.setItem("first-day", other);
+  erased.mockImplementation((token) => token === keys.token);
+  page.rerender(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBe(other);
+  const mine = JSON.parse(sessionStorage.getItem("first-day")!) as { token: string };
+  expect(mine.token).not.toBe(keys.token);
+  // Once somebody here picks a job, this visit is the one the browser keeps.
+  fireEvent.click(button(bread.title));
+  expect(JSON.parse(localStorage.getItem("first-day")!)).toMatchObject({
+    token: mine.token,
+    job: bread.slug,
+  });
+});
+
+test("only this tab's own copy of the keys can say it joined", () => {
+  localStorage.setItem("first-day", JSON.stringify({ ...keys, joined: true, extra: 1 }));
+  render(<App />);
+  expect(JSON.parse(sessionStorage.getItem("first-day")!)).toEqual({ ...keys });
+  expect(loadKeys().joined).toBe(false);
+  expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
+  expect(button(fence.title)).toBeTruthy();
+});
+
+test("keeping the keys on the history entry leaves anything else there alone", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  history.replaceState({ other: 1 }, "", joinLink(keys));
+  render(<App />);
+  expect(history.state).toMatchObject({ other: 1 });
+  expect(JSON.parse((history.state as Record<string, string>)["first-day"])).toMatchObject({
+    ...keys,
+    joined: true,
+  });
+});
+
+test.each(["link", "localStorage"])(
+  "a tab joined via %s keeps its job when another tab changes visits",
+  (source) => {
+    keepJob(newKeys(), fence.slug);
+    const other = localStorage.getItem("first-day")!;
+    get.mockImplementation((token) =>
+      token === keys.token ? visit(bread.slug) : visit(fence.slug),
+    );
+    join();
+    render(<App />).unmount();
+    if (source === "localStorage") {
+      sessionStorage.clear();
+      const next = render(<App />);
+      expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+      next.unmount();
+    }
+    localStorage.setItem("first-day", other);
+    render(<App />);
+    expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  },
+);
+
+test.each(["empty", "stale"])("a reload survives refused writes with %s storage", (state) => {
+  if (state === "stale") keepJob(newKeys(), fence.slug);
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  const first = render(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  first.unmount();
+  expect(location.hash).toBe("");
+  // Before the visit answers, the reloaded screen still knows it joined through a link.
+  get.mockReturnValue(null);
+  const second = render(<App />);
+  expect(get).toHaveBeenLastCalledWith(keys.token);
+  expect(screen.getByText("Waiting for the other screen to start.")).toBeTruthy();
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  second.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  fireEvent.click(button("Start again"));
+  fireEvent.click(button(fence.title));
+  expect(loadKeys()).toMatchObject({ job: fence.slug, joined: false });
+});
+
+test("Start again leaves the joined visit and remembers the new choice", () => {
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  render(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  fireEvent.click(button("Start again"));
+  fireEvent.click(button(fence.title));
+  const held = loadKeys();
+  expect(held.keys.token).not.toBe(keys.token);
+  expect(held.keys.filmKey).not.toBe(keys.filmKey);
+  expect(held).toMatchObject({ job: fence.slug, joined: false });
+  expect(screen.getByText(fence.steps[0].doing)).toBeTruthy();
+});
