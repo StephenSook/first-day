@@ -42,3 +42,59 @@ test("a screen still holding an erased visit's keys starts a new visit, and the 
   expect(await local.query(api.visits.get, { token: old.token })).toBeNull();
   expect(await local.query(api.visits.film, { filmKey: old.filmKey })).toBeNull();
 });
+
+test("an answer to a visit already left can't start the new one over", async ({ page }) => {
+  const [dig] = garden.steps;
+  // Holds the server's answer to the next correction until the test lets it go.
+  let holding = false;
+  let held: (() => void) | undefined;
+  await page.routeWebSocket(/:3210\/api\/.+\/sync/, (ws) => {
+    const server = ws.connectToServer();
+    const waiting = new Set<number>();
+    ws.onMessage((message) => {
+      const sent =
+        typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
+      if (holding && sent.type === "Mutation" && /^visits(\.js)?:tell$/.test(sent.udfPath)) {
+        holding = false;
+        waiting.add(sent.requestId);
+      }
+      server.send(message);
+    });
+    server.onMessage((message) => {
+      const got = typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
+      if (got.type === "MutationResponse" && waiting.has(got.requestId)) {
+        waiting.delete(got.requestId);
+        held = () => ws.send(message);
+        return;
+      }
+      ws.send(message);
+    });
+  });
+
+  await start(page, garden);
+  await page.getByRole("button", { name: dig.taps[0] }).click();
+  const keysNow = () =>
+    page.evaluate(() => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string });
+  const first = await keysNow();
+  await expect.poll(() => local.query(api.visits.get, { token: first.token })).not.toBeNull();
+  await local.mutation(api.visits.erase, { token: first.token });
+
+  // A correction to the erased visit, whose "erased" answer is held back.
+  holding = true;
+  await page.getByRole("button", { name: dig.taps[0] }).click({ timeout: 15_000 });
+  await expect.poll(() => held !== undefined).toBe(true);
+
+  // Meanwhile somebody starts again, and the new visit begins.
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("button", { name: garden.title }).click();
+  await page.getByRole("button", { name: dig.taps[0] }).click();
+  const second = await keysNow();
+  expect(second.token).not.toBe(first.token);
+  await expect.poll(() => local.query(api.visits.get, { token: second.token })).not.toBeNull();
+
+  // The old answer arrives late. The new visit stays.
+  held!();
+  await page.waitForTimeout(500);
+  expect((await keysNow()).token).toBe(second.token);
+  await expect(page.locator(".notebook li").first()).toHaveAttribute("data-done", "");
+});

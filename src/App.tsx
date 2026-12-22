@@ -50,11 +50,9 @@ export function App() {
 function VisitPage() {
   const [{ keys, job, resumed, joined }, setHeld] = useState(loadKeys);
   // The visit on screen now. Only it can start over: a late answer from a visit already left
-  // (after Start again or erasing) must not throw away the new one.
+  // (after Start again or erasing) must not throw away the new one. Set at the moment of starting
+  // over, so two answers arriving together start over once.
   const onScreen = useRef(keys.token);
-  useEffect(() => {
-    onScreen.current = keys.token;
-  }, [keys.token]);
   return (
     <Visiting
       key={keys.token}
@@ -67,7 +65,10 @@ function VisitPage() {
         setHeld((held) => ({ ...held, job }));
       }}
       onStartAgain={(from) => {
-        if (from === onScreen.current) setHeld({ keys: newKeys(), resumed: false, joined: false });
+        if (from !== onScreen.current) return;
+        const fresh = newKeys();
+        onScreen.current = fresh.token;
+        setHeld({ keys: fresh, resumed: false, joined: false });
       }}
     />
   );
@@ -228,6 +229,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       else setWords(heard);
     },
     onProblem: setTrouble,
+    onErased: onStartAgain,
   });
   const stop = ears.stop;
   useEffect(() => {

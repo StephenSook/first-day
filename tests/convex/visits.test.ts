@@ -177,15 +177,15 @@ describe("limits and erasing", () => {
   test("erase also clears the visit's own rate counters", async () => {
     const { t, visit, say } = start();
     await say(0, "other way up");
+    await t.mutation(internal.speech.allow, visit);
     const id = await t.run(async (ctx) => (await ctx.db.query("visits").first())!._id);
-    const counted = () =>
-      t.run((ctx) => limiter.check(ctx, "tellHim", { key: id }).then((r) => r.ok));
-    const used = await t.run((ctx) => limiter.getValue(ctx, "tellHim", { key: id }));
-    expect(used.value).toBeLessThan(20);
+    const left = (name: "tellHim" | "listen") =>
+      t.run(async (ctx) => (await limiter.getValue(ctx, name, { key: id })).value);
+    expect(await left("tellHim")).toBeLessThan(20);
+    expect(await left("listen")).toBeLessThan(4);
     await t.mutation(api.visits.erase, { token: visit.token });
-    const after = await t.run((ctx) => limiter.getValue(ctx, "tellHim", { key: id }));
-    expect(after.value).toBe(20);
-    expect(await counted()).toBe(true);
+    expect(await left("tellHim")).toBe(20);
+    expect(await left("listen")).toBe(4);
   });
 
   test("the nightly sweep erases old visits and leaves today's", async () => {
