@@ -8,7 +8,31 @@ import { start } from "./start";
 // cover that; everything else must pass here.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"];
 
+/**
+ * Waits until every animation that ends has ended, so axe reads the screen a person reads: a
+ * scene that is still fading in would fail on contrast for a moment nobody reads it in.
+ */
+async function settle(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const moving = document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.effect?.getComputedTiming().iterations !== Infinity && a.playState !== "finished",
+            );
+          await Promise.all(moving.map((a) => a.finished.catch(() => undefined)));
+          return moving.length;
+        }),
+      { timeout: 10_000 },
+    )
+    .toBe(0);
+}
+
 async function expectAccessible(page: Page, screen: string) {
+  await settle(page);
   const { violations, passes } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   // A scan that checked nothing would pass too.
   expect(passes.length, `${screen}: axe ran no checks`).toBeGreaterThan(5);
