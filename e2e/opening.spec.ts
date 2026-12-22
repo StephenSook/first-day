@@ -43,6 +43,20 @@ test("the job cards land one after another, and the picked card grows into the s
   expect((await frames(page)).at(-1)).toMatchObject({ x: end.x, w: end.width });
 });
 
+test("asking for less motion while the scene grows puts it in place at once", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: garden.title }).click();
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // It grows for 600 ms. Asked part way, it stops well before that.
+  await expect
+    .poll(() => page.locator(".picture").evaluate((el) => el.getAnimations().length), {
+      timeout: 250,
+    })
+    .toBe(0);
+});
+
 test("with less motion asked for, the cards and the scene simply appear", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await watchPicture(page);
