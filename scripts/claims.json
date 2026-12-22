@@ -354,7 +354,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "return \\(\\(await answer\\.json\\(\\)\\) as \\{ token: string \\}\\)\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\"\\) throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/useEars.ts",
@@ -505,7 +505,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "src/Tell.tsx",
@@ -548,7 +548,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -695,7 +695,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onStartAgain\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
       },
       {
         "file": "src/useVisit.ts",
@@ -1173,7 +1173,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onStartAgain\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
       },
       {
         "file": "src/useVisit.ts",
@@ -1220,7 +1220,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -1677,7 +1677,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "convex/speech.ts",
@@ -1709,7 +1709,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "return \\(\\(await answer\\.json\\(\\)\\) as \\{ token: string \\}\\)\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\"\\) throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/ears.ts",
@@ -1736,7 +1736,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -2258,7 +2258,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(phase !== \"wrong\" \\|\\| about !== step\\) return;"
+        "pattern": "if \\(typing \\|\\| phase !== \"wrong\" \\|\\| about !== step\\) return;"
       }
     ]
   },
@@ -2434,7 +2434,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "setDraft\\(\\(now\\) => \\(now\\.step === step && now\\.words \\? now : \\{ step, words \\}\\)\\)"
+        "pattern": "setDraft\\(\\(now\\) =>\\s*now\\.step === step && now\\.words \\? now : \\{ step, words, typed: how === \"typed\" \\},?\\s*\\)"
       },
       {
         "file": "e2e/trouble.spec.ts",
@@ -4037,7 +4037,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       },
       {
         "file": "scripts/make-voice.mjs",
@@ -4068,7 +4068,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "src/Tell.tsx",
