@@ -87,6 +87,22 @@ type VisitingProps = {
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
   if (visit.now === undefined) return <main className="world" aria-busy="true" />;
+  // An early link can arrive before the first write. Keep listening for the other screen's job.
+  if (visit.now === null && joined)
+    return (
+      <main className="world">
+        <header>
+          <p className="mark">First Day</p>
+          <h1>Waiting for the other screen to start.</h1>
+          <nav>
+            <button className="quiet" onClick={() => onStartAgain(keys.token)}>
+              <Icon name="again" />
+              <span>Start again</span>
+            </button>
+          </nav>
+        </header>
+      </main>
+    );
   if (visit.now === null) return <Front onPick={onPick} />;
   // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
   // starts over from it, so no clip from the other job is left playing.
@@ -266,13 +282,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
             <Icon name={voice.quiet ? "quiet" : "loud"} />
             <span>{voice.quiet ? "Sound off" : "Sound on"}</span>
           </button>
-          <button
-            className="quiet"
-            onClick={() => {
-              run(open());
-              setPairing(true);
-            }}
-          >
+          <button className="quiet" onClick={() => run(open().then(() => setPairing(true)))}>
             <Icon name="screens" />
             <span>Two screens</span>
           </button>

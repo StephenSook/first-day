@@ -9,11 +9,19 @@ const SHAPE = /^#with=([A-Za-z0-9_-]{22,64})\.([A-Za-z0-9_-]{22,64})$/;
 
 const make = (): Keys => ({ token: crypto.randomUUID(), filmKey: crypto.randomUUID() });
 
-/** Remembers the keys, with the job once somebody has picked one. */
-function save(keys: Keys, job?: string) {
-  const kept = JSON.stringify({ ...keys, job });
-  remember(STORE, kept);
+/** A reload belongs to this tab, even if another tab has since started over. */
+function keepInTab(kept: string) {
   remember(STORE, kept, "sessionStorage");
+  // If the browser refused the write, keep the keys on this history entry, out of the URL.
+  const saved = recall(STORE, "sessionStorage") === kept;
+  if (!saved || history.state?.[STORE]) history.replaceState(saved ? null : { [STORE]: kept }, "");
+}
+
+/** Remembers the keys, with the job once somebody has picked one. */
+function save(keys: Keys, job?: string, joined = false) {
+  const kept = JSON.stringify({ ...keys, job, joined });
+  remember(STORE, kept);
+  keepInTab(kept);
   return keys;
 }
 
@@ -44,19 +52,22 @@ export function loadKeys(): Held {
   const joined = SHAPE.exec(location.hash);
   if (joined) {
     history.replaceState(null, "", location.pathname);
-    return { keys: save({ token: joined[1], filmKey: joined[2] }), resumed: true, joined: true };
+    const keys = save({ token: joined[1], filmKey: joined[2] }, undefined, true);
+    return { keys, resumed: true, joined: true };
   }
   try {
-    const kept = JSON.parse(recall(STORE, "sessionStorage") ?? recall(STORE) ?? "null") as
-      (Keys & { job?: unknown }) | null;
+    const tab: string | null = history.state?.[STORE] ?? recall(STORE, "sessionStorage");
+    const saved = tab ?? recall(STORE);
+    const kept = JSON.parse(saved ?? "null") as (Keys & { job?: unknown; joined?: boolean }) | null;
     const job = typeof kept?.job === "string" && isJob(kept.job) ? kept.job : undefined;
     // Asking for another job in the address starts a new visit of that job.
     if (kept?.token && kept.filmKey && (!asked || asked === job)) {
+      if (!tab && saved) keepInTab(saved);
       return {
         keys: { token: kept.token, filmKey: kept.filmKey },
         job,
         resumed: true,
-        joined: false,
+        joined: kept.joined === true,
       };
     }
   } catch {
