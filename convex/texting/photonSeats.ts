@@ -350,7 +350,11 @@ export const optIn = action({
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
           // A failed lookup says nothing about whether create made an assignment.
-          row = await findAssignment(api, key).catch(() => undefined);
+          row = await findAssignment(api, key).catch(async (lookupError) => {
+            const status = lookupError instanceof ApiError ? lookupError.status : undefined;
+            await reportFailure(ctx, "photon lookup", status);
+            return undefined;
+          });
         } else {
           // A timeout or rate limit may come after Photon made the assignment, so only a
           // clear refusal skips the release.
