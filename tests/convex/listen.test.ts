@@ -227,5 +227,7 @@ describe("sameWords", () => {
     // Bread's first line is "First the flour goes in. Like this?"
     expect(sameWords(bread.steps[0].doing, "First the flour goes in.")).toBe(true);
     expect(sameWords(bread.steps[0].doing, "The flour goes in first.")).toBe(false);
+    // The microphone can hear a word twice.
+    expect(sameWords(bread.steps[0].doing, "First the flour flour goes in. Like this?")).toBe(true);
   });
 });
