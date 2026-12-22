@@ -19,14 +19,16 @@ class Mic extends AudioWorkletProcessor {
       this.count++;
       this.due += RATE / sampleRate;
       if (this.due < 1) continue;
-      this.due -= 1;
       const level = Math.max(-1, Math.min(1, this.sum / this.count));
       this.sum = 0;
       this.count = 0;
-      this.sound[this.at++] = level * 32767;
-      if (this.at === this.sound.length) {
-        this.port.postMessage(this.sound.slice().buffer);
-        this.at = 0;
+      while (this.due >= 1) {
+        this.due -= 1;
+        this.sound[this.at++] = level * 32767;
+        if (this.at === this.sound.length) {
+          this.port.postMessage(this.sound.slice().buffer);
+          this.at = 0;
+        }
       }
     }
     return true;
