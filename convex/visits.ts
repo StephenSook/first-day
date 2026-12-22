@@ -13,7 +13,7 @@ import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
-import { ERASED } from "./messages";
+import { ERASED } from "./text";
 import { removeSeat } from "./texting/photonSeats";
 import { how, phase } from "./schema";
 

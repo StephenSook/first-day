@@ -3,7 +3,7 @@ import { ConvexError } from "convex/values";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
-import { ERASED } from "../convex/messages";
+import { ERASED } from "../convex/text";
 import { jobFor } from "../jobs";
 import type { Job } from "../jobs/types";
 import { pictureFile, usePlayable, voiceFile, type Line } from "./assets";

@@ -2,7 +2,7 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
-import { ERASED } from "../../convex/messages";
+import { ERASED } from "../../convex/text";
 import * as report from "../../convex/report";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";

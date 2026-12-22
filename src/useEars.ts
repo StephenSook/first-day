@@ -2,7 +2,7 @@ import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
-import { ERASED } from "../convex/messages";
+import { ERASED } from "../convex/text";
 import type { Job } from "../jobs/types";
 import { listen } from "./ears";
 import type { Keys } from "./keys";
