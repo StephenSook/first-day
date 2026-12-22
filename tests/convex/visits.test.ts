@@ -6,7 +6,10 @@ import { bread } from "../../jobs/bread";
 import { garden } from "../../jobs/garden";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
-import { KEEP_DAYS } from "../../convex/visits";
+import { ERASED } from "../../convex/messages";
+import { KEEP_DAYS, REFUSE_DAYS } from "../../convex/visits";
+
+const DAY = 24 * 60 * 60 * 1000;
 
 const keys = (n = 1) => ({
   token: `token-${n}`.padEnd(32, "x"),
@@ -180,6 +183,46 @@ describe("limits and erasing", () => {
       expect(await t.mutation(internal.visits.sweep, {})).toBe(1);
       const left = await t.run((ctx) => ctx.db.query("visits").collect());
       expect(left.map((v) => v.token)).toEqual([keys(2).token]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("an erased visit's keys never open a visit again, and what is kept holds no key or word", async () => {
+    const { t, visit, say, film } = start();
+    await say(0, "other way up");
+    await t.mutation(api.visits.erase, { token: visit.token });
+    // A screen still holding the keys cannot bring it back, so a film link never shows a newer visit.
+    await expect(say(0, "other way up")).rejects.toThrow(ERASED);
+    await expect(
+      t.mutation(api.visits.open, { ...keys(3), filmKey: visit.filmKey }),
+    ).rejects.toThrow(ERASED);
+    await expect(t.mutation(api.visits.open, { ...keys(4), token: visit.token })).rejects.toThrow(
+      ERASED,
+    );
+    expect(await film()).toBeNull();
+    const kept = await t.run((ctx) => ctx.db.query("erased").collect());
+    expect(kept).toHaveLength(2);
+    for (const row of kept) {
+      expect(row.key).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(row)).not.toMatch(/token-1|film-1|other way up/);
+    }
+  });
+
+  test("keys the nightly sweep erased stay refused for over a year, then are let go", async () => {
+    vi.useFakeTimers();
+    try {
+      const { t, say } = start();
+      await say(0, "other way up");
+      vi.advanceTimersByTime((KEEP_DAYS + 1) * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      await expect(say(0, "other way up")).rejects.toThrow(ERASED);
+      vi.advanceTimersByTime((REFUSE_DAYS - 1) * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      expect(await t.run((ctx) => ctx.db.query("erased").collect())).toHaveLength(2);
+      vi.advanceTimersByTime(2 * DAY);
+      await t.mutation(internal.visits.sweep, {});
+      expect(await t.run((ctx) => ctx.db.query("erased").collect())).toEqual([]);
     } finally {
       vi.useRealTimers();
     }

@@ -1,7 +1,9 @@
 import { useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
+import { ERASED } from "../convex/messages";
 import { jobFor } from "../jobs";
 import { pictureFile, voiceFile, type Line } from "./assets";
 import { glide } from "./calm";
@@ -172,7 +174,10 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
-    work.catch(() => {
+    work.catch((error: unknown) => {
+      // This visit was erased, here or on another screen, and its keys never open it again. The
+      // screen starts a new visit instead, the same as Start again.
+      if (error instanceof ConvexError && error.data === ERASED) return onStartAgain();
       setTrouble("That didn't reach him. Try once more.");
       undo?.();
     });
