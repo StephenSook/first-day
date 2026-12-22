@@ -17,8 +17,13 @@ export function CopyLink({
   const [said, setSaid] = useState<string>();
   const send = async () => {
     if (share && navigator.share && matchMedia("(pointer: coarse)").matches) {
-      // Closing the share sheet without choosing anything is not an error worth showing.
-      return navigator.share({ title: share, url: link }).catch(() => undefined);
+      try {
+        return await navigator.share({ title: share, url: link });
+      } catch (error) {
+        // Closing the share sheet without choosing anything is not an error worth showing.
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Any other refusal copies the link instead.
+      }
     }
     try {
       await navigator.clipboard.writeText(link);
