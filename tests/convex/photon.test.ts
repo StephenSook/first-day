@@ -235,7 +235,7 @@ test("only the exact switch value enables texting", async () => {
   expect(calls).toEqual([]);
 });
 
-test("new and reused seats give only the line and keep the original film and expiry", async () => {
+test("a seat answers only its own visit: a repeat ask gets the line, another visit is refused", async () => {
   const t = await start();
   await visit(t, other);
   expect(await ask(t)).toBe(line);
@@ -249,7 +249,11 @@ test("new and reused seats give only the line and keep the original film and exp
     expiresAt: Math.floor(seat._creationTime) + 30 * minute,
   });
   vi.advanceTimersByTime(minute);
-  expect(await t.action(api.photonSeats.optIn, { ...other, number: handle })).toBe(line);
+  // Another visit can neither take nor share a number that is waiting for a film.
+  await expect(t.action(api.photonSeats.optIn, { ...other, number: handle })).rejects.toThrow(
+    "Texting is busy",
+  );
+  expect(await ask(t, handle)).toBe(line);
   expect(await seats(t)).toEqual([seat]);
   expect(calls).toEqual([
     { method: "POST", path: assignments, key: seat._id, body: { handle } },

@@ -73,9 +73,14 @@ export const claim = internalMutation({
       .withIndex("by_expiry", (q) => q.gt("expiresAt", now))
       .take(SEATS);
     if (active.length >= SEATS) throw new ConvexError(BUSY);
-    // Anyone can type a number. A repeat ask cannot change a live film or extend its life.
+    // Anyone can type a number. A repeat ask cannot change a live film or extend its life, and
+    // another visit gets the same refusal as a full line: otherwise someone could type a
+    // stranger's number first and have the stranger's text bring back their film.
     const seat = await seatFor(ctx, handleKey);
-    if (seat && seat.expiresAt > now) return { seatId: seat._id, assignmentId: seat.assignmentId };
+    if (seat && seat.expiresAt > now) {
+      if (seat.filmKey !== filmKey) throw new ConvexError(BUSY);
+      return { seatId: seat._id, assignmentId: seat.assignmentId };
+    }
     // The old film has expired. Transfer its assignment without queuing a release.
     if (seat) {
       await ctx.db.delete("photonSeats", seat._id);
