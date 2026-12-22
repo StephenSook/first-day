@@ -1,58 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api";
 import { garden } from "../jobs/garden";
 import { start } from "./start";
+import { between } from "./wire";
 
 /** The local backend these tests run against (playwright.config.ts), never a cloud deployment. */
 const local = new ConvexHttpClient("http://127.0.0.1:3210");
-
-/**
- * Sits between the page and the backend. `hold()` keeps back the live updates of the page's
- * queries, so the page has not yet seen an erase when it answers. `release()` lets them through.
- * `holdNextTell()` keeps back the server's reply to the next correction until `held()` is called.
- */
-async function between(page: Page) {
-  const state = {
-    holding: false,
-    tellHeld: false,
-    held: undefined as (() => void) | undefined,
-    queue: [] as (() => void)[],
-  };
-  await page.routeWebSocket(/:3210\/api\/.+\/sync/, (ws) => {
-    const server = ws.connectToServer();
-    const waiting = new Set<number>();
-    ws.onMessage((message) => {
-      const sent =
-        typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
-      if (state.tellHeld && sent.type === "Mutation" && /^visits(\.js)?:tell$/.test(sent.udfPath)) {
-        state.tellHeld = false;
-        waiting.add(sent.requestId);
-      }
-      server.send(message);
-    });
-    server.onMessage((message) => {
-      const got = typeof message === "string" && message.startsWith("{") ? JSON.parse(message) : {};
-      if (got.type === "MutationResponse" && waiting.has(got.requestId)) {
-        waiting.delete(got.requestId);
-        state.held = () => ws.send(message);
-        return;
-      }
-      if (state.holding && got.type === "Transition")
-        return void state.queue.push(() => ws.send(message));
-      ws.send(message);
-    });
-  });
-  return {
-    hold: () => void (state.holding = true),
-    release: () => {
-      state.holding = false;
-      for (const send of state.queue.splice(0)) send();
-    },
-    holdNextTell: () => void (state.tellHeld = true),
-    held: () => state.held,
-  };
-}
 
 test("a screen still holding an erased visit's keys starts a new visit, and the old film link stays empty", async ({
   page,
@@ -159,8 +113,8 @@ test("a second screen whose visit is erased by the first starts a new visit", as
 
   const phone = await (await browser.newContext()).newPage();
   await phone.goto(`/#with=${first.token}.${first.filmKey}`);
-  // The phone is on the same visit, already told the first step.
-  await expect(phone.locator(".says")).toContainText(dig.learned);
+  // The phone is on the same visit: the first step's note is in its notebook too.
+  await expect(phone.locator(".notebook li").first()).toHaveAttribute("data-done", "");
 
   await page.getByRole("button", { name: "Start again" }).click();
   await local.mutation(api.visits.erase, { token: first.token });
