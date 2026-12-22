@@ -20,8 +20,8 @@ export function MadePage() {
       <main>
         <h1>How he was made</h1>
         <p className="lead">
-          A script made every picture and clip once, before anybody visits. The app never calls
-          Hedra while you visit. Each cost below is what Hedra charged for that job.
+          A script made every picture and clip before anybody visits. The app never calls Hedra
+          while you visit. Each cost below is what Hedra charged for that job.
         </p>
         <dl className="tiles">
           <div>
@@ -59,8 +59,8 @@ export function MadePage() {
             it is done. The script is <code>scripts/make_clips.py</code>.
           </li>
           <li>
-            AssemblyAI text to speech read each of his lines once. When you talk, AssemblyAI turns
-            your words into text as you speak. First Day never stores sound.
+            AssemblyAI text to speech read each of his lines ahead of time. When you talk,
+            AssemblyAI turns your words into text as you speak. First Day never stores sound.
           </li>
         </ul>
         {JOBS.map((job) => (

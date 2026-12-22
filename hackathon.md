@@ -19,21 +19,22 @@
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
-- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`, and the `/made` page shows them: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
+- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
 
 ## Log
 
 ### 2026-12-21 - 5b52161
 
 Built the whole visit: five gardening mistakes, typing, tapping and talking, a notebook that keeps
-the person's exact words, a film and a card at the end, a second screen that shows the same moment,
+the person's own words, a film and a card at the end, a second screen that shows the same moment,
 and erasing. Convex features: schema, indexes, queries, mutations, an action, a cron and two
 components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
 
 ### 2026-12-21 - 2e951df
 
 Tied the microphone to a real, unfinished visit and gave every group of callers its own limits, so
-one script can't shut other people out (`convex/speech.ts`, `convex/caller.ts`, `convex/limits.ts`).
+callers from one address can't use up what everybody shares (`convex/speech.ts`, `convex/caller.ts`,
+`convex/limits.ts`).
 Added automatic checks, a deploy script and a check of the live site (`.github/workflows/ci.yml`,
 `scripts/deploy.sh`, `e2e-live/smoke.spec.ts`).
 
@@ -83,7 +84,7 @@ are floors in `tests/convex/listen.test.ts`. All sentences are model-written, no
 
 ### 2026-12-21 - a2497b5
 
-A How he was made page at `/made` shows every Hedra job: each picture and clip, its model, what
+A How he was made page at `/made` shows each picture and clip the app uses: its model, what
 Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now in the repo. The
 totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
 `public/clips` to its job and checks that each clip starts on the picture before it. The front page
@@ -109,8 +110,9 @@ comes back up to show the film (`src/Film.tsx`, `e2e/opening.spec.ts`, `e2e/fina
 
 The text check also fails on words that tell somebody they were not understood, such as "say that
 again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`). Four claims were
-reworded to match the code: there are three set jobs, the film link lasts as long as the visit, only
-the end of a visit erases it at once, and the talk timing includes the sentence itself.
+reworded to match the code: there are three set jobs, the film link lasts as long as the visit, the
+button that erases a visit at once is shown only at the end, and the talk timing includes the
+sentence itself.
 
 ### 2026-12-21 - 17ee665 to 0cb89cb
 
