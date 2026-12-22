@@ -122,7 +122,6 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
       while (waiting.length) line.send(joined(waiting.splice(0, PIECES)));
     };
     line.onmessage = ({ data }: MessageEvent<string>) => {
-      worked = true;
       let said: { type?: string; transcript?: string; end_of_turn?: boolean } | null;
       try {
         said = JSON.parse(data);
@@ -130,7 +129,9 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
         // A broken message is skipped. Thrown, its text (someone's words) would be in the error.
         return;
       }
-      if (said?.type !== "Turn" || !said.transcript || !open) return;
+      if (said?.type !== "Turn" || !open) return;
+      worked = true;
+      if (!said.transcript) return;
       waitForSpeech();
       if (said.end_of_turn) heard.onSentence(said.transcript);
       else heard.onWords(said.transcript);
