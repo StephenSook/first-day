@@ -1,8 +1,9 @@
 # First Day
 
-Visits with Dad go quiet, so a cartoon beginner turns up and does his old job all wrong. Dad tells
-him how it's really done. The beginner writes it down in Dad's words, then does it right. The family
-keeps a short film and a card.
+Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a
+sunflower, baking bread or painting a fence. Dad tells him how it's really done. The beginner writes
+it down in Dad's words, then does it right. At the end the family gets a short film to send and a
+card to print.
 
 Try it: https://wary-mule-300.convex.site
 
@@ -41,8 +42,10 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 
 ## What it keeps
 
-- What he writes in the notebook, for about 30 days after the last change. "Erase all of it"
-  removes it at once.
+- What he writes in the notebook, for about 30 days after the last change. "Erase all of it", at
+  the end of a visit, removes it at once. "Start again" begins a new visit and leaves the old one to
+  that 30-day erase, so a second screen on the old visit keeps working.
+- The film link works for as long as the visit is kept. The printed card is the copy that lasts.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - A visit can be opened only with its link. The film link can't talk to him or change anything.
 

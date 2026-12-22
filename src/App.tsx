@@ -352,7 +352,7 @@ function About() {
       </ol>
       <p>
         Only people you send a link to can see a visit. It is erased about 30 days after the last
-        change, or straight away if you ask.
+        change. At the end of a visit you can erase it at once.
       </p>
       <p>
         The drawings were made with Hedra and his voice with AssemblyAI. Both are AI.{" "}
