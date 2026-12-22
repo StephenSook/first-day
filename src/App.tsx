@@ -174,7 +174,7 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
   const words = draft.step === step ? draft.words : "";
   const setWords = (words: string, typed = false) => setDraft({ step, words, typed });
   /** Typed words stay as they are: the microphone leaves the box alone until they are sent. */
-  const typing = draft.step === step && draft.typed && draft.words.trim() !== "";
+  const typing = draft.step === step && draft.typed && tidy(draft.words) !== "";
   /** The step the sentence being spoken began on, while he was waiting for an answer. */
   const began = useRef<number | "busy">(undefined);
 
@@ -405,7 +405,10 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                   ears.start();
                 },
               }}
-              onTell={say}
+              // With the microphone on, the box can hold typed words too. They are sent as typed.
+              onTell={(words, how, from) =>
+                say(words, how === "spoken" && typing ? "typed" : how, from)
+              }
               onLetHim={() => {
                 setWords("");
                 answered.current = step;

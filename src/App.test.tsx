@@ -43,11 +43,11 @@ vi.mock("./voice", () => ({
 vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
 // The microphone itself is not started here. Its callbacks are kept, to hand the page words.
 type Heard = { onWords: (words: string) => void; onSentence: (words: string) => void };
-const ears = vi.hoisted(() => ({ heard: undefined as Heard | undefined }));
+const ears = vi.hoisted(() => ({ heard: undefined as Heard | undefined, state: "off" }));
 vi.mock("./useEars", () => ({
   useEars: (_keys: unknown, _job: unknown, heard: Heard) => {
     ears.heard = heard;
-    return { state: "off", start: () => undefined, stop: () => undefined };
+    return { state: ears.state, start: () => undefined, stop: () => undefined };
   },
 }));
 
@@ -490,4 +490,36 @@ test("a texting code that has run out offers a new one", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("words typed while the microphone is on are sent as typed, and kept if they don't arrive", async () => {
+  ears.state = "on";
+  try {
+    write.mockRejectedValue(new Error("offline"));
+    keepJob(keys, bread.slug);
+    get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+    render(<App />);
+    const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+    fireEvent.change(box, { target: { value: "In the bowl, not on your head" } });
+    await act(async () => {
+      fireEvent.click(button("Tell him"));
+    });
+    expect(write.mock.lastCall?.[0]).toMatchObject({ how: "typed" });
+    // They didn't arrive, so they are back in the box, and the microphone leaves them there.
+    expect(box.value).toBe("In the bowl, not on your head");
+    act(() => ears.heard!.onWords("the flour"));
+    expect(box.value).toBe("In the bowl, not on your head");
+  } finally {
+    ears.state = "off";
+  }
+});
+
+test("a box holding only invisible characters still takes the microphone's words", () => {
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  render(<App />);
+  const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+  fireEvent.change(box, { target: { value: "\u200b" } });
+  act(() => ears.heard!.onWords("the flour"));
+  expect(box.value).toBe("the flour");
 });
