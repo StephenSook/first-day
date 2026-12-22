@@ -1,3 +1,5 @@
+import { useQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
 import type { Job } from "../jobs/types";
 
 /** The lines he says in every job. They live in `public/voice` itself. */
@@ -6,13 +8,26 @@ export const SHARED = ["write", "look", "which"] as const;
 /** One of his lines, recorded once: a shared one, or a step key and "-doing" or "-learned". */
 export type Line = (typeof SHARED)[number] | `${string}-doing` | `${string}-learned`;
 
-// Every other file lives in a folder named after its job. These are the only places that know it.
+/** Keep the catalog unchanged. Only the copy passed to the visit or film holds URLs. */
+export function usePlayable(job: Job | null | undefined) {
+  const media = useQuery(api.hedra.media, job?.media === "backend" ? { slug: job.slug } : "skip");
+  if (job?.media !== "backend") return job;
+  return media && { ...job, media };
+}
+
+function stored(job: Job, name: string) {
+  const url = typeof job.media === "object" && job.media[`${job.slug}/${name}`];
+  if (!url) throw new Error(`Missing media for ${job.slug}/${name}`);
+  return url;
+}
 
 /** A still: "start", or a step key and "-wrong" or "-right". */
-export const pictureFile = (job: Job, name: string) => `/clips/${job.slug}/${name}.webp`;
+export const pictureFile = (job: Job, name: string) =>
+  job.media ? stored(job, name === "start" ? "0-start" : name) : `/clips/${job.slug}/${name}.webp`;
 
 /** A clip of him: a step key and "-wrong" or "-right". */
-export const clipFile = (job: Job, name: string) => `/clips/${job.slug}/${name}.mp4`;
+export const clipFile = (job: Job, name: string) =>
+  job.media ? stored(job, `clip-${name}`) : `/clips/${job.slug}/${name}.mp4`;
 
 export const voiceFile = (job: Job, line: Line) =>
   (SHARED as readonly string[]).includes(line)

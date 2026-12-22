@@ -64,6 +64,7 @@ function browser() {
       socket!.onopen?.();
     },
     say: (message: object) => socket!.onmessage?.({ data: JSON.stringify(message) }),
+    sayRaw: (data: string) => socket!.onmessage?.({ data }),
     connected: () => !!socket,
     /** What the socket was opened with. */
     asked: () => new URL(address).searchParams,
@@ -76,6 +77,19 @@ describe("listen", () => {
   let page: ReturnType<typeof browser>;
   beforeEach(() => (page = browser()));
   afterEach(() => vi.unstubAllGlobals());
+
+  test("skips a broken message without throwing its words", async () => {
+    const heard = ears();
+    const close = listen(garden, async () => "token", heard);
+    page.allow();
+    await vi.waitFor(() => expect(page.connected()).toBe(true));
+    page.connect();
+    expect(() => page.sayRaw('{"type":"Turn","transcript":"plant the marigold')).not.toThrow();
+    expect(() => page.sayRaw("null")).not.toThrow();
+    page.say({ type: "Turn", transcript: "Roots down.", end_of_turn: true });
+    expect(heard.onSentence).toHaveBeenCalledExactlyOnceWith("Roots down.");
+    close();
+  });
 
   test("passes on words, then the finished sentence", async () => {
     const heard = ears();

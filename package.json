@@ -28,12 +28,14 @@
     "@fontsource/kalam": "5.3.1",
     "@fontsource/young-serif": "5.3.1",
     "@photon-ai/api": "0.13.0",
+    "@sentry/react": "11.29.0",
     "convex": "1.52.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "uqr": "0.1.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@edge-runtime/vm": "5.0.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.0",

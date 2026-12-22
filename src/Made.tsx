@@ -3,6 +3,7 @@ import { JOBS } from "../jobs";
 import { LEDGER, dollars, shotsFor, totals, type Entry } from "./ledger";
 
 const cost = ({ cost, seconds }: Entry) => `${dollars(cost)}, ready in ${seconds} s`;
+const scripted = JOBS.filter((job) => !job.media);
 
 /** Where the pictures, clips and his voice came from, with what each Hedra job cost. */
 export function MadePage() {
@@ -63,7 +64,7 @@ export function MadePage() {
             AssemblyAI turns your words into text as you speak. First Day never stores sound.
           </li>
         </ul>
-        {JOBS.map((job) => (
+        {scripted.map((job) => (
           <section key={job.slug} aria-labelledby={`made-${job.slug}`}>
             <h2 id={`made-${job.slug}`}>{job.title}</h2>
             <ul className="shots">

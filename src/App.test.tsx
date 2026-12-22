@@ -7,7 +7,8 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, erased, write, texting, ask } = vi.hoisted(() => ({
+const { get, erased, write, media, texting, ask } = vi.hoisted(() => ({
+  media: vi.fn<(slug: string) => Record<string, string> | null | undefined>(),
   texting: vi.fn(),
   ask: vi.fn(),
   get: vi.fn<(token: string) => Visit | null | undefined>(),
@@ -17,10 +18,15 @@ const { get, erased, write, texting, ask } = vi.hoisted(() => ({
 vi.mock("convex/react", async () => {
   const { getFunctionName } = await import("convex/server");
   return {
-    useQuery: (query: Parameters<typeof getFunctionName>[0], args: { token: string } | "skip") => {
+    useQuery: (
+      query: Parameters<typeof getFunctionName>[0],
+      args: { token: string; slug: string } | "skip",
+    ) => {
       if (args === "skip") return undefined;
-      if (getFunctionName(query) === "photonSeats:status") return texting();
-      return getFunctionName(query) === "visits:erased" ? erased(args.token) : get(args.token);
+      const name = getFunctionName(query);
+      if (name === "hedra:media") return media(args.slug);
+      if (name === "photonSeats:status") return texting();
+      return name === "visits:erased" ? erased(args.token) : get(args.token);
     },
     useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
     useAction: () => ask,
@@ -60,6 +66,44 @@ afterEach(() => {
   history.replaceState(null, "", "/");
   sessionStorage.clear();
   localStorage.clear();
+});
+
+test("a backend job appears only when ready and plays from storage", ({ onTestFinished }) => {
+  // Use the same steps as bread without adding a job to the shipped catalog.
+  bread.media = "backend";
+  onTestFinished(() => {
+    delete bread.media;
+  });
+  const page = render(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(screen.queryByText(bread.title)).toBeNull();
+  expect(media).toHaveBeenCalledWith(bread.slug);
+  media.mockReturnValue(null);
+  page.rerender(<App />);
+  expect(screen.queryByText(bread.title)).toBeNull();
+  const urls: Record<string, string> = { "bread/0-start": "https://storage.test/start" };
+  for (const { key } of bread.steps) {
+    for (const kind of ["wrong", "right"]) {
+      urls[`bread/${key}-${kind}`] = `https://storage.test/${key}-${kind}`;
+      urls[`bread/clip-${key}-${kind}`] = `https://storage.test/video-${key}-${kind}`;
+    }
+  }
+  media.mockReturnValue(urls);
+  page.rerender(<App />);
+  const pick = button(bread.title);
+  expect(pick.querySelector("img")?.src).toBe(urls["bread/0-start"]);
+  fireEvent.click(pick);
+  expect(page.container.querySelector(".stage img")?.getAttribute("src")).toBe(
+    urls["bread/1-flour-wrong"],
+  );
+  expect(bread.media).toBe("backend");
+  page.unmount();
+  history.replaceState(null, "", "/film#test");
+  get.mockReturnValue(visit(bread.slug));
+  render(<App />);
+  expect(screen.getByAltText(bread.steps[0].fixed).getAttribute("src")).toBe(
+    urls["bread/1-flour-right"],
+  );
 });
 
 test("Two screens only offers the link once the visit has opened", async () => {

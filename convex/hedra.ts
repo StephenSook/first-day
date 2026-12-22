@@ -1,0 +1,536 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  query,
+  type QueryCtx,
+} from "./_generated/server";
+import { specs, type LookSpec } from "./hedraSpecs";
+
+declare const process: { env: Record<string, string | undefined> };
+
+const API = "https://api.hedra.com/v3";
+const POLL_MS = 5000;
+const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
+
+const LOOK =
+  "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. ";
+const MAN =
+  "One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. ";
+const RULES = "No text, no letters, no logos, no other people. ";
+const MOVE =
+  "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. ";
+const SAME =
+  "The same man, in the same clothes and the same drawing style as the reference picture, now in a new place. ";
+
+const asset = (asset_id: string) => ({ source: "asset", asset_id });
+type Item = { name: string; model: string; input: Record<string, unknown> };
+
+/** The pictures in order, then the two sets of clips from scripts/make_clips.py. */
+export function planFor(spec: LookSpec): Item[] {
+  const { slug, scene, keep, start, man, steps } = spec;
+  if (!man.trim()) throw new ConvexError("The garden picture needs a Hedra asset id.");
+  const first = { ref: `${slug}/0-start` };
+  const picture = (prompt: string, images: (typeof first | ReturnType<typeof asset>)[]) => ({
+    prompt: LOOK + MAN + scene.trimEnd() + " " + RULES + prompt,
+    aspect_ratio: "16:9",
+    resolution: "1K",
+    images,
+  });
+  const pictures: Item[] = [
+    { name: first.ref, model: "nano-banana-3", input: picture(SAME + start, [asset(man)]) },
+  ];
+  const clips: Record<"wrong" | "right", Item[]> = { wrong: [], right: [] };
+  let previous = first;
+  for (const step of steps) {
+    for (const kind of ["wrong", "right"] as const) {
+      const key = `${step.key}-${kind}`;
+      const next = { ref: `${slug}/${key}` };
+      pictures.push({
+        name: next.ref,
+        model: "nano-banana-3",
+        input: picture(
+          keep.trimEnd() + " " + step[kind],
+          previous === first ? [first] : [first, previous],
+        ),
+      });
+      clips[kind].push({
+        name: `${slug}/clip-${key}`,
+        model: "minimax-h3-max-turbo",
+        input: {
+          prompt: MOVE + step[`${kind}Move`],
+          resolution: "768p",
+          duration_ms: 5000,
+          start_image: previous,
+          end_image: next,
+        },
+      });
+      previous = next;
+    }
+  }
+  return [...pictures, ...clips.wrong, ...clips.right];
+}
+
+const plan = (slug: string) => (Object.hasOwn(specs, slug) ? planFor(specs[slug]) : null);
+
+function dollars(value: unknown) {
+  if (typeof value === "string" && /^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))
+    return Number(value);
+  return typeof value === "number" ? value : NaN;
+}
+
+/** A different currency or an unfamiliar price must stop a submission. */
+export function money(reply: unknown): number {
+  if (reply && typeof reply === "object" && !Array.isArray(reply)) {
+    const fields = reply as Record<string, unknown>;
+    if (
+      "currency" in fields &&
+      (typeof fields.currency !== "string" || fields.currency.toUpperCase() !== "USD")
+    )
+      throw new ConvexError("Price is not in dollars.");
+    for (const key of ["estimated_cost", "cost", "amount", "price", "total"]) {
+      const value = fields[key];
+      if (value == null) continue;
+      if (typeof value === "object") return money(value);
+      const amount = dollars(value);
+      if (Number.isFinite(amount) && amount >= 0) return amount;
+      break;
+    }
+  }
+  throw new ConvexError("Cannot read a Hedra price.");
+}
+
+function capUsd() {
+  const cap = dollars(process.env.HEDRA_CAP_USD);
+  if (!Number.isFinite(cap) || cap <= 0)
+    throw new ConvexError("Set HEDRA_CAP_USD to a positive dollar amount.");
+  return cap;
+}
+
+const byName = (ctx: QueryCtx, name: string) =>
+  ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.eq("name", name))
+    .unique();
+
+// Add the decimal amounts exactly. Binary addition can reject a $0.10 + $0.20 reservation
+// at a $0.30 cap, and rounding to cents would lose Hedra's fractions of a cent.
+type Amount = number | { pending: number; cost?: number };
+
+function exact(value: number, quarters: bigint) {
+  const [mantissa, exponent] = value.toExponential().split("e");
+  const digits = mantissa.replace(".", "");
+  return { quarters: BigInt(digits) * quarters, places: digits.length - 1 - Number(exponent) };
+}
+
+function overCap(cap: number, amounts: Amount[]) {
+  // Count in quarters so the 25% margin is exact too. A job still in flight counts at the larger
+  // of 125% of its estimate and what Hedra has charged so far.
+  const groups = [cap, ...amounts].map((amount) =>
+    typeof amount === "number"
+      ? [exact(amount, 4n)]
+      : [exact(amount.pending, 5n), ...(amount.cost === undefined ? [] : [exact(amount.cost, 4n)])],
+  );
+  const precision = Math.max(...groups.flat().map(({ places }) => places));
+  const [limit, ...units] = groups.map((group) =>
+    group
+      .map(({ quarters, places }) => quarters * 10n ** BigInt(precision - places))
+      .reduce((a, b) => (a > b ? a : b)),
+  );
+  return units.reduce((sum, amount) => sum + amount, 0n) > limit;
+}
+
+export const named = internalQuery({
+  args: { name: v.string() },
+  handler: (ctx, { name }) => byName(ctx, name),
+});
+
+export const get = internalQuery({
+  args: { id: v.id("hedraJobs") },
+  handler: (ctx, { id }) => ctx.db.get("hedraJobs", id),
+});
+
+/**
+ * What each row holds against the cap. A job is held at 125% of its estimate, or its charge if
+ * that is larger, until its price is known: while it is reserved or sent, and for good once it
+ * ends (done, failed or timed out) without a readable final price from Hedra. 65 of 65 earlier
+ * Hedra charges were at or under their estimate. The cap limits what is held, not Hedra's bill:
+ * Hedra could still charge more than 125%, and the prepaid Hedra wallet is the hard stop.
+ */
+const held = (row: Doc<"hedraJobs">): Amount =>
+  row.status === "reserved" || row.status === "sent" || row.unpriced
+    ? { pending: row.estimate, cost: row.cost }
+    : Math.max(row.estimate, row.cost ?? 0);
+
+export const reserve = internalMutation({
+  args: { name: v.string(), model: v.string(), input: v.string(), estimate: v.number() },
+  handler: async (ctx, args) => {
+    const existing = await byName(ctx, args.name);
+    if (existing) return existing;
+    const cap = capUsd();
+    // No paid job is free, so a zero estimate would hold nothing for a real charge.
+    if (!Number.isFinite(args.estimate) || args.estimate <= 0)
+      throw new ConvexError("Invalid Hedra estimate.");
+    // Convex retries this whole mutation if another reservation or charge changes the total.
+    const rows = await ctx.db.query("hedraJobs").collect();
+    if (overCap(cap, [...rows.map(held), { pending: args.estimate }]))
+      throw new ConvexError("over the Hedra cap");
+    const id = await ctx.db.insert("hedraJobs", {
+      ...args,
+      status: "reserved",
+      idem: `first-day-${args.name.replaceAll("/", "-")}-${Date.now()}`,
+    });
+    return (await ctx.db.get("hedraJobs", id))!;
+  },
+});
+
+function apiKey() {
+  const key = process.env.HEDRA_API_KEY?.trim();
+  if (!key) throw new ConvexError("HEDRA_API_KEY is not set.");
+  return key;
+}
+
+class HedraHttpError extends ConvexError<string> {
+  constructor(readonly status: number) {
+    super(`Hedra returned HTTP ${status}.`);
+  }
+}
+
+async function request(key: string, path: string, body?: object) {
+  const response = await fetch(API + path, {
+    signal: AbortSignal.timeout(30000),
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+    redirect: "error",
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) throw new HedraHttpError(response.status);
+  try {
+    return await response.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
+// sentAt and the first poll are written together. An active job needs no second poll.
+const needsPoll = (row: Doc<"hedraJobs">) =>
+  row.status === "reserved" || (row.status === "sent" && row.sentAt === undefined);
+
+/**
+ * Takes the 60-second lease to send one reserved job, and returns its owner token, or null if
+ * the row is not the one the sender read (redo renamed it), is already sent, or is leased. The
+ * cap is checked again here: a retry can come after other jobs were charged more.
+ */
+export const claim = internalMutation({
+  args: { id: v.id("hedraJobs"), name: v.string() },
+  handler: async (ctx, { id, name }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    const now = Date.now();
+    if (row?.name !== name || row.status !== "reserved" || row.jobId) return null;
+    if ((row.submittingUntil ?? 0) > now) return null;
+    const rows = await ctx.db.query("hedraJobs").collect();
+    if (overCap(capUsd(), rows.map(held))) throw new ConvexError("over the Hedra cap");
+    const lease = crypto.randomUUID();
+    await ctx.db.patch("hedraJobs", id, { submittingUntil: now + 60000, lease });
+    return lease;
+  },
+});
+
+export const submitError = internalMutation({
+  args: { id: v.id("hedraJobs"), error: v.string(), refused: v.boolean(), lease: v.string() },
+  handler: async (ctx, { id, error, refused, lease }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    // A late answer to an old lease never touches a newer sender's.
+    if (row?.status !== "reserved" || row.jobId || row.lease !== lease) return;
+    await ctx.db.patch(
+      "hedraJobs",
+      id,
+      refused
+        ? {
+            error,
+            status: "failed",
+            doneAt: Date.now(),
+            submittingUntil: undefined,
+            lease: undefined,
+          }
+        : // Hedra answered, so a retry with the same key may go at once.
+          { error, submittingUntil: undefined, lease: undefined },
+    );
+  },
+});
+
+export const sent = internalMutation({
+  args: { id: v.id("hedraJobs"), jobId: v.string() },
+  handler: async (ctx, { id, jobId }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (!row || !needsPoll(row)) return;
+    await ctx.db.patch("hedraJobs", id, {
+      jobId,
+      sentAt: Date.now(),
+      status: "sent",
+      submittingUntil: undefined,
+      lease: undefined,
+      error: undefined,
+    });
+    await ctx.scheduler.runAfter(0, internal.hedra.poll, { id, tries: 0 });
+  },
+});
+
+export const make = internalAction({
+  args: {
+    name: v.string(),
+    model: v.string(),
+    input: v.union(v.string(), v.record(v.string(), v.any())),
+  },
+  handler: async (ctx, { name, model, input }): Promise<void> => {
+    let row: Doc<"hedraJobs"> | null = await ctx.runQuery(internal.hedra.named, { name });
+    // A failed item stops the run, so nothing after it is made as if it were fine.
+    if (row?.status === "failed")
+      throw new ConvexError(`${name} failed (${row.error ?? "no reason given"}). Redo it first.`);
+    if (row && !needsPoll(row)) return;
+    capUsd();
+    if (!row) {
+      const data = typeof input === "string" ? JSON.parse(input) : input;
+      const estimate = money(
+        await request(apiKey(), `/models/${encodeURIComponent(model)}/estimate`, { input: data }),
+      );
+      row = await ctx.runMutation(internal.hedra.reserve, {
+        name,
+        model,
+        input: JSON.stringify(data),
+        estimate,
+      });
+      // Another run can make and fail the same item while this one waits for its estimate.
+      if (row.status === "failed")
+        throw new ConvexError(`${name} failed (${row.error ?? "no reason given"}). Redo it first.`);
+    }
+    if (!needsPoll(row)) return;
+    // A lost reply leaves the original model, input and key together for the next run.
+    let jobId = row.jobId;
+    if (!jobId) {
+      const id = row._id;
+      const key = apiKey();
+      // Another run is sending it now. Stop here, so advance never goes past an unsent job.
+      const lease = await ctx.runMutation(internal.hedra.claim, { id, name });
+      if (!lease) throw new ConvexError(`${name} is being sent. Try again in a minute.`);
+      try {
+        const reply = await request(key, `/models/${encodeURIComponent(row.model)}`, {
+          input: JSON.parse(row.input),
+          idempotency_key: row.idem,
+        });
+        jobId = reply?.job_id;
+      } catch (cause) {
+        // No reply (a timeout, a lost connection): the job may exist, so the lease stays and a
+        // later run resends with the same key.
+        if (!(cause instanceof HedraHttpError)) throw cause;
+        // A bad request is final. A bad key, a busy server or a limit is fixed and sent again.
+        const refused = [400, 404, 422].includes(cause.status);
+        const error = refused
+          ? `Hedra refused the job (HTTP ${cause.status}).`
+          : `Hedra returned HTTP ${cause.status}.`;
+        await ctx.runMutation(internal.hedra.submitError, { id, error, refused, lease });
+        throw new ConvexError(error);
+      }
+      if (typeof jobId !== "string" || !jobId.trim()) {
+        const error = "No job id in Hedra's reply.";
+        await ctx.runMutation(internal.hedra.submitError, { id, error, refused: false, lease });
+        throw new ConvexError(error);
+      }
+    }
+    await ctx.runMutation(internal.hedra.sent, { id: row._id, jobId });
+  },
+});
+
+/** A charge counts even if we cannot get the file yet. */
+export const charge = internalMutation({
+  args: { id: v.id("hedraJobs"), cost: v.number() },
+  handler: async (ctx, { id, cost }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (row?.status === "sent" && Number.isFinite(cost) && cost >= 0 && cost > (row.cost ?? -1))
+      await ctx.db.patch("hedraJobs", id, { cost });
+  },
+});
+
+export const finish = internalMutation({
+  args: {
+    id: v.id("hedraJobs"),
+    // Whether the reply that ended the job carried a readable price.
+    priced: v.boolean(),
+    result: v.union(
+      v.object({ error: v.string() }),
+      v.object({ storageId: v.id("_storage"), assetId: v.string() }),
+    ),
+  },
+  handler: async (ctx, { id, priced, result }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (row?.status !== "sent") {
+      if ("storageId" in result && result.storageId !== row?.storageId)
+        await ctx.storage.delete(result.storageId);
+      return;
+    }
+    const failed = "error" in result;
+    await ctx.db.patch("hedraJobs", id, {
+      ...result,
+      unpriced: priced ? undefined : true,
+      submittingUntil: undefined,
+      lease: undefined,
+      doneAt: Date.now(),
+      status: failed ? "failed" : "done",
+    });
+    if (!failed)
+      await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug: row.name.split("/")[0] });
+  },
+});
+
+const failedStatuses = new Set(["FAILED", "CANCELLED", "CANCELED", "EXPIRED", "ERROR"]);
+
+export const poll = internalAction({
+  args: { id: v.id("hedraJobs"), tries: v.number() },
+  handler: async (ctx, { id, tries }): Promise<void> => {
+    const row = await ctx.runQuery(internal.hedra.get, { id });
+    if (row?.status !== "sent" || !row.jobId) return;
+    const retry = async () => {
+      if (tries >= MAX_TRIES) {
+        const error = "Hedra job timed out after 25 minutes.";
+        await ctx.runMutation(internal.hedra.finish, { id, priced: false, result: { error } });
+        throw new ConvexError(error);
+      }
+      await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, { id, tries: tries + 1 });
+    };
+    try {
+      const reply = await request(apiKey(), `/jobs/${encodeURIComponent(row.jobId)}`);
+      const output = reply.outputs?.[0];
+      // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
+      // without a currency is in dollars. A price we cannot read is skipped, never a reason to
+      // lose the file: a job that ends without one stays held at 125%.
+      let cost: number | undefined;
+      if (reply.cost != null) {
+        try {
+          cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
+        } catch {
+          cost = undefined;
+        }
+        if (cost !== undefined && cost !== row.cost)
+          await ctx.runMutation(internal.hedra.charge, { id, cost });
+      }
+      if (failedStatuses.has(reply.status) || failedStatuses.has(output?.status)) {
+        const error = String(reply.error || output?.error || "Hedra job failed.");
+        const priced = cost !== undefined;
+        await ctx.runMutation(internal.hedra.finish, { id, priced, result: { error } });
+        return;
+      }
+      if (reply.status !== "COMPLETED" || output?.status !== "COMPLETED") return retry();
+      const assetId = output.asset_id;
+      if (
+        typeof assetId !== "string" ||
+        !assetId ||
+        typeof output.url !== "string" ||
+        !URL.canParse(output.url) ||
+        new URL(output.url).protocol !== "https:"
+      )
+        return retry();
+      // The download host only gets its own URL. Never use request() here.
+      const file = await fetch(output.url, { signal: AbortSignal.timeout(120000) });
+      // A storage link may redirect, but only to another https address.
+      if (!file.ok || (file.url && new URL(file.url).protocol !== "https:")) return retry();
+      const blob = await file.blob();
+      if (!blob.size) return retry();
+      const storageId = await ctx.storage.store(blob);
+      try {
+        const priced = cost !== undefined;
+        await ctx.runMutation(internal.hedra.finish, {
+          id,
+          priced,
+          result: { storageId, assetId },
+        });
+      } catch (error) {
+        // A lost reply can hide a committed finish. Keep the file if the row owns it.
+        const latest = await ctx.runQuery(internal.hedra.get, { id });
+        if (latest?.storageId !== storageId) await ctx.storage.delete(storageId);
+        throw error;
+      }
+    } catch {
+      return retry();
+    }
+  },
+});
+
+export const ready = internalQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const items = plan(slug);
+    if (!items) throw new ConvexError("Unknown Hedra plan.");
+    const rows = await Promise.all(items.map(({ name }) => byName(ctx, name)));
+    const assets = new Map<string, string>();
+    for (const row of rows) {
+      if (row?.status === "done" && row.assetId) assets.set(row.name, row.assetId);
+    }
+    return items.flatMap(({ name, model, input }, i) => {
+      if (rows[i]?.status === "done") return [];
+      let waiting = false;
+      const json = JSON.stringify(input, (_, value) => {
+        if (!value?.ref) return value;
+        const id = assets.get(value.ref);
+        if (id) return asset(id);
+        waiting = true;
+      });
+      return waiting ? [] : [{ name, model, input: json }];
+    });
+  },
+});
+
+export const advance = internalAction({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<void> => {
+    const items = await ctx.runQuery(internal.hedra.ready, { slug });
+    // One submission at a time, so ten clips never reach Hedra in one burst. Each make only
+    // estimates and submits; the waiting happens in scheduled polls.
+    for (const item of items) await ctx.runAction(internal.hedra.make, item);
+  },
+});
+
+/**
+ * Keeps a failed or unwanted result as "<name>-old-N", so the next advance makes it again. Its
+ * reservation and charge still count against the cap. Run by hand, as the script's redo was.
+ * Force a reserved row only after checking on Hedra's dashboard that the job was never created.
+ * Later pictures and clips may already depend on a done row.
+ */
+export const redo = internalMutation({
+  args: { name: v.string(), force: v.optional(v.boolean()) },
+  handler: async (ctx, { name, force }) => {
+    const row = await byName(ctx, name);
+    if (!row) throw new ConvexError(`${name} is not in the ledger.`);
+    const sending = (row.submittingUntil ?? 0) > Date.now();
+    if (row.status === "sent" || (row.status === "reserved" && (!force || row.jobId || sending)))
+      throw new ConvexError(`${name} is still running.`);
+    if (row.status === "done" && !force)
+      throw new ConvexError(`${name} is done. Later pictures and clips may depend on it.`);
+    let n = 1;
+    while (await byName(ctx, `${name}-old-${n}`)) n++;
+    await ctx.db.patch("hedraJobs", row._id, { name: `${name}-old-${n}` });
+    return `${name}-old-${n}`;
+  },
+});
+
+/** A family can play the whole job or none of it. No ledger fields leave the backend. */
+export const media = query({
+  args: { slug: v.string() },
+  returns: v.union(v.null(), v.record(v.string(), v.string())),
+  handler: async (ctx, { slug }) => {
+    const items = plan(slug);
+    if (!items) return null;
+    const urls: Record<string, string> = {};
+    for (const { name } of items) {
+      const row = await byName(ctx, name);
+      if (row?.status !== "done" || !row.storageId) return null;
+      const url = await ctx.storage.getUrl(row.storageId);
+      if (!url) return null;
+      urls[name] = url;
+    }
+    return urls;
+  },
+});
