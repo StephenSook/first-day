@@ -18,6 +18,7 @@ import { comeBack } from "./scene";
 import { SecondScreen } from "./SecondScreen";
 import { Stage } from "./Stage";
 import { Tell } from "./Tell";
+import { TextFilm } from "./TextFilm";
 import { useEars } from "./useEars";
 import { useVisit, type How, type Visit } from "./useVisit";
 import { useVoice } from "./voice";
@@ -337,6 +338,7 @@ function Moment({ now, keys, joined, onStartAgain, onGone, ...visit }: MomentPro
                 <CopyLink link={filmLink(keys.filmKey)} share={job.title} ready={!!kept}>
                   Send the film
                 </CopyLink>
+                <TextFilm keys={keys} />
                 <button type="button" onClick={() => print()}>
                   Print the card
                 </button>

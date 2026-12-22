@@ -27,6 +27,18 @@ export default defineSchema({
     .index("by_film", ["filmKey"])
     .index("by_touched", ["touchedAt"]),
 
+  /** A place on the shared line until the person texts or half an hour passes. */
+  photonSeats: defineTable({
+    handleKey: v.string(),
+    assignmentId: v.string(),
+    filmKey: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_handle", ["handleKey"])
+    .index("by_assignment", ["assignmentId"])
+    .index("by_film", ["filmKey"])
+    .index("by_expiry", ["expiresAt"]),
+
   /**
    * What is left of an erased visit: a one-way hash of each of its two keys, and when. No words,
    * no key. While a hash is kept (REFUSE_DAYS), its key can't open a visit, so a film link sent
