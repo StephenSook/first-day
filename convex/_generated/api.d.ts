@@ -10,6 +10,8 @@
 
 import type * as caller from "../caller.js";
 import type * as crons from "../crons.js";
+import type * as hedra from "../hedra.js";
+import type * as hedraSpecs from "../hedraSpecs.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
@@ -26,6 +28,8 @@ import type {
 declare const fullApi: ApiFromModules<{
   caller: typeof caller;
   crons: typeof crons;
+  hedra: typeof hedra;
+  hedraSpecs: typeof hedraSpecs;
   http: typeof http;
   limits: typeof limits;
   listen: typeof listen;

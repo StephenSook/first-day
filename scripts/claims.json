@@ -2542,7 +2542,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(visit\\.now === null\\) return <Front onPick=\\{onPick\\} />"
+        "pattern": "if \\(visit\\.now === null \\|\\| job === null\\) return <Front onPick=\\{onPick\\} />"
       }
     ]
   },
@@ -4433,6 +4433,33 @@
     ]
   },
   {
+    "id": "hedra-backend-cap",
+    "text": "For new jobs, the backend can make pictures and clips with Hedra under a hard spending cap (`convex/hedra.ts`).",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "model: \"nano-banana-3\""
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "model: \"minimax-h3-max-turbo\""
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "process\\.env\\.HEDRA_CAP_USD"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "Math\\.max\\(row\\.estimate, row\\.cost \\?\\? 0\\)"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "throw new ConvexError\\(\"over the Hedra cap\"\\)"
+      }
+    ]
+  },
+  {
     "id": "sentry-privacy",
     "text": "The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys or the words anyone types or says.",
     "docs": ["README.md"],
@@ -4492,6 +4519,21 @@
     ]
   },
   {
+    "id": "log-hedra-reserve",
+    "text": "Added a spending check before the backend sends a new job to Hedra (`convex/hedra.ts`).",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "export const reserve = internalMutation[\\s\\S]*?overCap\\(cap, \\[\\.\\.\\.rows\\.map\\(held\\), \\{ pending: args\\.estimate \\}\\]\\)[\\s\\S]*?ctx\\.db\\.insert\\(\"hedraJobs\""
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "await ctx\\.runMutation\\(internal\\.hedra\\.reserve,[\\s\\S]*?idempotency_key: row\\.idem"
+      }
+    ]
+  },
+  {
     "id": "sentry-local",
     "text": "A local copy sends nothing to Sentry.",
     "docs": ["README.md"],
@@ -4507,6 +4549,29 @@
       {
         "file": "src/report.ts",
         "pattern": "if \\(started \\|\\| !import\\.meta\\.env\\.PROD \\|\\| location\\.host !== LIVE_HOST\\) return;[\\s\\S]*await import\\(\"\\./sentry\"\\)"
+      }
+    ]
+  },
+  {
+    "id": "log-hedra-chooser",
+    "text": "The chooser waits until Convex has every picture and clip for that job (`src/Choose.tsx`).",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/Choose.tsx",
+        "pattern": "const job = usePlayable\\(item\\);\\s*if \\(!job\\) return null;"
+      },
+      {
+        "file": "src/assets.ts",
+        "pattern": "useQuery\\(api\\.hedra\\.media,"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "for \\(const \\{ name \\} of items\\)[\\s\\S]*?row\\?\\.status !== \"done\" \\|\\| !row\\.storageId\\) return null;"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "await ctx\\.storage\\.getUrl\\(row\\.storageId\\)"
       }
     ]
   },

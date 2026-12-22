@@ -12,12 +12,14 @@ const onDisk = Object.keys(
 
 /** Every file the app asks for while it runs a job, from the first picture to his last line. */
 const wanted = JOBS.flatMap((job) => [
-  pictureFile(job, "start"),
+  ...(job.media ? [] : [pictureFile(job, "start")]),
   ...job.steps.flatMap(({ key }) => [
-    ...["wrong", "right"].flatMap((how) => [
-      clipFile(job, `${key}-${how}`),
-      pictureFile(job, `${key}-${how}`),
-    ]),
+    ...(job.media
+      ? []
+      : ["wrong", "right"].flatMap((how) => [
+          clipFile(job, `${key}-${how}`),
+          pictureFile(job, `${key}-${how}`),
+        ])),
     voiceFile(job, `${key}-doing`),
     voiceFile(job, `${key}-learned`),
   ]),
@@ -25,6 +27,21 @@ const wanted = JOBS.flatMap((job) => [
 ]);
 
 describe("pictures, clips and his voice", () => {
+  test("storage uses the plan names for pictures and clips and leaves voice files alone", () => {
+    const job = {
+      ...bread,
+      media: {
+        "bread/0-start": "https://storage.test/first",
+        "bread/1-flour-wrong": "https://storage.test/picture",
+        "bread/clip-1-flour-wrong": "https://storage.test/clip",
+      },
+    };
+    expect(pictureFile(job, "start")).toBe("https://storage.test/first");
+    expect(pictureFile(job, "1-flour-wrong")).toBe("https://storage.test/picture");
+    expect(clipFile(job, "1-flour-wrong")).toBe("https://storage.test/clip");
+    expect(voiceFile(job, "1-flour-doing")).toBe("/voice/bread/1-flour-doing.mp3");
+  });
+
   test("every file the app asks for, for every job, is there", () => {
     expect(wanted.filter((file) => !onDisk.includes(file))).toEqual([]);
   });

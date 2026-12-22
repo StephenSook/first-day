@@ -5,7 +5,8 @@ import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { ERASED } from "../convex/messages";
 import { jobFor } from "../jobs";
-import { pictureFile, voiceFile, type Line } from "./assets";
+import type { Job } from "../jobs/types";
+import { pictureFile, usePlayable, voiceFile, type Line } from "./assets";
 import { glide } from "./calm";
 import { Choose } from "./Choose";
 import { CopyLink } from "./CopyLink";
@@ -91,6 +92,7 @@ type VisitingProps = {
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
+  const job = usePlayable(visit.now && jobFor(visit.now.job));
   // Keys with no visit behind them may be keys of an erased visit (erased on another screen, or
   // after a long time). Such a screen would wait for ever, or take a first answer the server then
   // refuses, so it starts a new visit instead. Kept keys wait for the answer before showing anything.
@@ -116,12 +118,14 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
         </header>
       </main>
     );
-  if (visit.now === null) return <Front onPick={onPick} />;
+  if (visit.now === null || job === null) return <Front onPick={onPick} />;
+  if (!job) return <main className="world" aria-busy="true" />;
   // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
   // starts over from it, so no clip from the other job is left playing.
   return (
     <Moment
       key={visit.now.job}
+      job={job}
       keys={keys}
       {...visit}
       now={visit.now}
@@ -149,6 +153,7 @@ function Front({ onPick }: { onPick: (job: string) => void }) {
 }
 
 type MomentProps = Omit<ReturnType<typeof useVisit>, "now"> & {
+  job: Job;
   now: Visit;
   keys: Keys;
   joined: boolean;
@@ -157,7 +162,7 @@ type MomentProps = Omit<ReturnType<typeof useVisit>, "now"> & {
   onGone: () => void;
 };
 
-function Moment({ now, keys, joined, onStartAgain, onGone, ...visit }: MomentProps) {
+function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: MomentProps) {
   const { step, phase, asides, notes, teacher } = now;
   const { tell, letHim, next, open, sign, erase } = visit;
   const [trouble, setTrouble] = useState<string>();
@@ -170,7 +175,6 @@ function Moment({ now, keys, joined, onStartAgain, onGone, ...visit }: MomentPro
   /** The step the sentence being spoken began on, while he was waiting for an answer. */
   const began = useRef<number | "busy">(undefined);
 
-  const job = jobFor(now.job);
   const current = job.steps[step];
   // The film opens on this picture, so it is ready before the last step ends.
   if (step === job.steps.length - 1)
@@ -437,8 +441,8 @@ function About() {
 function FilmPage() {
   const [filmKey] = useState(() => location.hash.slice(1));
   const film = useQuery(api.visits.film, { filmKey });
-  if (film === undefined) return <main className="world" aria-busy="true" />;
-  const job = film && jobFor(film.job);
+  const job = usePlayable(film && jobFor(film.job));
+  if (job === undefined) return <main className="world" aria-busy="true" />;
   return (
     <div className="world" data-job={job?.slug}>
       <header>

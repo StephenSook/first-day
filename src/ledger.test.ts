@@ -22,11 +22,12 @@ describe("how he was made", () => {
   });
 
   test("every picture and clip on disk has its Hedra job, and every job but a redo has its file", () => {
-    const shots = JOBS.flatMap((job) => shotsFor(job, LEDGER));
+    const scripted = JOBS.filter((job) => !job.media);
+    const shots = scripted.flatMap((job) => shotsFor(job, LEDGER));
     const shown = shots.flatMap((shot) => [shot.picture, ...(shot.clip ? [shot.clip] : [])]).sort();
     expect(shown).toEqual(onDisk);
     // Each shot names two ledger entries (one for the start), and those plus the redos are all of it.
-    const used = shots.length * 2 - JOBS.length;
+    const used = shots.length * 2 - scripted.length;
     const redos = Object.keys(LEDGER).filter(isRedo).length;
     expect(used + redos).toBe(Object.keys(LEDGER).length);
   });
@@ -48,6 +49,7 @@ describe("how he was made", () => {
       import.meta.glob("../scripts/out/ledger.json", { eager: true, import: "default" }),
     )[0] as Record<string, Sent>;
     for (const job of JOBS) {
+      if (job.media) continue;
       const at = (name: string) => (job.slug === "garden" ? name : `${job.slug}/${name}`);
       let before = raw[at("0-start")].asset_id;
       for (const step of job.steps) {

@@ -175,3 +175,8 @@ counted, and only the end of a visit shows the button that erases it at once.
 ### 2026-12-22 - sentry
 
 Added Sentry reports for errors React catches and those it doesn't (`src/main.tsx`, `src/report.ts`).
+
+### 2026-12-22 - hedra backend
+
+Added a spending check before the backend sends a new job to Hedra (`convex/hedra.ts`).
+The chooser waits until Convex has every picture and clip for that job (`src/Choose.tsx`).
