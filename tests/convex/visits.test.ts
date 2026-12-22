@@ -7,7 +7,7 @@ import { garden } from "../../jobs/garden";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 import { limiter } from "../../convex/limits";
-import { ERASED } from "../../convex/messages";
+import { ERASED } from "../../convex/text";
 import { KEEP_DAYS, REFUSE_DAYS } from "../../convex/visits";
 
 const DAY = 24 * 60 * 60 * 1000;
