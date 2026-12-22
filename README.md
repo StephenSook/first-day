@@ -42,8 +42,8 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 | The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once |
 
 For new jobs, the backend can make pictures and clips with Hedra under a spending cap
-(`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, and
-Hedra's prepaid wallet is the hard stop.
+(`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it
+limits what the backend holds back, not Hedra's bill.
 
 ## What it keeps
 
@@ -70,9 +70,9 @@ It is not a treatment, and it has not been tested with people who have dementia.
 sentences in `tests/convex/sentences.fixture.tsv` were written by two AI models, not by families,
 and the garden's words were tuned on them.
 
-Gemini then wrote 180 sentences for each job that no word list was tuned on, apart from two short
-fence sentences a tuning set also has ("Not down there!" and "Wrong one!"). Scored once, he acted
+Gemini then wrote 180 sentences for each job that no word list was tuned on, apart from three short
+ones a tuning set also has ("Wrong way up!", "Not down there!" and "Wrong one!"). Scored once, he acted
 on 79 to 88 percent of the corrections and left 85 to 90 percent of the chat alone
-(`tests/convex/heldout-*.fixture.tsv`). Without those two, fence acts on 93 of its 118 corrections.
+(`tests/convex/heldout-*.fixture.tsv`). Without those three, the garden acts on 103 of its 119 corrections and fence on 93 of its 118.
 When a sentence sent to him doesn't name the mistake, he asks which bit to change, once. A spoken
 sentence he can't place waits in the box until somebody sends it.

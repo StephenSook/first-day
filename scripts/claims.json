@@ -1079,27 +1079,39 @@
   },
   {
     "id": "heldout-overlap",
-    "text": "apart from two short fence sentences a tuning set also has (\"Not down there!\" and \"Wrong one!\")",
+    "text": "apart from three short ones a tuning set also has (\"Wrong way up!\", \"Not down there!\" and \"Wrong one!\")",
     "docs": ["README.md"],
     "evidence": [
       {
         "file": "tests/convex/listen.test.ts",
-        "pattern": "expect\\(shared\\)\\.toEqual\\(\\[\"wrong one!\", \"not down there!\"\\]\\);"
+        "pattern": "const SHARED = \\[\"wrong way up\", \"wrong one\", \"not down there\"\\];"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(shared\\)\\.toEqual\\(SHARED\\);"
       }
     ]
   },
   {
     "id": "heldout-without-overlap",
-    "text": "Without those two, fence acts on 93 of its 118 corrections.",
+    "text": "Without those three, the garden acts on 103 of its 119 corrections and fence on 93 of its 118.",
     "docs": ["README.md"],
     "evidence": [
       {
         "file": "tests/convex/listen.test.ts",
-        "pattern": "expect\\(got\\.rows\\)\\.toBe\\(178\\);"
+        "pattern": "expect\\(corrections\\(unseen\\(heldoutGarden\\)\\)\\)\\.toBe\\(119\\);"
       },
       {
         "file": "tests/convex/listen.test.ts",
-        "pattern": "expect\\(got\\.heard\\)\\.toBeGreaterThanOrEqual\\(93\\);"
+        "pattern": "expect\\(garden\\.heard\\)\\.toBeGreaterThanOrEqual\\(103\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(corrections\\(unseen\\(heldoutFence\\)\\)\\)\\.toBe\\(118\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(fence\\.heard\\)\\.toBeGreaterThanOrEqual\\(93\\);"
       }
     ]
   },
@@ -4460,7 +4472,7 @@
   },
   {
     "id": "hedra-backend-cap",
-    "text": "For new jobs, the backend can make pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, and Hedra's prepaid wallet is the hard stop.",
+    "text": "For new jobs, the backend can make pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it limits what the backend holds back, not Hedra's bill.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4485,7 +4497,7 @@
       },
       {
         "file": "convex/hedra.ts",
-        "pattern": "the prepaid Hedra wallet is the hard stop"
+        "pattern": "The cap limits what is held, not Hedra's bill"
       }
     ]
   },

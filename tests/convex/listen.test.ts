@@ -104,27 +104,42 @@ describe("sentences from other models, per job", () => {
 });
 
 describe("held-out sentences stay unseen", () => {
-  const said = (table: string) => read(table).map((row) => row.words.trim().toLowerCase());
+  /** The words the way he reads them: case, apostrophes and punctuation don't count. */
+  const plainly = (words: string) =>
+    words
+      .toLowerCase()
+      .replace(/['\u2019]/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const said = (table: string) => read(table).map((row) => plainly(row.words));
+  const SHARED = ["wrong way up", "wrong one", "not down there"];
+  /** The set without the sentences a tuning set also has. */
+  const unseen = (table: string) =>
+    table
+      .split("\n")
+      .filter((line, i) => i === 0 || !SHARED.includes(plainly(line.split("\t")[1] ?? "")))
+      .join("\n");
+  const corrections = (table: string) => read(table).filter((r) => r.expected === "match").length;
 
-  // Two models can write the same short sentence, and twice they did. "Not down there!" is in both
-  // fence sets, and "Wrong one!" is in the fence held-out set and the garden's tuning set, which
-  // tuned the phrase lists every job shares. Every other held-out sentence is new to the words.
-  test("no held-out sentence is one the words were tuned on, but the two known", () => {
+  // Two models can write the same short sentence, and three times they did. "Wrong way up!" is in
+  // the garden's held-out and tuning sets, "Not down there!" in both fence sets, and "Wrong one!" in
+  // the fence held-out set and the garden's tuning set, which tuned the phrase lists every job
+  // shares. Every other held-out sentence is new to the words.
+  test("no held-out sentence is one the words were tuned on, but the three known", () => {
     const tuned = new Set([fixture, sentences, tuneBread, tuneFence].flatMap(said));
     const shared = [heldoutGarden, heldoutBread, heldoutFence]
       .flatMap(said)
       .filter((words) => tuned.has(words));
-    expect(shared).toEqual(["wrong one!", "not down there!"]);
+    expect(shared).toEqual(SHARED);
   });
 
-  test("without those two, fence still acts on 93 of 118 corrections", () => {
-    const unseen = heldoutFence
-      .split("\n")
-      .filter((line) => !/\t(Not down there|Wrong one)!\t/.test(line))
-      .join("\n");
-    const got = score("fence", unseen);
-    expect(got.rows).toBe(178);
-    expect(got.heard).toBeGreaterThanOrEqual(93);
+  test("without them, the garden acts on 103 of 119 and fence on 93 of 118 corrections", () => {
+    const garden = score("garden", unseen(heldoutGarden));
+    expect(corrections(unseen(heldoutGarden))).toBe(119);
+    expect(garden.heard).toBeGreaterThanOrEqual(103);
+    const fence = score("fence", unseen(heldoutFence));
+    expect(corrections(unseen(heldoutFence))).toBe(118);
+    expect(fence.heard).toBeGreaterThanOrEqual(93);
   });
 });
 
