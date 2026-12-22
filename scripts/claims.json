@@ -4467,7 +4467,15 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "scrubText\\(item\\.value\\)"
+        "pattern": "value: item\\.value && NO_MESSAGE,"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "if \\(event\\.message\\) clean\\.message = NO_MESSAGE;"
+      },
+      {
+        "file": "src/ears.ts",
+        "pattern": "said = JSON\\.parse\\(data\\);\\s*\\} catch \\{"
       },
       {
         "file": "src/report.ts",

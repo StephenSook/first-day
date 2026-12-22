@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
   LEFT_OUT,
+  NO_MESSAGE,
   reportError,
   scrub,
   scrubText,
@@ -89,16 +90,47 @@ test("reports keep the error and the path, and nothing free-form", () => {
     request: { url: "/film" },
     transaction: "/film",
     contexts: { browser: { name: "Safari" }, os: { name: "iOS" } },
-    message: "failed [key]",
+    message: NO_MESSAGE,
     exception: {
       values: [
-        { type: "Error", value: "[key]", mechanism: { type: "onerror", handled: false } },
-        { value: "visit [key]" },
+        { type: "Error", value: NO_MESSAGE, mechanism: { type: "onerror", handled: false } },
+        { type: "Error", value: NO_MESSAGE },
       ],
     },
   });
   expect(JSON.stringify(scrub(event))).not.toContain("private note");
   expect(event).toEqual(original);
+});
+
+test("no error message leaves the page, but chained errors stay linked", () => {
+  const clean = scrub({
+    type: undefined,
+    exception: {
+      values: [
+        {
+          type: "SyntaxError",
+          value: 'Unexpected end of JSON input: "plant the marigold',
+          mechanism: { type: "chained", source: "cause", exception_id: 1, parent_id: 0 },
+        },
+        {
+          type: "plant the marigold",
+          value: "x",
+          mechanism: { type: "chained", source: "words: plant the marigold", exception_id: 2 },
+        },
+        { type: "AggregateError", mechanism: { type: "generic", is_exception_group: true } },
+      ],
+    },
+  });
+  expect(clean.exception?.values).toEqual([
+    {
+      type: "SyntaxError",
+      value: NO_MESSAGE,
+      mechanism: { type: "chained", source: "cause", exception_id: 1, parent_id: 0 },
+    },
+    { type: "Error", value: NO_MESSAGE, mechanism: { type: "chained", exception_id: 2 } },
+    { type: "AggregateError", mechanism: { type: "generic", is_exception_group: true } },
+  ]);
+  expect(JSON.stringify(clean)).not.toContain("marigold");
 });
 
 test("stack frames keep where the error happened and nothing around it", () => {
@@ -173,6 +205,9 @@ test("only the live production page imports Sentry, after load, once", async () 
     startReports();
     const early = new Error("early");
     reportError(early);
+    // An error outside React, before Sentry has loaded, waits too.
+    const outside = new Error("outside");
+    window.dispatchEvent(new ErrorEvent("error", { error: outside }));
     await vi.dynamicImportSettled();
     expect(imported).not.toHaveBeenCalled();
     expect(captureException).not.toHaveBeenCalled();
@@ -186,6 +221,15 @@ test("only the live production page imports Sentry, after load, once", async () 
     });
     // The error from before Sentry loaded is sent once it has.
     expect(captureException).toHaveBeenCalledWith(early);
+    expect(captureException).toHaveBeenCalledWith(outside);
+    // Once Sentry has loaded, its own handlers catch these, so this page's listener is gone.
+    captureException.mockClear();
+    const seen = vi.fn();
+    window.addEventListener("error", seen);
+    window.dispatchEvent(new ErrorEvent("error", { error: new Error("after") }));
+    window.removeEventListener("error", seen);
+    expect(seen).toHaveBeenCalledOnce();
+    expect(captureException).not.toHaveBeenCalled();
     const later = new Error("later");
     reportError(later);
     expect(captureException).toHaveBeenLastCalledWith(later);
