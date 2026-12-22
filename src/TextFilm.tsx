@@ -9,7 +9,7 @@ export function TextFilm({ keys }: { keys: Keys }) {
   const ask = useAction(api.texting.photonSeats.optIn);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<{ line: string; code: string }>();
+  const [reply, setReply] = useState<{ line: string; code: string; minutes: number }>();
   const [error, setError] = useState<string>();
 
   if (!status?.on) return null;
@@ -22,7 +22,8 @@ export function TextFilm({ keys }: { keys: Keys }) {
   if (reply)
     return (
       <div className="text-film" role="status">
-        Text {reply.code} to {reply.line} within 30 minutes. The film comes right back.{" "}
+        Text {reply.code} to {reply.line} within {reply.minutes}{" "}
+        {reply.minutes === 1 ? "minute" : "minutes"}. The film comes right back.{" "}
         <a href={`sms:${reply.line}?&body=${encodeURIComponent(reply.code)}`}>Open Messages</a>
       </div>
     );

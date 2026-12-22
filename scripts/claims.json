@@ -4654,8 +4654,12 @@
         "pattern": "seat\\.replyId && seat\\.replyId !== messageId"
       },
       {
+        "file": "convex/texting/photonSeats.ts",
+        "pattern": "if \\(seat\\.sent\\) return null;"
+      },
+      {
         "file": "convex/texting/photonWebhook.ts",
-        "pattern": "idempotencyKey: `reply-\\$\\{message\\.id\\}`"
+        "pattern": "`reply-\\$\\{message\\.id\\}-\\$\\{seat\\.seatId\\}`"
       }
     ]
   },

@@ -61,6 +61,10 @@ export default defineSchema({
     code: v.optional(v.string()),
     boundAt: v.optional(v.number()),
     replyId: v.optional(v.string()),
+    // The film went out; the seat now only holds the line until it expires.
+    sent: v.optional(v.boolean()),
+    // An ask's GET or create proved the line, so a failed GET elsewhere must not drop it.
+    confirmed: v.optional(v.boolean()),
     expiresAt: v.number(),
   })
     .index("by_handle", ["handleKey"])
@@ -73,8 +77,6 @@ export default defineSchema({
     assignmentId: v.optional(v.string()),
     nextAttempt: v.number(),
     delay: v.number(),
-    // Set when the first DELETE starts; until then a new ask may take the line back.
-    begun: v.optional(v.boolean()),
   })
     .index("by_handle", ["handleKey"])
     .index("by_due", ["nextAttempt"]),

@@ -250,7 +250,7 @@ test("Text it to my iPhone only appears when on and opens Messages on the shared
   expect(input.getAttribute("autocomplete")).toBe("tel");
   const number = "(212) 555-0123";
   fireEvent.change(input, { target: { value: number } });
-  ask.mockResolvedValue({ line: "+14045550100", code: "0042" });
+  ask.mockResolvedValue({ line: "+14045550100", code: "0042", minutes: 30 });
   fireEvent.click(button("Get the number"));
   const link = await screen.findByRole("link", { name: "Open Messages" });
   expect(ask).toHaveBeenCalledWith({ ...keys, number });

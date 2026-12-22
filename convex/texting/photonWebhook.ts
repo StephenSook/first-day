@@ -93,7 +93,8 @@ export const webhook = httpAction(async (ctx, request) => {
   });
   if (!seat || !api || !senderId || !spaceId) return ok();
   const giveUp = async () => {
-    if (seat !== "hint")
+    // Only a first attempt is known not to have reached Photon before.
+    if (seat !== "hint" && seat.fresh)
       await ctx.runMutation(internal.texting.photonSeats.unsend, {
         seatId: seat.seatId,
         messageId: message.id ?? "",
@@ -104,7 +105,13 @@ export const webhook = httpAction(async (ctx, request) => {
   try {
     const result = await api.client.projects.sendMessage({
       path: { id: api.projectId },
-      headers: { idempotencyKey: `reply-${message.id}` },
+      // One key per message and film. Should a redelivery of a text that held two codes reach
+      // the second film after the first seat is gone, it sends that film rather than replaying
+      // the first one's result; the sender knew both codes.
+      headers: {
+        idempotencyKey:
+          seat === "hint" ? `reply-${message.id}` : `reply-${message.id}-${seat.seatId}`,
+      },
       body: {
         senderId,
         spaceId,
@@ -126,6 +133,9 @@ export const webhook = httpAction(async (ctx, request) => {
     return new Response("retry", { status: 500 });
   }
   if (seat !== "hint")
-    await ctx.runMutation(internal.texting.photonSeats.finish, { seatId: seat.seatId });
+    await ctx.runMutation(internal.texting.photonSeats.finish, {
+      seatId: seat.seatId,
+      messageId: message.id ?? "",
+    });
   return ok();
 });
