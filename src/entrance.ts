@@ -24,7 +24,11 @@ export function take() {
  */
 export function grow(picture: HTMLElement) {
   const from = take();
-  if (!from || calm.now()) return;
+  if (!from) return;
+  // Reaching a card lower down scrolls the chooser. The scene starts at the top, so he is in view
+  // on a small screen too. The card's place was noted on screen, so the growth still starts there.
+  if (scrollY) scrollTo({ top: 0, behavior: "instant" });
+  if (calm.now()) return;
   const end = picture.getBoundingClientRect();
   if (!end.width || !from.width) return;
   const scale = from.width / end.width;

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { garden } from "../jobs/garden";
+import { fence } from "../jobs/fence";
 
 /** Notes where the scene's picture is on every frame from the moment it exists. */
 const watchPicture = (page: Page) =>
@@ -80,3 +81,20 @@ test("with less motion asked for, the cards and the scene simply appear", async 
   expect(Math.abs(first.x - end.x)).toBeLessThan(1);
   expect(Math.abs(first.w - end.width)).toBeLessThan(1);
 });
+
+for (const reduced of [false, true])
+  test(`on a small screen, a job picked further down opens with him in view${reduced ? ", with less motion" : ""}`, async ({
+    page,
+  }) => {
+    if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    // The last card is below the fold, so reaching it scrolls the chooser down.
+    const last = page.getByRole("button", { name: fence.title });
+    await last.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    await last.click();
+    await expect(page.locator(".says")).toContainText(fence.steps[0].doing);
+    await page.waitForTimeout(800);
+    await expect(page.locator(".picture")).toBeInViewport({ ratio: 1 });
+  });
