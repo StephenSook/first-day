@@ -301,7 +301,8 @@ nav .quiet {
 .title-card {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  /* Over the picture and his words, under the card that overlaps the stage's right edge. */
+  z-index: 1;
   display: grid;
   place-items: center;
   padding: 0 10%;
