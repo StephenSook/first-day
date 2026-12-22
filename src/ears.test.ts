@@ -136,6 +136,14 @@ describe("listen", () => {
     expect(page.track.stop).toHaveBeenCalled();
   });
 
+  test("asks AssemblyAI to cut out the room, for a voice a little way from the screen", async () => {
+    listen(bread, async () => "token", ears());
+    page.allow();
+    await vi.waitFor(() => expect(page.connected()).toBe(true));
+    expect(page.asked().get("voice_focus")).toBe("far-field");
+    expect(page.asked().get("speech_model")).toBe("universal-3-6-pro");
+  });
+
   test("tells AssemblyAI which job it is listening to", async () => {
     listen(bread, async () => "token", ears());
     page.allow();

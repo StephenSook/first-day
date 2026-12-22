@@ -6,6 +6,14 @@ test("somebody talks, the words appear, and he acts on them", async ({ page }) =
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (line) => line.type() === "error" && errors.push(line.text()));
+  // AssemblyAI's first message echoes the settings it really applied.
+  let applied: Record<string, unknown> | undefined;
+  page.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      if (typeof payload !== "string" || !payload.includes('"Begin"')) return;
+      applied = (JSON.parse(payload) as { configuration?: Record<string, unknown> }).configuration;
+    }),
+  );
   await page.goto("/");
   await page.getByRole("button", { name: garden.title }).click();
   await page.getByRole("button", { name: "Talk" }).click();
@@ -17,6 +25,9 @@ test("somebody talks, the words appear, and he acts on them", async ({ page }) =
     timeout: 10_000,
   });
   console.log("microphone open after ms", Date.now() - started);
+  await expect.poll(() => applied, { timeout: 10_000 }).toBeDefined();
+  console.log("AssemblyAI applied:", JSON.stringify(applied));
+  expect(applied).toMatchObject({ voice_focus: "far-field" });
   await expect(page.getByLabel("What did he get wrong?")).not.toHaveValue("", { timeout: 15_000 });
   console.log("first words after ms", Date.now() - started);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/hearing.png` });
