@@ -36,6 +36,8 @@ test("a screen still holding an erased visit's keys starts a new visit, and the 
   await page.getByRole("button", { name: garden.title }).click();
   await page.getByRole("button", { name: dig.taps[0] }).click();
   await expect.poll(() => local.query(api.visits.get, { token: now.token })).not.toBeNull();
+  await expect(page.locator(".notebook li").first()).toHaveAttribute("data-done", "");
+  await expect(page.locator(".trouble")).toHaveCount(0);
   // Nothing came back under the old keys, so a film link sent earlier never shows a newer visit.
   expect(await local.query(api.visits.get, { token: old.token })).toBeNull();
   expect(await local.query(api.visits.film, { filmKey: old.filmKey })).toBeNull();

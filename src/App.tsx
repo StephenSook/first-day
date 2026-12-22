@@ -49,6 +49,12 @@ export function App() {
 
 function VisitPage() {
   const [{ keys, job, resumed, joined }, setHeld] = useState(loadKeys);
+  // The visit on screen now. Only it can start over: a late answer from a visit already left
+  // (after Start again or erasing) must not throw away the new one.
+  const onScreen = useRef(keys.token);
+  useEffect(() => {
+    onScreen.current = keys.token;
+  }, [keys.token]);
   return (
     <Visiting
       key={keys.token}
@@ -60,7 +66,9 @@ function VisitPage() {
         keepJob(keys, job);
         setHeld((held) => ({ ...held, job }));
       }}
-      onStartAgain={() => setHeld({ keys: newKeys(), resumed: false, joined: false })}
+      onStartAgain={(from) => {
+        if (from === onScreen.current) setHeld({ keys: newKeys(), resumed: false, joined: false });
+      }}
     />
   );
 }
@@ -71,7 +79,8 @@ type VisitingProps = {
   resumed: boolean;
   joined: boolean;
   onPick: (job: string) => void;
-  onStartAgain: () => void;
+  /** Starts a new visit, if `from` is still the visit on screen. */
+  onStartAgain: (from: string) => void;
 };
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
@@ -87,7 +96,7 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
       {...visit}
       now={visit.now}
       joined={joined}
-      onStartAgain={onStartAgain}
+      onStartAgain={() => onStartAgain(keys.token)}
     />
   );
 }
@@ -119,14 +128,6 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const { step, phase, asides, notes, teacher } = now;
   const { tell, letHim, next, open, sign, erase } = visit;
   const [trouble, setTrouble] = useState<string>();
-  // Answers from a visit this screen has already left must not start the next one over.
-  const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
   const [pairing, setPairing] = useState(false);
   const [late, setLate] = useState<string>();
   /** What is in the box, and the step it is about. */
@@ -183,7 +184,6 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
     work.catch((error: unknown) => {
-      if (!here.current) return;
       // This visit was erased, here or on another screen, and the server refuses its keys. The
       // screen starts a new visit instead, the same as Start again.
       if (error instanceof ConvexError && error.data === ERASED) return onStartAgain();
@@ -315,7 +315,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => run(erase().then(() => here.current && onStartAgain()))}
+                  onClick={() => run(erase().then(onStartAgain))}
                 >
                   Erase all of it
                 </button>

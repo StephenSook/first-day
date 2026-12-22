@@ -230,6 +230,9 @@ async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
     .collect();
   for (const note of notes) await ctx.db.delete("notes", note._id);
   await ctx.db.delete("visits", visit._id);
+  // Its per-visit counters go too, so nothing keyed by it is left.
+  await limiter.reset(ctx, "tellHim", { key: visit._id });
+  await limiter.reset(ctx, "listen", { key: visit._id });
   const at = Date.now();
   for (const key of [visit.token, visit.filmKey])
     await ctx.db.insert("erased", { key: await hashOf(key), at });

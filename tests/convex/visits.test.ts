@@ -6,6 +6,7 @@ import { bread } from "../../jobs/bread";
 import { garden } from "../../jobs/garden";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
+import { limiter } from "../../convex/limits";
 import { ERASED } from "../../convex/messages";
 import { KEEP_DAYS, REFUSE_DAYS } from "../../convex/visits";
 
@@ -173,6 +174,20 @@ describe("limits and erasing", () => {
     expect(await t.run((ctx) => ctx.db.query("notes").collect())).toEqual([]);
   });
 
+  test("erase also clears the visit's own rate counters", async () => {
+    const { t, visit, say } = start();
+    await say(0, "other way up");
+    const id = await t.run(async (ctx) => (await ctx.db.query("visits").first())!._id);
+    const counted = () =>
+      t.run((ctx) => limiter.check(ctx, "tellHim", { key: id }).then((r) => r.ok));
+    const used = await t.run((ctx) => limiter.getValue(ctx, "tellHim", { key: id }));
+    expect(used.value).toBeLessThan(20);
+    await t.mutation(api.visits.erase, { token: visit.token });
+    const after = await t.run((ctx) => limiter.getValue(ctx, "tellHim", { key: id }));
+    expect(after.value).toBe(20);
+    expect(await counted()).toBe(true);
+  });
+
   test("the nightly sweep erases old visits and leaves today's", async () => {
     vi.useFakeTimers();
     try {
@@ -228,16 +243,16 @@ describe("limits and erasing", () => {
       const { t } = start();
       await t.run(async (ctx) => {
         for (let i = 0; i < 60; i++) await ctx.db.insert("erased", { key: `old-${i}`, at: 0 });
-        await ctx.db.insert("erased", { key: "recent", at: Date.now() });
       });
       vi.advanceTimersByTime((REFUSE_DAYS + 1) * DAY);
       await t.run(async (ctx) => {
+        await ctx.db.insert("erased", { key: "in-time", at: Date.now() - (REFUSE_DAYS - 1) * DAY });
         await ctx.db.insert("erased", { key: "today", at: Date.now() });
       });
       await t.mutation(internal.visits.sweep, {});
       await t.finishAllScheduledFunctions(vi.runAllTimers);
       const left = await t.run((ctx) => ctx.db.query("erased").collect());
-      expect(left.map((row) => row.key)).toEqual(["today"]);
+      expect(left.map((row) => row.key).sort()).toEqual(["in-time", "today"]);
     } finally {
       vi.useRealTimers();
     }
