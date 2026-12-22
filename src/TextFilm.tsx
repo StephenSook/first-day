@@ -5,8 +5,8 @@ import { api } from "../convex/_generated/api";
 import type { Keys } from "./keys";
 
 export function TextFilm({ keys }: { keys: Keys }) {
-  const status = useQuery(api.photonSeats.status, {});
-  const ask = useAction(api.photonSeats.optIn);
+  const status = useQuery(api.texting.photonSeats.status, {});
+  const ask = useAction(api.texting.photonSeats.optIn);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<{ line: string; code: string }>();
@@ -16,13 +16,13 @@ export function TextFilm({ keys }: { keys: Keys }) {
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)}>
-        Text it to me
+        Text it to my iPhone
       </button>
     );
   if (reply)
     return (
       <div className="text-film" role="status">
-        Text {reply.code} to {reply.line}. The film comes right back.{" "}
+        Text {reply.code} to {reply.line} within 30 minutes. The film comes right back.{" "}
         <a href={`sms:${reply.line}?&body=${encodeURIComponent(reply.code)}`}>Open Messages</a>
       </div>
     );
@@ -48,13 +48,15 @@ export function TextFilm({ keys }: { keys: Keys }) {
         }
       }}
     >
-      <label htmlFor="number">Your phone number</label>
+      <label htmlFor="number">Your iPhone number</label>
+      <p id="number-hint">Outside the US, start with + and the country code.</p>
       <div className="line">
         <input
           id="number"
           name="number"
           type="tel"
           autoComplete="tel"
+          aria-describedby="number-hint"
           required
           autoFocus
           disabled={busy}

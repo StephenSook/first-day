@@ -14,7 +14,7 @@ import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./messages";
-import { removeSeat } from "./photonSeats";
+import { removeSeat } from "./texting/photonSeats";
 import { how, phase } from "./schema";
 
 const KEY = /^[A-Za-z0-9_-]{22,64}$/;

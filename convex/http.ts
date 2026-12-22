@@ -1,6 +1,6 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
-import { webhook } from "./photonWebhook";
+import { webhook } from "./texting/photonWebhook";
 
 const http = httpRouter();
 http.route({ path: "/photon/webhook", method: "POST", handler: webhook });

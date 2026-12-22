@@ -16,10 +16,10 @@ import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
 import type * as messages from "../messages.js";
-import type * as photonSeats from "../photonSeats.js";
-import type * as photonText from "../photonText.js";
-import type * as photonWebhook from "../photonWebhook.js";
 import type * as speech from "../speech.js";
+import type * as texting_photonSeats from "../texting/photonSeats.js";
+import type * as texting_photonText from "../texting/photonText.js";
+import type * as texting_photonWebhook from "../texting/photonWebhook.js";
 import type * as visits from "../visits.js";
 
 import type {
@@ -37,10 +37,10 @@ declare const fullApi: ApiFromModules<{
   limits: typeof limits;
   listen: typeof listen;
   messages: typeof messages;
-  photonSeats: typeof photonSeats;
-  photonText: typeof photonText;
-  photonWebhook: typeof photonWebhook;
   speech: typeof speech;
+  "texting/photonSeats": typeof texting_photonSeats;
+  "texting/photonText": typeof texting_photonText;
+  "texting/photonWebhook": typeof texting_photonWebhook;
   visits: typeof visits;
 }>;
 

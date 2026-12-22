@@ -1,7 +1,7 @@
-import { verifyWebhook } from "@photon-ai/api";
+import { ApiError, verifyWebhook } from "@photon-ai/api";
 import type { ImessageMessageContent } from "@photon-ai/api/2026-07-01";
-import { internal } from "./_generated/api";
-import { httpAction } from "./_generated/server";
+import { internal } from "../_generated/api";
+import { httpAction } from "../_generated/server";
 import { photonApi, textingOn } from "./photonSeats";
 import { handleKey, messageTime, normalizeHandle } from "./photonText";
 
@@ -20,6 +20,14 @@ type Message = {
 };
 
 const ok = () => new Response("ok");
+// Say why a delivery was set aside, never what it said or who sent it.
+const skip = (reason: string) => {
+  console.log(`photon webhook skipped: ${reason}`);
+  return ok();
+};
+// These say the send will never work. Anything else may work on a retry of the same message.
+const refusedForGood = (status: number) =>
+  status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status);
 
 export const webhook = httpAction(async (ctx, request) => {
   const secret = process.env.PHOTON_WEBHOOK_SECRET;
@@ -35,15 +43,17 @@ export const webhook = httpAction(async (ctx, request) => {
   }
 
   const key = process.env.FD_PHOTON_HMAC_KEY;
-  if (!key || message?.platform !== "imessage" || !message.content) return ok();
+  if (!key) return skip("no texting key");
+  if (message?.platform !== "imessage" || !message.content) return skip("not an iMessage");
   const project = process.env.PHOTON_PROJECT_ID;
-  if (project && message.projectId !== project) return ok();
+  if (project && message.projectId !== project) return skip("other project");
   const from = message.sentBy;
   const senderId = message.receivedBy?.id;
   const spaceId = message.space?.id;
-  if (typeof from?.handle !== "string" || (senderId && from.id === senderId)) return ok();
+  if (typeof from?.handle !== "string" || (senderId && from.id === senderId))
+    return skip("own line");
   const handle = normalizeHandle(from.handle);
-  if (!handle) return ok();
+  if (!handle) return skip("not a phone number");
 
   // Ignore typing and read receipts. The words never leave this function.
   const parts = message.content.type === "group" ? message.content.parts : [message.content];
@@ -70,15 +80,26 @@ export const webhook = httpAction(async (ctx, request) => {
       !spaceId ||
       message.space?.kind !== "direct")
   )
-    return ok();
+    return skip("missing field, texting off or not a direct chat");
 
-  const seat = await ctx.runMutation(internal.photonSeats.receive, {
+  const seat = await ctx.runMutation(internal.texting.photonSeats.receive, {
     handleKey: await handleKey(handle, key),
     stop,
     sentAt,
-    ...(!stop && { messageId: message.id, code: text.match(/(?:^|\D)(\d{4})(?!\d)/)?.[1] }),
+    ...(!stop && {
+      messageId: message.id,
+      codes: [...text.matchAll(/(?:^|\D)(\d{4})(?!\d)/g)].map((m) => m[1]).slice(0, 5),
+    }),
   });
   if (!seat || !api || !senderId || !spaceId) return ok();
+  const giveUp = async () => {
+    if (seat !== "hint")
+      await ctx.runMutation(internal.texting.photonSeats.unsend, {
+        seatId: seat.seatId,
+        messageId: message.id ?? "",
+      });
+    return skip("send refused");
+  };
 
   try {
     const result = await api.client.projects.sendMessage({
@@ -97,11 +118,14 @@ export const webhook = httpAction(async (ctx, request) => {
         },
       },
     });
-    if (result.status === "failed") return new Response("retry", { status: 500 });
-  } catch {
-    // Photon can retry the same message. Its errors can contain the sender's details.
+    if (result.status === "failed") return await giveUp();
+  } catch (error) {
+    // Photon's errors can contain the sender's details, so only the status is read.
+    if (error instanceof ApiError && refusedForGood(error.status)) return await giveUp();
+    // Photon retries the same message, and the same key keeps it to one film.
     return new Response("retry", { status: 500 });
   }
-  if (seat !== "hint") await ctx.runMutation(internal.photonSeats.finish, { seatId: seat.seatId });
+  if (seat !== "hint")
+    await ctx.runMutation(internal.texting.photonSeats.finish, { seatId: seat.seatId });
   return ok();
 });

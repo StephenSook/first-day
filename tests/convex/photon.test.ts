@@ -4,7 +4,7 @@ import { convexTest, type TestConvex } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import * as caller from "../../convex/caller";
-import { messageTime } from "../../convex/photonText";
+import { messageTime } from "../../convex/texting/photonText";
 import crons from "../../convex/crons";
 import schema from "../../convex/schema";
 import { KEEP_DAYS } from "../../convex/visits";
@@ -31,7 +31,7 @@ function assignment(id: string, phone: string) {
   return {
     id,
     handle: phone,
-    assignedPhoneNumber: line,
+    assignedPhoneNumber: assignedTo,
     platform: "imessage",
     projectId: project,
     createdAt: now,
@@ -44,6 +44,8 @@ const held = new Map<string, ReturnType<typeof assignment>>();
 const calls: { method: string; path: string; body: unknown; key: string | null }[] = [];
 const logs: unknown[] = [];
 let sendFails = false;
+let sendAnswer: "refused" | "failed" | undefined;
+let assignedTo = line;
 let releaseFails = false;
 let loseAnswer = false;
 let listStatus = 200;
@@ -94,6 +96,12 @@ async function photon(input: RequestInfo | URL, init?: RequestInit) {
   }
   if (path === messages && method === "POST") {
     if (sendFails) return Response.json({ detail: handle + words }, { status: 500 });
+    if (sendAnswer === "refused") return Response.json({ detail: handle + words }, { status: 403 });
+    if (sendAnswer === "failed")
+      return Response.json(
+        { id: "msg_out", status: "failed", platform: "imessage" },
+        { status: 202 },
+      );
     return Response.json(
       { id: "msg_out", status: "dispatched", platform: "imessage" },
       { status: 202 },
@@ -117,6 +125,8 @@ beforeEach(() => {
   listStatus = 200;
   createStatus = 201;
   sendFails = releaseFails = loseAnswer = false;
+  sendAnswer = undefined;
+  assignedTo = line;
   calls.length = logs.length = 0;
   for (const level of ["log", "info", "warn", "error", "debug"] as const)
     vi.spyOn(console, level).mockImplementation((...args) => {
@@ -157,11 +167,11 @@ async function start(done = true) {
 }
 
 const ask = (t: Pick<T, "action">, phone = number) =>
-  t.action(api.photonSeats.optIn, { ...keys, number: phone });
+  t.action(api.texting.photonSeats.optIn, { ...keys, number: phone });
 const seats = (t: T) => t.run((ctx) => ctx.db.query("photonSeats").collect());
 const pending = (t: T) => t.run((ctx) => ctx.db.query("photonReleases").collect());
 const sweep = async (t: T) => {
-  await t.mutation(internal.photonSeats.sweep, {});
+  await t.mutation(internal.texting.photonSeats.sweep, {});
   await settle(t);
 };
 const replies = () => calls.filter((c) => c.path === messages);
@@ -224,7 +234,7 @@ test("requires both keys from the same finished visit", async () => {
     { ...keys, token: other.token },
     { ...keys, filmKey: other.filmKey },
   ])
-    await expect(t.action(api.photonSeats.optIn, { ...pair, number })).rejects.toThrow(
+    await expect(t.action(api.texting.photonSeats.optIn, { ...pair, number })).rejects.toThrow(
       "Finish this visit",
     );
   expect(calls).toEqual([]);
@@ -236,9 +246,9 @@ test("refuses an unfinished visit and invalid numbers before contacting Photon",
   await expect(ask(t)).rejects.toThrow("Finish this visit");
   await visit(t, other);
   for (const bad of ["123", "person@example.com", "+012345678901", "555 abc 0123"])
-    await expect(t.action(api.photonSeats.optIn, { ...other, number: bad })).rejects.toThrow(
-      "Please enter a phone number.",
-    );
+    await expect(
+      t.action(api.texting.photonSeats.optIn, { ...other, number: bad }),
+    ).rejects.toThrow("Please enter a phone number.");
   expect(calls).toEqual([]);
   expect(await seats(t)).toEqual([]);
 });
@@ -251,9 +261,9 @@ test.each([
   "FD_PHOTON_HMAC_KEY",
 ])("fails closed without %s", async (name) => {
   const t = await start();
-  expect(await t.query(api.photonSeats.status, {})).toEqual({ on: true });
+  expect(await t.query(api.texting.photonSeats.status, {})).toEqual({ on: true });
   vi.stubEnv(name, undefined);
-  expect(await t.query(api.photonSeats.status, {})).toEqual({ on: false });
+  expect(await t.query(api.texting.photonSeats.status, {})).toEqual({ on: false });
   await expect(ask(t)).rejects.toThrow("Texting is off");
   expect(calls).toEqual([]);
 });
@@ -262,7 +272,7 @@ test("only the exact switch value enables texting", async () => {
   const t = await start();
   for (const value of ["0", "true", "1 "]) {
     vi.stubEnv("FD_TEXTING", value);
-    expect(await t.query(api.photonSeats.status, {})).toEqual({ on: false });
+    expect(await t.query(api.texting.photonSeats.status, {})).toEqual({ on: false });
     await expect(ask(t)).rejects.toThrow("Texting is off");
   }
   expect(calls).toEqual([]);
@@ -319,7 +329,9 @@ test("allows five asks per caller group per hour across visits", async () => {
   const group = vi.spyOn(caller, "callerGroup");
   const from = t.withRequestMetadata({ ip: "203.0.113.1" });
   for (let i = 0; i < 5; i++) expect(await ask(from)).toMatchObject({ line });
-  await expect(from.action(api.photonSeats.optIn, { ...other, number })).rejects.toThrow("busy");
+  await expect(from.action(api.texting.photonSeats.optIn, { ...other, number })).rejects.toThrow(
+    "busy",
+  );
   expect(calls).toHaveLength(5);
   expect(group).toHaveBeenCalledTimes(6);
   for (const [ctx] of group.mock.calls) {
@@ -354,7 +366,9 @@ test("reserves at most twenty active seats across visits", async () => {
   await visit(t, other);
   for (let i = 0; i < 20; i++)
     await ask(t.withRequestMetadata({ ip: `203.0.113.${i}` }), `+4420712345${10 + i}`);
-  await expect(t.action(api.photonSeats.optIn, { ...other, number })).rejects.toThrow("busy");
+  await expect(t.action(api.texting.photonSeats.optIn, { ...other, number })).rejects.toThrow(
+    "busy",
+  );
   expect(await ask(t, "+442071234510")).toMatchObject({ line });
   expect(await seats(t)).toHaveLength(20);
   expect(held.size).toBe(20);
@@ -467,19 +481,19 @@ test.each(["1", "0"])("STOP releases without replying with FD_TEXTING=%s", async
 
 test("the cron releases expired seats even with texting off", async () => {
   expect(Object.values(crons.crons)).toContainEqual({
-    name: "photonSeats:sweep",
+    name: "texting/photonSeats:sweep",
     args: [{}],
     schedule: { type: "interval", minutes: 10 },
   });
   const t = await ready();
   vi.advanceTimersByTime(29 * minute);
-  await t.mutation(internal.photonSeats.sweep, {});
+  await t.mutation(internal.texting.photonSeats.sweep, {});
   expect(await seats(t)).toHaveLength(1);
   vi.advanceTimersByTime(minute);
   expect((await post(t)).status).toBe(200);
   expect(replies()).toEqual([]);
   vi.stubEnv("FD_TEXTING", "0");
-  await t.mutation(internal.photonSeats.sweep, {});
+  await t.mutation(internal.texting.photonSeats.sweep, {});
   expect(await seats(t)).toEqual([]);
   await settle(t);
   expect(held.size).toBe(0);
@@ -490,7 +504,7 @@ test.each(["erase", "daily sweep"])("%s releases all and only this visit's seats
   const t = await ready();
   await ask(t, "+12125550124");
   await visit(t, other);
-  await t.action(api.photonSeats.optIn, { ...other, number: "+12125550125" });
+  await t.action(api.texting.photonSeats.optIn, { ...other, number: "+12125550125" });
   if (how === "erase") await t.mutation(api.visits.erase, { token: keys.token });
   else {
     await t.run(async (ctx) => {
@@ -545,7 +559,9 @@ test("an expired seat can be claimed again before the sweep without losing the l
   const old = delivery();
   await visit(t, other);
   vi.advanceTimersByTime(30 * minute);
-  expect(await t.action(api.photonSeats.optIn, { ...other, number })).toMatchObject({ line });
+  expect(await t.action(api.texting.photonSeats.optIn, { ...other, number })).toMatchObject({
+    line,
+  });
   await settle(t);
   expect(held.size).toBe(1);
   expect(await seats(t)).toMatchObject([{ filmKey: other.filmKey }]);
@@ -557,7 +573,7 @@ test("an expired seat can be claimed again before the sweep without losing the l
 test("refuses a fresh ask both before and during DELETE", async () => {
   const t = await ready();
   vi.advanceTimersByTime(30 * minute);
-  await t.mutation(internal.photonSeats.sweep, {});
+  await t.mutation(internal.texting.photonSeats.sweep, {});
   await expect(ask(t)).rejects.toThrow("busy");
   let during;
   beforeDelete = async () => {
@@ -578,6 +594,12 @@ test("finds a lost create response past the first page during release", async ()
   expect(held.size).toBe(101);
   await checkRows(t);
   await settle(t);
+  // Without an id the lookup waits, so a slow create can finish first.
+  expect(pages).toEqual([]);
+  const [waiting] = await pending(t);
+  expect(waiting.nextAttempt - Date.now()).toBeGreaterThan(10 * minute - 1000);
+  vi.advanceTimersByTime(10 * minute + 1000);
+  await sweep(t);
   expect(pages).toEqual(["", "next_100"]);
   expect(held.size).toBe(100);
   expect(held.has("asg_101")).toBe(false);
@@ -604,14 +626,16 @@ test("three visits can share a number and only the first exact code selects the 
   const fourth = { token: "e".repeat(32), filmKey: "g".repeat(32) };
   for (const pair of [other, third, fourth]) await visit(t, pair);
   const first = await ask(t);
-  const second = await t.action(api.photonSeats.optIn, { ...other, number });
-  const last = await t.action(api.photonSeats.optIn, { ...third, number });
+  const second = await t.action(api.texting.photonSeats.optIn, { ...other, number });
+  const last = await t.action(api.texting.photonSeats.optIn, { ...third, number });
   expect(new Set([first.code, second.code, last.code]).size).toBe(3);
   for (const result of [first, second, last]) {
     expect(result.line).toBe(line);
     expect(result.code).toMatch(/^\d{4}$/);
   }
-  await expect(t.action(api.photonSeats.optIn, { ...fourth, number })).rejects.toThrow("busy");
+  await expect(t.action(api.texting.photonSeats.optIn, { ...fourth, number })).rejects.toThrow(
+    "busy",
+  );
   expect(calls.map((c) => c.method)).toEqual(["POST", "GET", "GET"]);
   expect(await ask(t)).toEqual(first);
   expect(await seats(t)).toHaveLength(3);
@@ -646,7 +670,7 @@ test.each(["wrong", "missing"])(
     const t = await ready();
     const [seat] = await seats(t);
     const wrong = seat.code === "0000" ? "0001" : "0000";
-    const value = which === "wrong" ? wrong + " " + seat.code : words + " 1" + seat.code + "5";
+    const value = which === "wrong" ? wrong + " " + wrong : words + " 1" + seat.code + "5";
     await post(t, delivery({ content: text(value) }));
     const hint = {
       body: { content: { text: "Please send the 4-digit code from the First Day screen." } },
@@ -660,12 +684,12 @@ test.each(["wrong", "missing"])(
     await post(t, delivery({ id: "msg_none" }));
     vi.advanceTimersByTime(45 * minute);
     await ask(t);
+    // Releasing the line also dropped the reminder limit, the last row keyed by the number.
     await post(t, delivery({ id: "msg_new" }));
-    expect(replies()).toHaveLength(2);
-    vi.advanceTimersByTime(15 * minute);
-    await post(t, delivery({ id: "msg_hour" }));
     expect(replies()).toHaveLength(3);
     expect(replies()[2]).toMatchObject(hint);
+    await post(t, delivery({ id: "msg_hour" }));
+    expect(replies()).toHaveLength(3);
     await checkRows(t);
   },
 );
@@ -673,7 +697,7 @@ test.each(["wrong", "missing"])(
 test("STOP clears all seats with texting off and no configured project, then releases when restored", async () => {
   const t = await ready();
   await visit(t, other);
-  await t.action(api.photonSeats.optIn, { ...other, number });
+  await t.action(api.texting.photonSeats.optIn, { ...other, number });
   vi.stubEnv("PHOTON_PROJECT_ID", undefined);
   await post(t, await coded(t));
   expect(await seats(t)).toHaveLength(2);
@@ -732,15 +756,15 @@ test("an unknown time permits only STOP after verification", async () => {
   expect(messageTime("bad", "bad")).toBeUndefined();
   const [{ handleKey, code }] = await seats(t);
   expect(
-    await t.mutation(internal.photonSeats.receive, {
+    await t.mutation(internal.texting.photonSeats.receive, {
       handleKey,
-      code,
+      codes: [code!],
       stop: false,
       messageId: "no_time",
     }),
   ).toBeNull();
   expect(await seats(t)).toHaveLength(1);
-  await t.mutation(internal.photonSeats.receive, { handleKey, stop: true });
+  await t.mutation(internal.texting.photonSeats.receive, { handleKey, stop: true });
   expect(await seats(t)).toEqual([]);
   await settle(t);
   expect(held.size).toBe(0);
@@ -771,7 +795,7 @@ test.each([403, 404])(
     listStatus = status;
     await expect(ask(t)).rejects.toThrow("busy");
     await settle(t);
-    expect(calls.map((c) => c.method)).toEqual(["POST", "GET", "GET"]);
+    expect(calls.map((c) => c.method)).toEqual(["POST", "GET"]);
     expect(await pending(t)).toMatchObject([
       { handleKey: createHmac("sha256", hmacKey).update(handle).digest("hex") },
     ]);
@@ -797,6 +821,9 @@ test("a 409 with no visible match queues a second lookup, a direct 400 does not"
   expect(await pending(t)).toHaveLength(1);
   held.set("mine", assignment("mine", handle));
   await settle(t);
+  expect(held.size).toBe(1);
+  vi.advanceTimersByTime(10 * minute + 1000);
+  await sweep(t);
   expect(held.size).toBe(0);
   expect(releases()).toHaveLength(1);
 });
@@ -828,7 +855,7 @@ test("crypto draws that collide with a live code leave both films reachable", as
     return random(array);
   });
   expect(await ask(t)).toEqual({ line, code: "0042" });
-  expect(await t.action(api.photonSeats.optIn, { ...other, number })).toEqual({
+  expect(await t.action(api.texting.photonSeats.optIn, { ...other, number })).toEqual({
     line,
     code: "0043",
   });
@@ -845,7 +872,8 @@ test("a recovered id survives a failed DELETE without a second lookup", async ()
   const t = await start();
   loseAnswer = releaseFails = true;
   await expect(ask(t)).rejects.toThrow("busy");
-  await settle(t);
+  vi.advanceTimersByTime(10 * minute + 1000);
+  await sweep(t);
   expect(await pending(t)).toMatchObject([{ assignmentId: "asg_1" }]);
   await checkRows(t);
   listStatus = 403;
@@ -855,4 +883,104 @@ test("a recovered id survives a failed DELETE without a second lookup", async ()
   expect(calls.map((c) => c.method)).toEqual(["POST", "GET", "DELETE", "DELETE"]);
   expect(held.size).toBe(0);
   expect(await pending(t)).toEqual([]);
+});
+
+test("keeps the line two minutes after the film, and a new ask in that time takes it back", async () => {
+  const t = await ready();
+  await visit(t, other);
+  await post(t, await coded(t));
+  expect(replies()).toHaveLength(1);
+  const [lingering] = await pending(t);
+  expect(lingering.assignmentId).toBe("asg_1");
+  expect(lingering.nextAttempt - Date.now()).toBeGreaterThan(2 * minute - 1000);
+  expect(lingering.nextAttempt - Date.now()).toBeLessThanOrEqual(2 * minute + 1000);
+  await t.finishInProgressScheduledFunctions();
+  expect(releases()).toEqual([]);
+  const again = await t.action(api.texting.photonSeats.optIn, { ...other, number });
+  expect(again.line).toBe(line);
+  expect(await pending(t)).toEqual([]);
+  expect(calls.filter((c) => c.method === "POST" && c.path === assignments)).toHaveLength(1);
+  vi.advanceTimersByTime(1000);
+  await post(t, delivery({ id: "msg_two", content: text(again.code) }));
+  await settle(t);
+  expect(replies()[1].body).toMatchObject({
+    content: { text: expect.stringContaining(other.filmKey) },
+  });
+  expect(releases()).toHaveLength(1);
+  expect(held.size).toBe(0);
+});
+
+test("a release queued by STOP is never taken back by a new ask", async () => {
+  const t = await ready();
+  await post(t, delivery({ content: text("STOP") }));
+  await expect(ask(t)).rejects.toThrow("busy");
+  await settle(t);
+  expect(releases()).toHaveLength(1);
+  expect(held.size).toBe(0);
+});
+
+test.each(["refused", "failed"] as const)(
+  "a film Photon %s for good lets the next text with the code try again",
+  async (answer) => {
+    const t = await ready();
+    sendAnswer = answer;
+    expect((await post(t, await coded(t))).status).toBe(200);
+    expect(await seats(t)).toHaveLength(1);
+    expect((await seats(t))[0].replyId).toBeUndefined();
+    sendAnswer = undefined;
+    expect((await post(t, await coded(t, "msg_again"))).status).toBe(200);
+    await settle(t);
+    expect(replies().map((r) => r.key)).toEqual(["reply-msg_in", "reply-msg_again"]);
+    expect(held.size).toBe(0);
+    expect(logs).toContainEqual(["photon webhook skipped: send refused"]);
+  },
+);
+
+test("the code can sit anywhere in the text, after other numbers", async () => {
+  const t = await ready();
+  const [seat] = await seats(t);
+  await post(t, delivery({ content: text(`2026 is the year, code ${seat.code} thanks`) }));
+  expect(replies()).toMatchObject([
+    { body: { content: { text: expect.stringContaining(keys.filmKey) } } },
+  ]);
+});
+
+test("a text stamped a few seconds before the ask still gets the film, an older one does not", async () => {
+  const t = await ready();
+  const [seat] = await seats(t);
+  const asked = seat.expiresAt - 30 * minute;
+  const stamped = (at: number, id: string) =>
+    delivery({ id, createdAt: new Date(at).toISOString(), content: text(seat.code!) });
+  await post(t, stamped(asked - 6000, "msg_old"));
+  expect(replies()).toEqual([]);
+  await post(t, stamped(asked - 3000, "msg_skew"));
+  expect(replies()).toHaveLength(1);
+});
+
+test("an assignment Photon made but the seat can't use is released by its id", async () => {
+  const t = await start();
+  assignedTo = handle;
+  await expect(ask(t)).rejects.toThrow("busy");
+  expect(await pending(t)).toMatchObject([{ assignmentId: "asg_1" }]);
+  await settle(t);
+  expect(pages).toEqual([]);
+  expect(releases()).toHaveLength(1);
+  expect(held.size).toBe(0);
+});
+
+test("stops reading the list at the page that holds the number", async () => {
+  const t = await start();
+  held.set("mine", assignment("mine", handle));
+  firstPage();
+  expect(await ask(t)).toMatchObject({ line });
+  expect(pages).toEqual([""]);
+});
+
+test("a delivery set aside logs only why", async () => {
+  const t = await ready();
+  await post(t, delivery({ space: { id: "space", kind: "group" } }));
+  expect(logs).toContainEqual([
+    "photon webhook skipped: missing field, texting off or not a direct chat",
+  ]);
+  expect(replies()).toEqual([]);
 });

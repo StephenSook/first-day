@@ -4627,11 +4627,11 @@
     "docs": ["hackathon.md"],
     "evidence": [
       {
-        "file": "convex/photonWebhook.ts",
+        "file": "convex/texting/photonWebhook.ts",
         "pattern": "api\\.client\\.projects\\.sendMessage\\("
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "assignments\\.create\\("
       }
     ]
@@ -4646,15 +4646,15 @@
         "pattern": "Text \\{reply\\.code\\} to \\{reply\\.line\\}"
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "padStart\\(4, \\\"0\\\"\\)"
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "seat\\.replyId && seat\\.replyId !== messageId"
       },
       {
-        "file": "convex/photonWebhook.ts",
+        "file": "convex/texting/photonWebhook.ts",
         "pattern": "idempotencyKey: `reply-\\$\\{message\\.id\\}`"
       }
     ]
@@ -4665,7 +4665,7 @@
     "docs": ["hackathon.md"],
     "evidence": [
       {
-        "file": "convex/photonText.ts",
+        "file": "convex/texting/photonText.ts",
         "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
       },
       {
@@ -4680,12 +4680,12 @@
     "docs": ["hackathon.md"],
     "evidence": [
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "const PER_NUMBER = 3;"
       },
       {
-        "file": "convex/photonSeats.ts",
-        "pattern": "live\\.find\\(\\(s\\) => s\\.code === code\\)"
+        "file": "convex/texting/photonSeats.ts",
+        "pattern": "live\\.find\\(\\(s\\) => s\\.code === c\\)"
       }
     ]
   },
@@ -4696,10 +4696,10 @@
     "evidence": [
       {
         "file": "convex/crons.ts",
-        "pattern": "internal\\.photonSeats\\.sweep"
+        "pattern": "internal\\.texting\\.photonSeats\\.sweep"
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "delay: Math\\.min\\(job\\.delay \\* 2, 24 \\* 60 \\* 60_000\\)"
       }
     ]
@@ -4737,11 +4737,11 @@
     "docs": ["README.md"],
     "evidence": [
       {
-        "file": "convex/photonWebhook.ts",
-        "pattern": "code: text\\.match\\("
+        "file": "convex/texting/photonWebhook.ts",
+        "pattern": "codes: \\[\\.\\.\\.text\\.matchAll\\("
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "seat\\.replyId && seat\\.replyId !== messageId"
       }
     ]
@@ -4752,19 +4752,19 @@
     "docs": ["README.md"],
     "evidence": [
       {
-        "file": "convex/photonText.ts",
+        "file": "convex/texting/photonText.ts",
         "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "assignments\\.release\\("
       },
       {
-        "file": "convex/photonSeats.ts",
+        "file": "convex/texting/photonSeats.ts",
         "pattern": "ctx\\.db\\.delete\\(\\\"photonReleases\\\", releaseId\\)"
       },
       {
-        "file": "convex/photonWebhook.ts",
+        "file": "convex/texting/photonWebhook.ts",
         "pattern": "The words never leave this function\\."
       }
     ]

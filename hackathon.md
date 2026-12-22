@@ -23,8 +23,8 @@
 - **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`)
 - **Photon:** the film link texted back on Photon's shared iMessage line. The family texts a 4-digit
   code from the last screen, and the reply goes once to that conversation. The backend keeps a keyed
-  hash of the number, never the number (`convex/photonSeats.ts`, `convex/photonWebhook.ts`,
-  `convex/photonText.ts`, `src/TextFilm.tsx`)
+  hash of the number, never the number (`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`,
+  `convex/texting/photonText.ts`, `src/TextFilm.tsx`)
 
 ## Log
 
@@ -36,7 +36,7 @@ A family can have the film link texted to them. The last screen gives a 4-digit 
 shared line; they text the code, and the backend replies once with the film in that conversation.
 Up to three films can wait on one number, each picked by its own code, so typing someone else's
 number can't send them a film. A release that fails is retried by the cron until Photon confirms it
-(`convex/photonSeats.ts`, `convex/photonWebhook.ts`, `convex/crons.ts`).
+(`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`, `convex/crons.ts`).
 
 ### 2026-12-22 - screen check
 

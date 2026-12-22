@@ -1,17 +1,17 @@
 import { ApiError } from "@photon-ai/api";
 import { Photon } from "@photon-ai/api/2026-07-01";
 import { ConvexError, v } from "convex/values";
-import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
 import {
   action,
   internalAction,
   internalMutation,
   query,
   type MutationCtx,
-} from "./_generated/server";
-import { callerGroup } from "./caller";
-import { limiter } from "./limits";
+} from "../_generated/server";
+import { callerGroup } from "../caller";
+import { limiter } from "../limits";
 import { handleKey, normalizeHandle } from "./photonText";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -47,6 +47,10 @@ export const status = query({
 
 const PER_NUMBER = 3;
 const RETRY = 10 * 60_000;
+// Photon sends only while the line is held, so keep it a little after the film is accepted.
+const LINGER = 2 * 60_000;
+// Photon's clock and ours can differ by a few seconds.
+const SKEW = 5_000;
 type Seat = Doc<"photonSeats">;
 type Api = NonNullable<ReturnType<typeof photonApi>>;
 
@@ -101,10 +105,15 @@ export const claim = internalMutation({
       throw new ConvexError("Finish this visit before asking for the film.");
     if (
       !(await limiter.limit(ctx, "textCaller", { key: caller })).ok ||
-      !(await limiter.limit(ctx, "textAll")).ok ||
-      (await pending(ctx, handleKey))
+      !(await limiter.limit(ctx, "textAll")).ok
     )
       throw new ConvexError(BUSY);
+    // Only a release still lingering after a film went out can hand its line to this ask. One that
+    // is due now (STOP, an erase, an expiry) or already in flight cannot.
+    const job = await pending(ctx, handleKey);
+    if (job && (job.begun || !job.assignmentId || job.nextAttempt <= Date.now()))
+      throw new ConvexError(BUSY);
+    if (job) await ctx.db.delete("photonReleases", job._id);
 
     const now = Date.now();
     const seats = await seatsFor(ctx, handleKey);
@@ -124,7 +133,7 @@ export const claim = internalMutation({
       .withIndex("by_expiry", (q) => q.gt("expiresAt", now))
       .take(SEATS);
     if (live.length >= PER_NUMBER || active.length >= SEATS) throw new ConvexError(BUSY);
-    const assignmentId = seats[0]?.assignmentId ?? "";
+    const assignmentId = seats[0]?.assignmentId || job?.assignmentId || "";
     const seatId = await ctx.db.insert("photonSeats", {
       handleKey,
       filmKey,
@@ -140,18 +149,19 @@ export const claim = internalMutation({
 });
 
 /** Remove the last reference and reserve the number for release in one transaction. */
-export async function removeSeat(ctx: MutationCtx, seat: Seat) {
+export async function removeSeat(ctx: MutationCtx, seat: Seat, linger = 0) {
   await ctx.db.delete("photonSeats", seat._id);
   if ((await seatsFor(ctx, seat.handleKey)).length) return;
+  // If STOP raced create, give it time to return its id before searching by handle.
+  const wait = seat.assignmentId ? linger : RETRY;
   const releaseId = await ctx.db.insert("photonReleases", {
     handleKey: seat.handleKey,
     assignmentId: seat.assignmentId || undefined,
-    // If STOP raced create, give it time to return its id before searching by handle.
-    nextAttempt: Date.now() + (seat.assignmentId ? 0 : RETRY),
+    nextAttempt: Date.now() + wait,
     delay: RETRY,
   });
   if (seat.assignmentId)
-    await ctx.scheduler.runAfter(0, internal.photonSeats.release, { releaseId });
+    await ctx.scheduler.runAfter(wait, internal.texting.photonSeats.release, { releaseId });
 }
 
 /** Finish or unwind a create. An erase or STOP may have already queued this release. */
@@ -160,10 +170,12 @@ export const settle = internalMutation({
     seatId: v.id("photonSeats"),
     handleKey: v.string(),
     assignmentId: v.optional(v.string()),
+    // An id Photon returned for this number even when the seat can't use it.
+    found: v.optional(v.string()),
     refused: v.boolean(),
   },
   returns: v.boolean(),
-  handler: async (ctx, { seatId, handleKey, assignmentId, refused }) => {
+  handler: async (ctx, { seatId, handleKey, assignmentId, found, refused }) => {
     const seat = await ctx.db.get("photonSeats", seatId);
     if (seat && refused) {
       await ctx.db.delete("photonSeats", seatId);
@@ -175,9 +187,11 @@ export const settle = internalMutation({
     }
     if (seat) await removeSeat(ctx, seat);
     const job = await pending(ctx, handleKey);
-    if (job) {
-      await ctx.db.patch("photonReleases", job._id, { assignmentId, nextAttempt: Date.now() });
-      await ctx.scheduler.runAfter(0, internal.photonSeats.release, { releaseId: job._id });
+    const id = assignmentId ?? found;
+    // Without an id, keep the wait removeSeat set so a slow create can finish first.
+    if (job && id) {
+      await ctx.db.patch("photonReleases", job._id, { assignmentId: id, nextAttempt: Date.now() });
+      await ctx.scheduler.runAfter(0, internal.texting.photonSeats.release, { releaseId: job._id });
     }
     return false;
   },
@@ -212,7 +226,6 @@ async function findAssignment(api: Api, key: string) {
   const secret = process.env.FD_PHOTON_HMAC_KEY;
   if (!secret) throw new Error("Missing texting key.");
   let pageToken: string | undefined;
-  let found;
   const seen = new Set<string>();
   do {
     const page = await api.client.projects.platforms.imessage.assignments.list({
@@ -221,16 +234,13 @@ async function findAssignment(api: Api, key: string) {
     });
     for (const row of page.assignments) {
       const handle = normalizeHandle(row.handle);
-      if (!row.releasedAt && handle && (await handleKey(handle, secret)) === key) {
-        found = row;
-        break;
-      }
+      if (!row.releasedAt && handle && (await handleKey(handle, secret)) === key) return row;
     }
     pageToken = page.nextPageToken;
     if (pageToken && seen.has(pageToken)) throw new Error("Repeated page token.");
     if (pageToken) seen.add(pageToken);
   } while (pageToken);
-  return found;
+  return undefined;
 }
 
 type Claim = { seatId: Id<"photonSeats">; assignmentId: string; code: string; repeat: boolean };
@@ -247,7 +257,7 @@ export const optIn = action({
     if (!handle) throw new ConvexError("Please enter a phone number.");
     const key = await handleKey(handle, secret);
     const { seatId, assignmentId, code, repeat }: Claim = await ctx.runMutation(
-      internal.photonSeats.claim,
+      internal.texting.photonSeats.claim,
       {
         token,
         filmKey,
@@ -294,16 +304,18 @@ export const optIn = action({
       (!assignmentId || row.id === assignmentId)
     );
     const confirmed = assignmentId
-      ? await ctx.runMutation(internal.photonSeats.confirm, {
+      ? await ctx.runMutation(internal.texting.photonSeats.confirm, {
           seatId,
           confirmed: valid,
           gone,
           repeat,
         })
-      : await ctx.runMutation(internal.photonSeats.settle, {
+      : await ctx.runMutation(internal.texting.photonSeats.settle, {
           seatId,
           handleKey: key,
           assignmentId: valid ? row?.id : undefined,
+          found:
+            row && !row.releasedAt && normalizeHandle(row.handle) === handle ? row.id : undefined,
           refused,
         });
     if (confirmed && line) return { line, code };
@@ -318,16 +330,16 @@ export const receive = internalMutation({
     stop: v.boolean(),
     sentAt: v.optional(v.number()),
     messageId: v.optional(v.string()),
-    code: v.optional(v.string()),
+    codes: v.optional(v.array(v.string())),
   },
   returns: v.union(
     v.null(),
     v.literal("hint"),
     v.object({ seatId: v.id("photonSeats"), filmKey: v.string() }),
   ),
-  handler: async (ctx, { handleKey, stop, sentAt, messageId, code }) => {
+  handler: async (ctx, { handleKey, stop, sentAt, messageId, codes }) => {
     const seats = await seatsFor(ctx, handleKey);
-    if (!seats.length || (sentAt !== undefined && sentAt < boundAt(seats[0]))) return null;
+    if (!seats.length || (sentAt !== undefined && sentAt + SKEW < boundAt(seats[0]))) return null;
     if (stop) {
       for (const seat of seats) await removeSeat(ctx, seat);
       return null;
@@ -335,12 +347,13 @@ export const receive = internalMutation({
     if (!textingOn() || sentAt === undefined || !messageId) return null;
     const live = seats.filter((s) => s.assignmentId && s.expiresAt > Date.now());
     if (!live.length) return null;
-    const seat = code && live.find((s) => s.code === code);
+    // The first code in the text that names a live seat picks the film.
+    const seat = codes?.map((c) => live.find((s) => s.code === c)).find(Boolean);
     if (!seat) {
       const hint = await limiter.limit(ctx, "textHint", { key: handleKey });
       return hint.ok ? ("hint" as const) : null;
     }
-    if (sentAt < seat.expiresAt - HALF_HOUR || (seat.replyId && seat.replyId !== messageId))
+    if (sentAt + SKEW < seat.expiresAt - HALF_HOUR || (seat.replyId && seat.replyId !== messageId))
       return null;
     if (!seat.replyId) await ctx.db.patch("photonSeats", seat._id, { replyId: messageId });
     return { seatId: seat._id, filmKey: seat.filmKey };
@@ -352,7 +365,19 @@ export const finish = internalMutation({
   returns: v.null(),
   handler: async (ctx, { seatId }) => {
     const seat = await ctx.db.get("photonSeats", seatId);
-    if (seat?.replyId) await removeSeat(ctx, seat);
+    if (seat?.replyId) await removeSeat(ctx, seat, LINGER);
+    return null;
+  },
+});
+
+/** Photon refused the film for good, so the next text with the code gets a fresh try. */
+export const unsend = internalMutation({
+  args: { seatId: v.id("photonSeats"), messageId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { seatId, messageId }) => {
+    const seat = await ctx.db.get("photonSeats", seatId);
+    if (seat?.replyId === messageId)
+      await ctx.db.patch("photonSeats", seatId, { replyId: undefined });
     return null;
   },
 });
@@ -370,6 +395,7 @@ export const beginRelease = internalMutation({
     const job = await ctx.db.get("photonReleases", releaseId);
     if (!job || job.nextAttempt > Date.now()) return null;
     await ctx.db.patch("photonReleases", releaseId, {
+      begun: true,
       nextAttempt: Date.now() + job.delay,
       delay: Math.min(job.delay * 2, 24 * 60 * 60_000),
     });
@@ -391,7 +417,12 @@ export const completeRelease = internalMutation({
   args: releaseArgs,
   returns: v.null(),
   handler: async (ctx, { releaseId }) => {
+    const job = await ctx.db.get("photonReleases", releaseId);
+    if (!job) return null;
     await ctx.db.delete("photonReleases", releaseId);
+    // The reminder limit is the last row keyed by the number's hash.
+    if (!(await seatsFor(ctx, job.handleKey)).length)
+      await limiter.reset(ctx, "textHint", { key: job.handleKey });
     return null;
   },
 });
@@ -400,7 +431,7 @@ export const release = internalAction({
   args: releaseArgs,
   returns: v.null(),
   handler: async (ctx, args) => {
-    const job = await ctx.runMutation(internal.photonSeats.beginRelease, args);
+    const job = await ctx.runMutation(internal.texting.photonSeats.beginRelease, args);
     const api = photonApi();
     if (!job || !api) return null;
     let assignmentId = job.assignmentId;
@@ -408,7 +439,10 @@ export const release = internalAction({
       try {
         assignmentId = (await findAssignment(api, job.handleKey))?.id;
         if (assignmentId)
-          await ctx.runMutation(internal.photonSeats.rememberAssignment, { ...args, assignmentId });
+          await ctx.runMutation(internal.texting.photonSeats.rememberAssignment, {
+            ...args,
+            assignmentId,
+          });
       } catch {
         // Even a 404 from list does not confirm the assignment is gone.
         return null;
@@ -424,7 +458,7 @@ export const release = internalAction({
         if (!(error instanceof ApiError && error.status === 404)) return null;
       }
     }
-    await ctx.runMutation(internal.photonSeats.completeRelease, args);
+    await ctx.runMutation(internal.texting.photonSeats.completeRelease, args);
     return null;
   },
 });
@@ -439,7 +473,7 @@ export const sweep = internalMutation({
       .withIndex("by_due", (q) => q.lte("nextAttempt", now))
       .take(SEATS);
     for (const job of retries)
-      await ctx.scheduler.runAfter(0, internal.photonSeats.release, { releaseId: job._id });
+      await ctx.scheduler.runAfter(0, internal.texting.photonSeats.release, { releaseId: job._id });
     const due = await ctx.db
       .query("photonSeats")
       .withIndex("by_expiry", (q) => q.lte("expiresAt", now))

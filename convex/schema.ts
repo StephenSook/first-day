@@ -73,6 +73,8 @@ export default defineSchema({
     assignmentId: v.optional(v.string()),
     nextAttempt: v.number(),
     delay: v.number(),
+    // Set when the first DELETE starts; until then a new ask may take the line back.
+    begun: v.optional(v.boolean()),
   })
     .index("by_handle", ["handleKey"])
     .index("by_due", ["nextAttempt"]),

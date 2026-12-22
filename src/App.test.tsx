@@ -25,7 +25,7 @@ vi.mock("convex/react", async () => {
       if (args === "skip") return undefined;
       const name = getFunctionName(query);
       if (name === "hedra:media") return media(args.slug);
-      if (name === "photonSeats:status") return texting();
+      if (name === "texting/photonSeats:status") return texting();
       return name === "visits:erased" ? erased(args.token) : get(args.token);
     },
     useMutation: () => Object.assign(write, { withOptimisticUpdate: () => write }),
@@ -231,18 +231,22 @@ test("a browser stops keeping an erased visit's keys", () => {
   expect(localStorage.getItem("first-day")).toBeNull();
 });
 
-test("Text it to me only appears when on and opens Messages on the shared line", async () => {
+test("Text it to my iPhone only appears when on and opens Messages on the shared line", async () => {
   keepJob(keys, bread.slug);
   get.mockReturnValue({ ...visit(bread.slug), step: 4, phase: "done" });
   texting.mockReturnValue({ on: false });
   const page = render(<App />);
   expect(button("Send the film")).toBeTruthy();
-  expect(screen.queryByText("Text it to me")).toBeNull();
+  expect(screen.queryByText("Text it to my iPhone")).toBeNull();
   texting.mockReturnValue({ on: true });
   page.rerender(<App />);
-  fireEvent.click(button("Text it to me"));
-  const input = screen.getByLabelText("Your phone number");
+  fireEvent.click(button("Text it to my iPhone"));
+  const input = screen.getByLabelText("Your iPhone number");
   expect(input.getAttribute("type")).toBe("tel");
+  expect(input.getAttribute("aria-describedby")).toBe("number-hint");
+  expect(screen.getByText("Outside the US, start with + and the country code.").id).toBe(
+    "number-hint",
+  );
   expect(input.getAttribute("autocomplete")).toBe("tel");
   const number = "(212) 555-0123";
   fireEvent.change(input, { target: { value: number } });
@@ -251,8 +255,10 @@ test("Text it to me only appears when on and opens Messages on the shared line",
   const link = await screen.findByRole("link", { name: "Open Messages" });
   expect(ask).toHaveBeenCalledWith({ ...keys, number });
   expect(link.getAttribute("href")).toBe("sms:+14045550100?&body=0042");
-  expect(screen.getByText("Text 0042 to +14045550100. The film comes right back.")).toBeTruthy();
-  expect(screen.queryByLabelText("Your phone number")).toBeNull();
+  expect(
+    screen.getByText("Text 0042 to +14045550100 within 30 minutes. The film comes right back."),
+  ).toBeTruthy();
+  expect(screen.queryByLabelText("Your iPhone number")).toBeNull();
   expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(number);
 });
 
