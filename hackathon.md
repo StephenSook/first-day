@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T01:00:16Z
+- **Last updated:** 2026-12-22T01:07:14Z
 
 ## Partner evidence
 
@@ -119,5 +119,6 @@ left him doing it right out of sight; now the page comes back up to him, and the
 into the room under him, shuts if the phone turns and leaves too little, and shows the newest note
 (`src/App.tsx`, `src/Notebook.tsx`, `src/scene.ts`). While it listens, the notebook's strip has Stop
 listening, error messages sit above the notebook, the answer box takes no typing while he is busy, and
-nothing moves for people who ask for less motion, even when they ask part way. Each fix has a test
-that fails without it.
+nothing moves for people who ask for less motion, even when they ask part way. Browser tests that
+fail without their fix cover the notebook's room and newest note, turning the phone, Escape, Stop
+listening, error messages, the answer box and less motion. The scroll back is not tested on its own.
