@@ -4890,5 +4890,50 @@
         "pattern": "reportFailure\\(ctx, \"photon send\""
       }
     ]
+  },
+  {
+    "id": "hack-walk-long-line",
+    "text": "a long typed line no longer runs onto his head in the film",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/Film.tsx",
+        "pattern": "const sky = longest > 96 \\? \"long\" : longest > 48 \\? \"more\" : undefined;"
+      },
+      {
+        "file": "e2e/finale.spec.ts",
+        "pattern": "stays in the sky above him, and the picture holds still"
+      }
+    ]
+  },
+  {
+    "id": "hack-walk-erase-asks",
+    "text": "Erase all of it asks once",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/EraseAll.tsx",
+        "pattern": "Yes, erase it"
+      },
+      {
+        "file": "src/EraseAll.test.tsx",
+        "pattern": "one tap only asks; Keep it keeps everything"
+      }
+    ]
+  },
+  {
+    "id": "hack-walk-title-edge",
+    "text": "A laptop still then showed the film's title over the card's edge. Fixed too.",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/index.css",
+        "pattern": "under the card that overlaps the stage's right edge"
+      },
+      {
+        "file": "e2e/finale.spec.ts",
+        "pattern": "never covers the edge of the card"
+      }
+    ]
   }
 ]

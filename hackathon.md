@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T20:43:18Z
+- **Last updated:** 2026-12-22T22:01:11Z
 
 ## Partner evidence
 
@@ -29,6 +29,12 @@
 ## Log
 
 Newest first.
+
+### 2026-12-22 - a first-time walk
+
+A Claude agent new to the app walked a whole visit at phone size. Fixed from it, each with a test:
+a long typed line no longer runs onto his head in the film (`src/Film.tsx`), and Erase all of it
+asks once (`src/EraseAll.tsx`). A laptop still then showed the film's title over the card's edge. Fixed too.
 
 ### 2026-12-22 - real iPhone and outside reviews
 
