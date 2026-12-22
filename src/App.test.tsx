@@ -383,3 +383,11 @@ test("Start again leaves the joined visit and remembers the new choice", () => {
   expect(held).toMatchObject({ job: fence.slug, joined: false });
   expect(screen.getByText(fence.steps[0].doing)).toBeTruthy();
 });
+
+test("the notebook's hidden name is one piece of text, so VoiceOver keeps its spaces", () => {
+  // iOS VoiceOver dropped the space at each text node's edge: "Openhis notebook.2of5learned."
+  keepJob(keys, bread.slug);
+  render(<App />);
+  const pull = button(`Open his notebook. 0 of ${bread.steps.length} learned.`);
+  expect(pull.querySelector(".unseen")?.childNodes).toHaveLength(1);
+});
