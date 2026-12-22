@@ -26,11 +26,15 @@ const shown = files.filter((f) => /^(jobs|src)\/.*\.tsx?$/.test(f) && !/\.test\.
 if (shown.length < 10)
   throw new Error(`Only ${shown.length} app files found. The tone check looked at nothing.`);
 const unkind =
-  /\b(did ?n[o']t|could ?n[o']t|can ?n[o']t|do ?n[o']t) (understand|catch)\b|\bnot understood\b|\bsay (that|it) again\b|\bspeak (more )?clearly\b|\bwrong answer\b|\byou('re| are) wrong\b|\bincorrect\b|\btry harder\b/i;
+  /\b(did ?n'?t|did not|could ?n'?t|could not|can ?n?'?t|cannot|can not|do ?n'?t|do not) (quite |really )?(understand|catch)\b|\bnot understood\b|\bsay (that|it) again\b|\bspeak (more )?clearly\b|\bwrong answer\b|\byou('re| are) wrong\b|\bincorrect\b|\btry harder\b/gi;
+// One sentence can run over several lines of code, with JSX spaces and curly apostrophes.
+const flat = (text) =>
+  text
+    .replace(/\{" "\}/g, " ")
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .replace(/\s+/g, " ");
 const harsh = shown.flatMap((f) =>
-  readFileSync(f, "utf8")
-    .split("\n")
-    .flatMap((line, i) => (unkind.test(line) ? [`${f}:${i + 1}: ${line.trim()}`] : [])),
+  [...flat(readFileSync(f, "utf8")).matchAll(unkind)].map((found) => `${f}: "${found[0]}"`),
 );
 console.log(`${shown.length} app files checked for tone.`);
 if (harsh.length) {
