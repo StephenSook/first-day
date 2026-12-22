@@ -1,0 +1,4 @@
+# Hand-checked findings that are not secrets. Each line is one gitleaks fingerprint.
+# A made-up film key (an uppercase UUID) in the Sentry scrub tests, flagged for the word "key".
+d8a0773465bbeab1cfe5b515136f564f933fb705:src/report.test.ts:generic-api-key:20
+062dabb7e3197518e4f73176f4e367edb032dfa0:src/report.sdk.test.ts:generic-api-key:14
