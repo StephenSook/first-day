@@ -354,7 +354,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "return \\(\\(await answer\\.json\\(\\)\\) as \\{ token: string \\}\\)\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\" \\|\\| !body\\.token\\.trim\\(\\)\\)\\s*throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/useEars.ts",
@@ -505,7 +505,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "src/Tell.tsx",
@@ -548,7 +548,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -695,7 +695,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onStartAgain\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
       },
       {
         "file": "src/useVisit.ts",
@@ -1078,6 +1078,44 @@
     ]
   },
   {
+    "id": "heldout-overlap",
+    "text": "apart from three short ones a tuning set also has (\"Wrong way up!\", \"Not down there!\" and \"Wrong one!\")",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "const SHARED = \\[\"wrong way up\", \"wrong one\", \"not down there\"\\];"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(shared\\)\\.toEqual\\(SHARED\\);"
+      }
+    ]
+  },
+  {
+    "id": "heldout-without-overlap",
+    "text": "Without those three, the garden acts on 103 of its 119 corrections and fence on 93 of its 118.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(corrections\\(unseen\\(heldoutGarden\\)\\)\\)\\.toBe\\(119\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(garden\\.heard\\)\\.toBeGreaterThanOrEqual\\(103\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(corrections\\(unseen\\(heldoutFence\\)\\)\\)\\.toBe\\(118\\);"
+      },
+      {
+        "file": "tests/convex/listen.test.ts",
+        "pattern": "expect\\(fence\\.heard\\)\\.toBeGreaterThanOrEqual\\(93\\);"
+      }
+    ]
+  },
+  {
     "id": "about-wait",
     "text": "Let him get it wrong, and wait.",
     "docs": ["src/App.tsx"],
@@ -1173,7 +1211,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onStartAgain\\)\\)\\}[\\s\\S]*?Erase all of it"
+        "pattern": "phase === \"done\" \\? \\(\\s*<Film[\\s\\S]*?onClick=\\{\\(\\) => run\\(erase\\(\\)\\.then\\(onGone\\)\\)\\}[\\s\\S]*?Erase all of it"
       },
       {
         "file": "src/useVisit.ts",
@@ -1220,7 +1258,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -1677,7 +1715,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "convex/speech.ts",
@@ -1709,7 +1747,7 @@
       },
       {
         "file": "convex/speech.ts",
-        "pattern": "return \\(\\(await answer\\.json\\(\\)\\) as \\{ token: string \\}\\)\\.token;"
+        "pattern": "if \\(typeof body\\?\\.token !== \"string\" \\|\\| !body\\.token\\.trim\\(\\)\\)\\s*throw await fail\\(answer\\.status\\);\\s*return body\\.token;"
       },
       {
         "file": "src/ears.ts",
@@ -1736,7 +1774,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       }
     ]
   },
@@ -2258,7 +2296,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(phase !== \"wrong\" \\|\\| about !== step\\) return;"
+        "pattern": "if \\(typing \\|\\| phase !== \"wrong\" \\|\\| about !== step\\) return;"
       }
     ]
   },
@@ -2434,7 +2472,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "setDraft\\(\\(now\\) => \\(now\\.step === step && now\\.words \\? now : \\{ step, words \\}\\)\\)"
+        "pattern": "setDraft\\(\\(now\\) =>\\s*now\\.step === step && now\\.words \\? now : \\{ step, words, typed: how === \"typed\" \\},?\\s*\\)"
       },
       {
         "file": "e2e/trouble.spec.ts",
@@ -4037,7 +4075,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "useVoice\\(voiceFile\\(job, line\\), joined\\)"
+        "pattern": "useVoice\\(phase === \"done\" \\? undefined : voiceFile\\(job, line\\), joined\\)"
       },
       {
         "file": "scripts/make-voice.mjs",
@@ -4068,7 +4106,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
+        "pattern": "if \\(!typing && began\\.current === step && phase === \"wrong\"\\) setWords\\(heard\\);"
       },
       {
         "file": "src/Tell.tsx",
@@ -4434,7 +4472,7 @@
   },
   {
     "id": "hedra-backend-cap",
-    "text": "For new jobs, the backend can make pictures and clips with Hedra under a hard spending cap (`convex/hedra.ts`).",
+    "text": "For new jobs, the backend can make pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it limits what the backend holds back, not Hedra's bill.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4456,6 +4494,10 @@
       {
         "file": "convex/hedra.ts",
         "pattern": "throw new ConvexError\\(\"over the Hedra cap\"\\)"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "The cap limits what is held, not Hedra's bill"
       }
     ]
   },
@@ -4710,7 +4752,7 @@
   },
   {
     "id": "hack-a11y",
-    "text": "Every screen a family meets is checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after its animations settle",
+    "text": "The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after their animations settle",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4732,6 +4774,18 @@
       {
         "file": "playwright.config.ts",
         "pattern": "name: \\\"phone\\\""
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"the microphone question\"\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"a waiting second screen\"\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "expectAccessible\\(page, \"a film link that leads nowhere\"\\)"
       }
     ]
   },

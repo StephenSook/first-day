@@ -122,7 +122,6 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
       while (waiting.length) line.send(joined(waiting.splice(0, PIECES)));
     };
     line.onmessage = ({ data }: MessageEvent<string>) => {
-      worked = true;
       let said: { type?: string; transcript?: string; end_of_turn?: boolean } | null;
       try {
         said = JSON.parse(data);
@@ -131,6 +130,8 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
         return;
       }
       if (said?.type !== "Turn" || !said.transcript || !open) return;
+      // Words have come back, so from now on a close is only the ten-minute limit.
+      worked = true;
       waitForSpeech();
       if (said.end_of_turn) heard.onSentence(said.transcript);
       else heard.onWords(said.transcript);

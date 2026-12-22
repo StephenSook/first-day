@@ -169,10 +169,12 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
   const [trouble, setTrouble] = useState<string>();
   const [pairing, setPairing] = useState(false);
   const [late, setLate] = useState<string>();
-  /** What is in the box, and the step it is about. */
-  const [draft, setDraft] = useState({ step: 0, words: "" });
+  /** What is in the box, the step it is about, and whether somebody typed it. */
+  const [draft, setDraft] = useState({ step: 0, words: "", typed: false });
   const words = draft.step === step ? draft.words : "";
-  const setWords = (words: string) => setDraft({ step, words });
+  const setWords = (words: string, typed = false) => setDraft({ step, words, typed });
+  /** Typed words stay as they are: the microphone leaves the box alone until they are sent. */
+  const typing = draft.step === step && draft.typed && tidy(draft.words) !== "";
   /** The step the sentence being spoken began on, while he was waiting for an answer. */
   const began = useRef<number | "busy">(undefined);
 
@@ -201,7 +203,8 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
       : line.endsWith("-learned")
         ? current.learned
         : current.doing;
-  const voice = useVoice(voiceFile(job, line), joined);
+  // The film has no voice. His last line would otherwise play again over its first picture.
+  const voice = useVoice(phase === "done" ? undefined : voiceFile(job, line), joined);
 
   /** Words on their way into the notebook, from where they were said. */
   const flight = useRef<{ words: string; step: number; from: DOMRect }>(undefined);
@@ -246,20 +249,23 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
     run(tell(step, asides, words, how), () => {
       flight.current = undefined;
       answered.current = undefined;
-      setDraft((now) => (now.step === step && now.words ? now : { step, words }));
+      setDraft((now) =>
+        now.step === step && now.words ? now : { step, words, typed: how === "typed" },
+      );
     });
   };
 
   const ears = useEars(keys, job, {
     onWords: (heard) => {
       began.current ??= phase === "wrong" ? step : "busy";
-      if (began.current === step && phase === "wrong") setWords(heard);
+      if (!typing && began.current === step && phase === "wrong") setWords(heard);
     },
     onSentence: (heard) => {
       const about = began.current ?? step;
       began.current = undefined;
-      // A sentence from the step before is too late, and he never answers himself.
-      if (phase !== "wrong" || about !== step) return;
+      // A sentence from the step before is too late, and he never answers himself. Words somebody
+      // typed meanwhile are theirs to send, so a spoken sentence doesn't replace them.
+      if (typing || phase !== "wrong" || about !== step) return;
       if (sameWords(says, heard)) return setWords("");
       // He doesn't write down people chatting to each other. It waits in the box.
       if (landsOn(current, heard)) say(heard, "spoken");
@@ -342,14 +348,15 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                 <CopyLink link={filmLink(keys.filmKey)} share={job.title} ready={!!kept}>
                   Send the film
                 </CopyLink>
-                <TextFilm keys={keys} />
+                <TextFilm keys={keys} ready={!!kept} />
                 <button type="button" onClick={() => print()}>
                   Print the card
                 </button>
                 <button
                   type="button"
                   className="quiet"
-                  onClick={() => run(erase().then(onStartAgain))}
+                  // Starts over as an erased visit does, so another tab's saved visit stays saved.
+                  onClick={() => run(erase().then(onGone))}
                 >
                   Erase all of it
                 </button>
@@ -389,7 +396,7 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
             <Tell
               taps={current.taps}
               words={words}
-              setWords={setWords}
+              setWords={(words) => setWords(words, true)}
               ready={!right}
               ears={{
                 ...ears,
@@ -398,7 +405,10 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
                   ears.start();
                 },
               }}
-              onTell={say}
+              // With the microphone on, the box can hold typed words too. They are sent as typed.
+              onTell={(words, how, from) =>
+                say(words, how === "spoken" && typing ? "typed" : how, from)
+              }
               onLetHim={() => {
                 setWords("");
                 answered.current = step;

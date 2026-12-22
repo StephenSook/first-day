@@ -1251,6 +1251,20 @@ test.each([408, 425, 429])(
   },
 );
 
+test("a failed lookup after a 409 reaches Sentry with the lookup status", async () => {
+  vi.stubEnv("SENTRY_DSN", "https://publickey@o1.ingest.us.sentry.io/2");
+  const t = await start();
+  createStatus = 409;
+  listStatus = 403;
+  await expect(ask(t)).rejects.toThrow("busy");
+  await settle(t);
+  expect(await pending(t)).toHaveLength(1);
+  expect(reported.map((body) => JSON.parse(body.split("\n")[2]).tags)).toEqual([
+    { runtime: "convex", step: "photon lookup", status: "403" },
+  ]);
+  privateData(reported);
+});
+
 test("Photon failures reach Sentry as the step and status only", async () => {
   vi.stubEnv("SENTRY_DSN", "https://publickey@o1.ingest.us.sentry.io/2");
   const t = await ready();

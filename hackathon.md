@@ -46,8 +46,9 @@ number can't send them a film. A release that fails is retried by the cron until
 
 ### 2026-12-22 - screen check
 
-Every screen a family meets is checked against WCAG 2.2 A and AA with axe, on the laptop and the
-phone, after its animations settle (`e2e/a11y.spec.ts`).
+The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the
+phone, after their animations settle (`e2e/a11y.spec.ts`). The texting form is not scanned: it is
+off in the test backend.
 
 ### 2026-12-22 - hedra backend
 
@@ -151,7 +152,7 @@ links to it, and the ledger loads only on that page.
 
 The bread and fence word lists were tuned on 180 sentences per job written by Codex, and a tea towel
 no longer counts as a cup of tea (`jobs/bread.ts`, `jobs/fence.ts`, `convex/listen.ts`). Gemini
-wrote 180 more per job that nothing was tuned on. Scored once, he acted on 79 to 88 percent of the
+wrote 180 more per job that nothing was tuned on, but for three short sentences. Scored once, he acted on 79 to 88 percent of the
 corrections and left 85 to 90 percent of the chat alone. The sets are pinned by hash and the scores
 are floors in `tests/convex/listen.test.ts`. All sentences are model-written, not real families.
 

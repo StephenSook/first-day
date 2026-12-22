@@ -29,12 +29,13 @@ for (const touch of TOUCHES) addEventListener(touch, unlock, { capture: true });
 
 /**
  * Says each new line out loud, given its file. Browsers stay silent until the first tap or key, and
- * so does he.
+ * so does he. No file means he says nothing, and a line still playing stops.
  */
-export function useVoice(file: string, startQuiet: boolean) {
+export function useVoice(file: string | undefined, startQuiet: boolean) {
   const [quiet, setQuiet] = useState(() => startQuiet || recall(STORE) === "yes");
 
   useEffect(() => {
+    if (!file) return;
     player.src = file;
     if (quiet) return;
     player.muted = false;

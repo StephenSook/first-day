@@ -135,6 +135,30 @@ test("opening by itself, the notebook never covers him, even on a short or sidew
   }
 });
 
+test("on a tablet, on its side or upright, his notebook sits beside him in full", async ({
+  page,
+}) => {
+  test.skip(phone(), "A tablet gets the wide layout; phones are checked above.");
+  // Two iPads on their sides, an iPad Pro both ways, and the narrowest window with the wide layout.
+  for (const [width, height] of [
+    [1024, 768],
+    [1180, 820],
+    [1366, 1024],
+    [1024, 1366],
+    [961, 1200],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await start(page, garden);
+    await expect(page.locator(".world[data-arriving]")).toHaveCount(0, { timeout: 3000 });
+    const label = `${width}x${height}`;
+    await expect(page.locator(".notebook"), label).toBeInViewport({ ratio: 1 });
+    const stage = await box(page, ".stage");
+    expect(stage.x, label).toBeGreaterThanOrEqual(0);
+    expect(stage.x + stage.width, label).toBeLessThanOrEqual(width);
+    await page.getByRole("button", { name: "Start again" }).click();
+  }
+});
+
 test("on a short screen, each new note is the line in view as the sheet opens", async ({
   page,
 }) => {

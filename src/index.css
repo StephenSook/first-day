@@ -30,8 +30,9 @@
   --t-title: 1400ms;
   /* How far a key stands up from the page. */
   --depth: 0.28rem;
-  /* The picture is 7:4. It takes the height that is left after the question. */
-  --h: clamp(18rem, 100svh - 18.3rem, 48rem);
+  /* The picture is 7:4. It takes the height that is left after the question, and no more width
+     than leaves his notebook room beside it: a tablet can be taller than it is wide. */
+  --h: min(clamp(18rem, 100svh - 18.3rem, 48rem), (100vw - min(23rem, 27vw) + 1.5rem) / 1.75);
   --w: calc(var(--h) * 1.75);
   color: var(--ink);
   background: var(--grass);

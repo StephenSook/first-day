@@ -10,6 +10,7 @@ import { jobArg, openVisit } from "./visits";
 declare const process: { env: Record<string, string | undefined> };
 
 const TOKEN_URL = "https://token.assemblyai.com/v1/token";
+const TOKEN_TIMEOUT_MS = 8000;
 /**
  * The browser asks for the token after the microphone is already on, so it connects within a
  * second or two. AssemblyAI lets one token open more than one session until this runs out.
@@ -64,6 +65,7 @@ export const token = action({
     try {
       answer = await fetch(TOKEN_URL, {
         method: "POST",
+        signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
         headers: { Authorization: key, "Content-Type": "application/json" },
         body: JSON.stringify({
           product: "streaming",
@@ -76,6 +78,8 @@ export const token = action({
       throw await fail();
     }
     if (!answer.ok) throw await fail(answer.status);
-    return ((await answer.json()) as { token: string }).token;
+    const body: { token?: unknown } | null = await answer.json().catch(() => null);
+    if (typeof body?.token !== "string" || !body.token.trim()) throw await fail(answer.status);
+    return body.token;
   },
 });

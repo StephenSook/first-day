@@ -7,7 +7,9 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, erased, write, media, texting, ask } = vi.hoisted(() => ({
+const { get, erased, write, media, texting, ask, spoken } = vi.hoisted(() => ({
+  /** The voice file each render asks to play. */
+  spoken: vi.fn<(file: string | undefined) => void>(),
   media: vi.fn<(slug: string) => Record<string, string> | null | undefined>(),
   texting: vi.fn(),
   ask: vi.fn(),
@@ -32,8 +34,22 @@ vi.mock("convex/react", async () => {
     useAction: () => ask,
   };
 });
-vi.mock("./voice", () => ({ useVoice: () => ({ quiet: true }) }));
+vi.mock("./voice", () => ({
+  useVoice: (file: string | undefined) => {
+    spoken(file);
+    return { quiet: true };
+  },
+}));
 vi.mock("./SecondScreen", () => ({ SecondScreen: () => <button>Copy the link</button> }));
+// The microphone itself is not started here. Its callbacks are kept, to hand the page words.
+type Heard = { onWords: (words: string) => void; onSentence: (words: string) => void };
+const ears = vi.hoisted(() => ({ heard: undefined as Heard | undefined, state: "off" }));
+vi.mock("./useEars", () => ({
+  useEars: (_keys: unknown, _job: unknown, heard: Heard) => {
+    ears.heard = heard;
+    return { state: ears.state, start: () => undefined, stop: () => undefined };
+  },
+}));
 
 const keys = { token: "t".repeat(32), filmKey: "f".repeat(32) };
 const join = () => history.replaceState(null, "", joinLink(keys));
@@ -390,4 +406,120 @@ test("the notebook's hidden name is one piece of text, so VoiceOver keeps its sp
   render(<App />);
   const pull = button(`Open his notebook. 0 of ${bread.steps.length} learned.`);
   expect(pull.querySelector(".unseen")?.childNodes).toHaveLength(1);
+});
+
+test("the film opens without his last mistake's line", () => {
+  // At the end he had said his last step's mistake line, and it played again over the film.
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token
+      ? { ...visit(bread.slug), step: bread.steps.length - 1, phase: "done" }
+      : null,
+  );
+  render(<App />);
+  expect(button("Send the film")).toBeTruthy();
+  expect(spoken).toHaveBeenCalled();
+  expect(spoken.mock.lastCall?.[0]).toBeUndefined();
+});
+
+test("Erase all of it keeps another tab's saved visit when the erase reply comes first", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  render(<App />);
+  // Another tab in this browser has started its own visit since.
+  const other = JSON.stringify({ ...newKeysFor("o"), job: fence.slug });
+  localStorage.setItem("first-day", other);
+  fireEvent.click(button("Erase all of it"));
+  await act(async () => finish());
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBe(other);
+});
+
+test("speech leaves words somebody typed in the box alone", () => {
+  write.mockResolvedValue(undefined);
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  render(<App />);
+  const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+  act(() => ears.heard!.onWords("the flour"));
+  expect(box.value).toBe("the flour");
+  const sent = write.mock.calls.length;
+  fireEvent.change(box, { target: { value: "In the bowl, not on your head" } });
+  act(() => ears.heard!.onWords("the flour goes"));
+  act(() => ears.heard!.onSentence("The flour goes in the bowl."));
+  expect(box.value).toBe("In the bowl, not on your head");
+  expect(write.mock.calls.length).toBe(sent);
+});
+
+test("Text it to my iPhone waits until the server has the finished visit", () => {
+  keepJob(keys, bread.slug);
+  texting.mockReturnValue({ on: true });
+  // The last step's end is shown at once on this screen; the server's film answer is still to come.
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  render(<App />);
+  expect(button("Text it to my iPhone").hasAttribute("disabled")).toBe(true);
+});
+
+test("a texting code that has run out offers a new one", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    keepJob(keys, bread.slug);
+    get.mockReturnValue({ ...visit(bread.slug), step: 4, phase: "done" });
+    texting.mockReturnValue({ on: true });
+    render(<App />);
+    fireEvent.click(button("Text it to my iPhone"));
+    fireEvent.change(screen.getByLabelText("Your iPhone number"), {
+      target: { value: "(212) 555-0123" },
+    });
+    ask.mockResolvedValue({ line: "+14045550100", code: "0042", minutes: 2 });
+    await act(async () => {
+      fireEvent.click(button("Get the number"));
+    });
+    expect(screen.getByRole("link", { name: "Open Messages" })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(screen.queryByRole("link", { name: "Open Messages" })).toBeNull();
+    expect(screen.getByText("That code has run out.")).toBeTruthy();
+    fireEvent.click(button("Get a new code"));
+    expect(screen.getByLabelText("Your iPhone number")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("words typed while the microphone is on are sent as typed, and kept if they don't arrive", async () => {
+  ears.state = "on";
+  try {
+    write.mockRejectedValue(new Error("offline"));
+    keepJob(keys, bread.slug);
+    get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+    render(<App />);
+    const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+    fireEvent.change(box, { target: { value: "In the bowl, not on your head" } });
+    await act(async () => {
+      fireEvent.click(button("Tell him"));
+    });
+    expect(write.mock.lastCall?.[0]).toMatchObject({ how: "typed" });
+    // They didn't arrive, so they are back in the box, and the microphone leaves them there.
+    expect(box.value).toBe("In the bowl, not on your head");
+    act(() => ears.heard!.onWords("the flour"));
+    expect(box.value).toBe("In the bowl, not on your head");
+  } finally {
+    ears.state = "off";
+  }
+});
+
+test("a box holding only invisible characters still takes the microphone's words", () => {
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  render(<App />);
+  const box = screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+  fireEvent.change(box, { target: { value: "\u200b" } });
+  act(() => ears.heard!.onWords("the flour"));
+  expect(box.value).toBe("the flour");
 });
