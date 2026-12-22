@@ -4803,7 +4803,7 @@
       },
       {
         "file": "convex/report.ts",
-        "pattern": "if \\(!raw\\) return;"
+        "pattern": "if \\(!process\\.env\\.SENTRY_DSN\\) return;"
       }
     ]
   },

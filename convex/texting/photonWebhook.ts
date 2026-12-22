@@ -103,6 +103,7 @@ export const webhook = httpAction(async (ctx, request) => {
     return skip("send refused");
   };
 
+  let failed: boolean;
   try {
     const result = await api.client.projects.sendMessage({
       path: { id: api.projectId },
@@ -126,7 +127,7 @@ export const webhook = httpAction(async (ctx, request) => {
         },
       },
     });
-    if (result.status === "failed") return await giveUp();
+    failed = result.status === "failed";
   } catch (error) {
     // Photon's errors can contain the sender's details, so only the status is read.
     if (error instanceof ApiError && refusedForGood(error.status))
@@ -135,6 +136,8 @@ export const webhook = httpAction(async (ctx, request) => {
     // Photon retries the same message, and the same key keeps it to one film.
     return new Response("retry", { status: 500 });
   }
+  // Outside the try, so a failed clean-up is not reported as a second failed send.
+  if (failed) return await giveUp();
   if (seat !== "hint")
     await ctx.runMutation(internal.texting.photonSeats.finish, {
       seatId: seat.seatId,

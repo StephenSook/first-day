@@ -21,9 +21,10 @@ const start = () => {
 type Sent = { url: string; init: RequestInit };
 let sent: Sent[];
 let assemblyai: () => Promise<Response>;
-let sentry: () => Promise<Response>;
+let sentry: (init: RequestInit) => Promise<Response>;
 
 beforeEach(() => {
+  vi.useFakeTimers();
   sent = [];
   assemblyai = async () => new Response("key test-key is bad", { status: 401 });
   sentry = async () => new Response("{}");
@@ -31,22 +32,29 @@ beforeEach(() => {
   vi.stubEnv("SENTRY_DSN", DSN);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     sent.push({ url, init });
-    return url.includes("sentry.io") ? sentry() : assemblyai();
+    return url.includes("sentry.io") ? sentry(init) : assemblyai();
   });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
 
 const reports = () => sent.filter((s) => s.url.includes("sentry.io"));
+type T = ReturnType<typeof start>;
+// The report is scheduled, so it goes once the scheduled functions run.
+const refuse = async (t: T, i = 0) => {
+  await expect(t.action(api.speech.token, keys(i))).rejects.toThrow("Typing works");
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+};
 const parse = (s: Sent) => (s.init.body as string).split("\n").map((l) => JSON.parse(l));
 
 test("a refused token sends Sentry the step and status, and nothing a visit holds", async () => {
-  await expect(start().action(api.speech.token, keys(0))).rejects.toThrow("Typing works");
+  await refuse(start());
   expect(reports()).toHaveLength(1);
   const [report] = reports();
   expect(report.url).toBe(ENVELOPE);
@@ -75,7 +83,7 @@ test("a token request that never reaches AssemblyAI is reported without a status
   assemblyai = async () => {
     throw new TypeError("fetch failed");
   };
-  await expect(start().action(api.speech.token, keys(0))).rejects.toThrow("Typing works");
+  await refuse(start());
   const [, , event] = parse(reports()[0]);
   expect(event.tags).toEqual({ runtime: "convex", step: "assemblyai token", status: "none" });
   expect(event.exception.values[0].value).toBe("assemblyai token failed");
@@ -90,7 +98,7 @@ test("nothing goes to Sentry without SENTRY_DSN, or with one that is not a Sentr
     "https://o1.ingest.sentry.io/1",
   ]) {
     vi.stubEnv("SENTRY_DSN", dsn);
-    await expect(start().action(api.speech.token, keys(0))).rejects.toThrow("Typing works");
+    await refuse(start());
   }
   expect(reports()).toEqual([]);
 });
@@ -99,26 +107,44 @@ test("a Sentry outage changes nothing for the visit", async () => {
   sentry = async () => {
     throw new TypeError("fetch failed");
   };
-  await expect(start().action(api.speech.token, keys(0))).rejects.toThrow(
+  const t = start();
+  await expect(t.action(api.speech.token, keys(0))).rejects.toThrow(
     "He can't hear just now. Typing works.",
   );
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
   expect(reports()).toHaveLength(1);
 });
 
-test("an outage can't flood Sentry: ten reports at once, then about one every three minutes", async () => {
-  vi.useFakeTimers();
+test("a slow Sentry never holds up the answer, and the report gives up after 3 seconds", async () => {
+  let aborted = false;
+  sentry = (init) =>
+    new Promise((_, reject) =>
+      init.signal?.addEventListener("abort", () => {
+        aborted = true;
+        reject(new Error("aborted"));
+      }),
+    );
   const t = start();
-  for (let i = 0; i < 12; i++)
-    await expect(t.action(api.speech.token, keys(i))).rejects.toThrow("Typing works");
+  await expect(t.action(api.speech.token, keys(0))).rejects.toThrow("Typing works");
+  expect(reports()).toEqual([]);
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
+  expect(reports()).toHaveLength(1);
+  expect(aborted).toBe(true);
+});
+
+test("an outage can't flood Sentry: ten reports at once, then about one every three minutes", async () => {
+  const t = start();
+  for (let i = 0; i < 12; i++) await refuse(t, i);
   expect(reports()).toHaveLength(10);
   vi.advanceTimersByTime(3 * 60_000 + 1000);
-  await expect(t.action(api.speech.token, keys(12))).rejects.toThrow("Typing works");
+  await refuse(t, 12);
   expect(reports()).toHaveLength(11);
-  vi.useRealTimers();
 });
 
 test("a token that works sends nothing to Sentry", async () => {
   assemblyai = async () => Response.json({ token: "one-use" });
-  expect(await start().action(api.speech.token, keys(0))).toBe("one-use");
+  const t = start();
+  expect(await t.action(api.speech.token, keys(0))).toBe("one-use");
+  await t.finishAllScheduledFunctions(vi.runAllTimers);
   expect(reports()).toEqual([]);
 });

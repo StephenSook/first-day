@@ -1253,3 +1253,29 @@ test("Photon failures reach Sentry as the step and status only", async () => {
   privateData(reported);
   for (const body of reported) expect(body).not.toContain(keys.filmKey);
 });
+
+test.each([
+  ["refused", "403"],
+  ["failed", "none"],
+] as const)("a send Photon %s for good reaches Sentry once, as HTTP %s", async (answer, status) => {
+  vi.stubEnv("SENTRY_DSN", "https://publickey@o1.ingest.us.sentry.io/2");
+  const t = await ready();
+  sendAnswer = answer;
+  expect((await post(t, await coded(t))).status).toBe(200);
+  await settle(t);
+  expect(reported.map((body) => JSON.parse(body.split("\n")[2]).tags)).toEqual([
+    { runtime: "convex", step: "photon send", status },
+  ]);
+  privateData(reported);
+});
+
+test("nothing is scheduled for Sentry without SENTRY_DSN", async () => {
+  vi.stubEnv("SENTRY_DSN", "");
+  const t = await ready();
+  sendFails = true;
+  expect((await post(t, await coded(t))).status).toBe(500);
+  const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+  expect(jobs.filter((job) => job.name.includes("report"))).toEqual([]);
+  await settle(t);
+  expect(reported).toEqual([]);
+});
