@@ -7,6 +7,11 @@ card to print.
 
 Try it: https://wary-mule-300.convex.site
 
+![He digs with the handle. Somebody types what is wrong, the words land in his notebook, and he turns the shovel over.](docs/first-visit.gif)
+
+One step of the garden job, recorded from this repo running on a laptop. The answer here was typed;
+talking and tapping land the same way.
+
 Pick a job: planting a sunflower, baking a loaf of bread or painting a fence. Each has five steps.
 You can talk, type or tap.
 There is no login, score or timer.
