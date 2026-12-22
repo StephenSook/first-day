@@ -722,7 +722,7 @@
     "evidence": [
       {
         "file": "src/keys.ts",
-        "pattern": "const newKeys = \\(\\) => save\\(make\\(\\)\\);"
+        "pattern": "export const newKeys = \\(thisTabOnly = false\\) =>\\s+save\\(make\\(\\), undefined, false, thisTabOnly\\);"
       },
       {
         "file": "src/keys.ts",
@@ -730,11 +730,11 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
+        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
       },
       {
         "file": "src/App.tsx",
-        "pattern": "onClick=\\{onStartAgain\\}>\\s*<Icon name=\"again\" \\/>\\s*<span>Start again<\\/span>"
+        "pattern": "onClick=\\{\\(\\) => onStartAgain\\(\\)\\}>\\s*<Icon name=\"again\" \\/>\\s*<span>Start again<\\/span>"
       },
       {
         "file": "convex/visits.ts",
@@ -2265,7 +2265,7 @@
       },
       {
         "file": "src/keys.ts",
-        "pattern": "recall\\(STORE, \"sessionStorage\"\\) \\?\\? recall\\(STORE\\)"
+        "pattern": "history\\.state\\?\\.\\[STORE\\] \\?\\? recall\\(STORE, \"sessionStorage\"\\);\\s+const saved = tab \\?\\? recall\\(STORE\\);"
       }
     ]
   },
@@ -3159,7 +3159,7 @@
       },
       {
         "file": "src/entrance.ts",
-        "pattern": "if \\(!from \\|\\| calm\\.now\\(\\)\\) return;"
+        "pattern": "if \\(picked\\.age > 4000 \\|\\| calm\\.now\\(\\)\\) return;"
       },
       {
         "file": "src/entrance.ts",
@@ -3505,7 +3505,7 @@
       },
       {
         "file": "src/entrance.ts",
-        "pattern": "if \\(!from \\|\\| calm\\.now\\(\\)\\) return;"
+        "pattern": "if \\(picked\\.age > 4000 \\|\\| calm\\.now\\(\\)\\) return;"
       },
       {
         "file": "src/entrance.ts",
@@ -3672,19 +3672,27 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(error instanceof ConvexError && error\\.data === ERASED\\) return onStartAgain\\(\\);"
+        "pattern": "if \\(error instanceof ConvexError && error\\.data === ERASED\\) return onGone\\(\\);"
       },
       {
         "file": "src/App.tsx",
-        "pattern": "onErased: onStartAgain"
+        "pattern": "onErased: onGone"
       },
       {
         "file": "src/useEars.ts",
         "pattern": "error\\.data === ERASED\\) now\\.current\\.onErased\\(\\)"
       },
       {
+        "file": "src/App.tsx",
+        "pattern": "onGone=\\{\\(\\) => onStartAgain\\(keys\\.token, true\\)\\}"
+      },
+      {
+        "file": "src/App.tsx",
+        "pattern": "if \\(visit\\.missing && gone\\) onStartAgain\\(keys\\.token, true\\);"
+      },
+      {
         "file": "src/keys.ts",
-        "pattern": "const newKeys = \\(\\) => save\\(make\\(\\)\\);"
+        "pattern": "export const newKeys = \\(thisTabOnly = false\\) =>\\s+save\\(make\\(\\), undefined, false, thisTabOnly\\);"
       },
       {
         "file": "src/keys.ts",
@@ -3692,7 +3700,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
+        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
       }
     ]
   },

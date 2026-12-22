@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T05:11:08Z
+- **Last updated:** 2026-12-22T05:32:32Z
 
 ## Partner evidence
 
@@ -151,6 +151,15 @@ it, keeps its visit through reloads and refused storage, and starts a visit of i
 it was waiting for is erased (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Tests that fail
 without each fix: `e2e/finale.spec.ts`, `e2e/opening.spec.ts`, `e2e/erased.spec.ts`,
 `src/App.test.tsx`, `tests/convex/visits.test.ts`.
+
+### 2026-12-22 - a5c8dcd to 7146c3e
+
+A browser that opens with the keys of an erased visit (erased on another screen, or after 30 days)
+now asks the server first and starts a new visit before he says anything, instead of offering the
+first step and refusing the first answer (`src/App.tsx`, `convex/visits.ts`). A start over after an
+erase keeps its new keys in its own tab until a job is picked, so another tab's visit is kept, and
+the browser stops keeping the erased keys (`src/keys.ts`). Tests that fail without each fix:
+`src/App.test.tsx`, `e2e/erased.spec.ts`, `tests/convex/visits.test.ts`.
 
 ### 2026-12-22 - 0ab309b
 
