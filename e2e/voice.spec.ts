@@ -12,12 +12,22 @@ test("his voice starts on the first tap, and stays on after a reload", async ({ 
       if (!this.muted && said.at(-1) !== line) said.push(line);
       return Promise.resolve();
     };
+    // Clips play ten times faster. This test is about which lines he says, not how long a clip
+    // takes: at full speed his learned line needs 4.3 s of a 5 s wait and failed on a slow runner.
+    const play = HTMLVideoElement.prototype.play;
+    HTMLVideoElement.prototype.play = function () {
+      this.playbackRate = 10;
+      return play.call(this);
+    };
   });
   const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
   await start(page);
   await expect.poll(said).toEqual(["1-dig-doing.mp3"]);
   await page.getByRole("button", { name: "The shovel is upside down" }).click();
-  await expect.poll(said).toEqual(["1-dig-doing.mp3", "write.mp3", "1-dig-learned.mp3"]);
+  // His next step's line follows soon after, so only the first three are compared.
+  await expect
+    .poll(async () => (await said()).slice(0, 3))
+    .toEqual(["1-dig-doing.mp3", "write.mp3", "1-dig-learned.mp3"]);
 
   await page.reload();
   await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
