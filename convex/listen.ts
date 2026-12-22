@@ -140,9 +140,14 @@ export function landsOn(step: Step, words: string): boolean {
   return pointsAt(step, text);
 }
 
-/** True when the microphone has heard him say his own line, or most of it. */
+/**
+ * True when the microphone has heard him say his own line, or most of it, in his order. Somebody
+ * can answer him with his own words in another order ("The flour goes in first"), and that counts.
+ */
 export function sameWords(line: string, words: string): boolean {
   const his = plain(line).split(" ");
   const heard = plain(words).split(" ");
-  return heard.length > his.length / 2 && heard.every((word) => his.includes(word));
+  let at = 0;
+  const inOrder = heard.every((word) => (at = his.indexOf(word, at) + 1) > 0);
+  return heard.length > his.length / 2 && inOrder;
 }

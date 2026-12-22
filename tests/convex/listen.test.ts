@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { jobFor } from "../../jobs";
 import { fence } from "../../jobs/fence";
+import { bread } from "../../jobs/bread";
 import { garden } from "../../jobs/garden";
 import { landsOn, sameWords, tidy } from "../../convex/listen";
 import fixture from "./corrections.fixture.tsv?raw";
@@ -180,5 +181,11 @@ describe("sameWords", () => {
     expect(sameWords(garden.steps[0].doing, "Start with the metal end")).toBe(false);
     // One word of his can still be an answer to him.
     expect(sameWords(garden.steps[2].doing, "Enough!")).toBe(false);
+  });
+
+  test("hears his words only in his order, so a correction made of them still counts", () => {
+    // Bread's first line is "First the flour goes in. Like this?"
+    expect(sameWords(bread.steps[0].doing, "First the flour goes in.")).toBe(true);
+    expect(sameWords(bread.steps[0].doing, "The flour goes in first.")).toBe(false);
   });
 });
