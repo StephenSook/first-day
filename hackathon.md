@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-21T23:44:11Z
+- **Last updated:** 2026-12-22T00:48:49Z
 
 ## Partner evidence
 
@@ -88,3 +88,34 @@ Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now
 totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
 `public/clips` to its job and checks that each clip starts on the picture before it. The front page
 links to it, and the ledger loads only on that page.
+
+### 2026-12-21 - b54c120 to 800ad14
+
+The visit now plays like a game you work with your hands, and each effect has a browser test
+(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,
+`e2e/sheet.spec.ts`). Buttons are keys that lift and press. Each clip fades into the next, so he never
+blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
+into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
+the header buttons show their names, and his notebook is a sheet with five stamps that opens while he
+writes. People who ask for less motion get the same visit without the moving effects.
+
+### 2026-12-21 - 30b569c to a187f7c
+
+The job cards land one after another, and the picked card grows into the scene (`src/entrance.ts`).
+At the end the film opens on the job's name, the card's lines are stamped on in turn, and the page
+comes back up to show the film (`src/Film.tsx`, `e2e/opening.spec.ts`, `e2e/finale.spec.ts`).
+
+### 2026-12-21 - c714651 to c2ea1e7
+
+The text check also fails on words that tell somebody they were not understood, such as "say that
+again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`). Four claims were
+reworded to match the code: there are three set jobs, the film link lasts as long as the visit, only
+the end of a visit erases it at once, and the talk timing includes the sentence itself.
+
+### 2026-12-21 - 17ee665
+
+Fixed what an outside review of the redesign found. On a phone, answering from under the picture
+left him doing it right out of sight; now the page comes back up to him, and the notebook opens only
+into the room under him (`src/App.tsx`, `src/Notebook.tsx`). Stop listening is back in the phone
+header, error messages sit above the notebook, the answer box takes no typing while he is busy, and
+keys keep still for people who ask for less motion. Each fix has a test that fails without it.
