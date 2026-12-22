@@ -248,6 +248,70 @@
     ]
   },
   {
+    "id": "readme-path-answer",
+    "text": "press Talk and say it, type it and press Tell him, or tap one of the short answers.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "src/Tell.tsx",
+        "pattern": ": \"Talk\"\\}"
+      },
+      {
+        "file": "src/Tell.tsx",
+        "pattern": "Tell him"
+      },
+      {
+        "file": "src/Tell.tsx",
+        "pattern": "onTell\\(tap, \"tapped\", event\\.currentTarget\\)"
+      }
+    ]
+  },
+  {
+    "id": "readme-path-notebook",
+    "text": "He writes your words in his notebook, then does the step right.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "e2e/visit.spec.ts",
+        "pattern": "await expect\\(page\\.getByLabel\\(\"His notebook\"\\)\\)\\.toContainText\\(words\\);"
+      }
+    ]
+  },
+  {
+    "id": "readme-path-two-screens",
+    "text": "press Two screens and scan the code with a phone. Both screens show the same moment, and either one can answer.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "src/App.tsx",
+        "pattern": "<span>Two screens</span>"
+      },
+      {
+        "file": "src/SecondScreen.tsx",
+        "pattern": "Both screens show the same moment, and either one can answer\\."
+      },
+      {
+        "file": "e2e/visit.spec.ts",
+        "pattern": "await phone\\.getByRole\\(\"button\", \\{ name: garden\\.steps\\[0\\]\\.taps\\[0\\] \\}\\)\\.click\\(\\);"
+      }
+    ]
+  },
+  {
+    "id": "readme-path-finale",
+    "text": "After the fifth step his short film plays, and the card shows every line in your words.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "e2e/finale.spec.ts",
+        "pattern": "getByRole\\(\"button\", \\{ name: \"Watch again\" \\}\\)"
+      },
+      {
+        "file": "e2e/visit.spec.ts",
+        "pattern": "for \\(const words of said\\) await expect\\(card\\)\\.toContainText\\(words\\);"
+      }
+    ]
+  },
+  {
     "id": "node-version",
     "text": "You need Node 22.14 or later.",
     "docs": ["README.md"],
@@ -4710,6 +4774,21 @@
       {
         "file": "src/App.test.tsx",
         "pattern": "expect\\(pull\\.querySelector\\(\\\"\\.unseen\\\"\\)\\?\\.childNodes\\)\\.toHaveLength\\(1\\);"
+      }
+    ]
+  },
+  {
+    "id": "hack-erased-early-join",
+    "text": "A browser holding the keys of an erased visit now starts a new one before he says anything, and a second screen that joins early waits for the first and keeps its visit through reloads",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "e2e/erased.spec.ts",
+        "pattern": "test\\(\"a screen still holding an erased visit's keys starts a new visit"
+      },
+      {
+        "file": "src/App.test.tsx",
+        "pattern": "test\\(\"an early join reloaded in its own tab still waits\""
       }
     ]
   },

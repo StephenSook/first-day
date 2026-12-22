@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T20:22:44Z
+- **Last updated:** 2026-12-22T20:43:18Z
 
 ## Partner evidence
 
@@ -37,7 +37,7 @@ where a spoken line landed in his notebook word for word and Stop listening turn
 off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
 test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
 back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
-three rounds: 16 fixes, each with its own test. The claim check now covers 171 claims.
+three rounds: 16 fixes, each with its own test.
 
 ### 2026-12-22 - photon text, backend sentry
 
@@ -59,11 +59,12 @@ doesn't (`src/main.tsx`, `src/report.ts`).
 
 ### 2026-12-22 - 0ab309b to 75ba350
 
-Every claim in this file, the README and the app's own pages is listed with the code that backs it
-(`scripts/claims.json`), and a check fails when the words or the code change (`src/claims.test.ts`).
-A browser holding the keys of an erased visit now starts a new one before he says anything, and a
-second screen that joins early waits for the first and keeps its visit through reloads
-(`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test that fails without it.
+Claims about the code in this file, the README and the app's own pages are listed with the code
+that backs them (`scripts/claims.json`), and a check fails when the words or the code change
+(`src/claims.test.ts`). A browser holding the keys of an erased visit now starts a new one before he
+says anything, and a second screen that joins early waits for the first and keeps its visit through
+reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has its own test
+(`e2e/erased.spec.ts`, `src/App.test.tsx`).
 
 ### 2026-12-22 - 4f94655
 
