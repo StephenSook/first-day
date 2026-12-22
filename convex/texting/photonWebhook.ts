@@ -2,8 +2,8 @@ import { ApiError, verifyWebhook } from "@photon-ai/api";
 import type { ImessageMessageContent } from "@photon-ai/api/2026-07-01";
 import { internal } from "../_generated/api";
 import { httpAction } from "../_generated/server";
-import { photonApi, textingOn } from "./photonSeats";
-import { handleKey, messageTime, normalizeHandle } from "./photonText";
+import { reportFailure } from "../report";
+import { handleKey, messageTime, normalizeHandle, photonApi, textingOn } from "./photonSeats";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -92,7 +92,8 @@ export const webhook = httpAction(async (ctx, request) => {
     }),
   });
   if (!seat || !api || !senderId || !spaceId) return ok();
-  const giveUp = async () => {
+  const giveUp = async (status?: number) => {
+    await reportFailure(ctx, "photon send", status);
     // Only a first attempt is known not to have reached Photon before.
     if (seat !== "hint" && seat.fresh)
       await ctx.runMutation(internal.texting.photonSeats.unsend, {
@@ -128,7 +129,9 @@ export const webhook = httpAction(async (ctx, request) => {
     if (result.status === "failed") return await giveUp();
   } catch (error) {
     // Photon's errors can contain the sender's details, so only the status is read.
-    if (error instanceof ApiError && refusedForGood(error.status)) return await giveUp();
+    if (error instanceof ApiError && refusedForGood(error.status))
+      return await giveUp(error.status);
+    await reportFailure(ctx, "photon send", error instanceof ApiError ? error.status : undefined);
     // Photon retries the same message, and the same key keeps it to one film.
     return new Response("retry", { status: 500 });
   }

@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { action, internalMutation } from "./_generated/server";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
+import { reportFailure } from "./report";
 import { jobArg, openVisit } from "./visits";
 
 // The browser's type check reads this file through the generated API and has no Node types.
@@ -54,20 +55,27 @@ export const token = action({
     await ctx.runMutation(internal.speech.allow, visit);
     const key = process.env.ASSEMBLYAI_API_KEY;
     if (!key) throw new ConvexError("Talking is switched off here. Typing works.");
-    const answer = await fetch(TOKEN_URL, {
-      method: "POST",
-      headers: { Authorization: key, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        product: "streaming",
-        expires_in_seconds: TOKEN_SECONDS,
-        max_session_duration_seconds: SESSION_SECONDS,
-        access: STREAMING_ONLY,
-      }),
-    });
-    if (!answer.ok) {
-      console.error("AssemblyAI token request failed", answer.status);
-      throw new ConvexError("He can't hear just now. Typing works.");
+    const fail = async (status?: number) => {
+      console.error("AssemblyAI token request failed", status);
+      await reportFailure(ctx, "assemblyai token", status);
+      return new ConvexError("He can't hear just now. Typing works.");
+    };
+    let answer: Response;
+    try {
+      answer = await fetch(TOKEN_URL, {
+        method: "POST",
+        headers: { Authorization: key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product: "streaming",
+          expires_in_seconds: TOKEN_SECONDS,
+          max_session_duration_seconds: SESSION_SECONDS,
+          access: STREAMING_ONLY,
+        }),
+      });
+    } catch {
+      throw await fail();
     }
+    if (!answer.ok) throw await fail(answer.status);
     return ((await answer.json()) as { token: string }).token;
   },
 });

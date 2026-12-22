@@ -4,7 +4,7 @@ import { convexTest, type TestConvex } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import * as caller from "../../convex/caller";
-import { messageTime } from "../../convex/texting/photonText";
+import { messageTime } from "../../convex/texting/photonSeats";
 import crons from "../../convex/crons";
 import schema from "../../convex/schema";
 import { KEEP_DAYS } from "../../convex/visits";
@@ -54,11 +54,16 @@ let createStatus = 201;
 let beforeDelete: (() => Promise<void>) | undefined;
 let beforeCreateAnswer: (() => Promise<void>) | undefined;
 const pages: string[] = [];
+const reported: string[] = [];
 
 async function photon(input: RequestInfo | URL, init?: RequestInit) {
   const request = new Request(input, init);
   const { pathname: path, searchParams } = new URL(request.url);
   privateData(request.url);
+  if (request.url.includes("sentry.io")) {
+    reported.push(await request.text());
+    return new Response("{}");
+  }
   const method = request.method;
   const key = request.headers.get("idempotency-key");
   const body = JSON.parse((await request.text()) || "null");
@@ -124,7 +129,7 @@ beforeEach(() => {
   vi.stubEnv("CONVEX_SITE_URL", site);
   vi.stubGlobal("fetch", photon);
   held.clear();
-  pages.length = 0;
+  pages.length = reported.length = 0;
   beforeDelete = beforeCreateAnswer = undefined;
   listStatus = getStatus = 200;
   createStatus = 201;
@@ -1229,3 +1234,22 @@ test.each([408, 425, 429])(
     expect(await pending(t)).toHaveLength(1);
   },
 );
+
+test("Photon failures reach Sentry as the step and status only", async () => {
+  vi.stubEnv("SENTRY_DSN", "https://publickey@o1.ingest.us.sentry.io/2");
+  const t = await ready();
+  sendFails = true;
+  expect((await post(t, await coded(t))).status).toBe(500);
+  sendFails = false;
+  await post(t, await coded(t));
+  releaseFails = true;
+  vi.advanceTimersByTime(3 * minute);
+  await sweep(t);
+  const tags = reported.map((body) => JSON.parse(body.split("\n")[2]).tags);
+  expect(tags).toEqual([
+    { runtime: "convex", step: "photon send", status: "500" },
+    { runtime: "convex", step: "photon release", status: "500" },
+  ]);
+  privateData(reported);
+  for (const body of reported) expect(body).not.toContain(keys.filmKey);
+});

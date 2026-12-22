@@ -16,9 +16,9 @@ import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
 import type * as messages from "../messages.js";
+import type * as report from "../report.js";
 import type * as speech from "../speech.js";
 import type * as texting_photonSeats from "../texting/photonSeats.js";
-import type * as texting_photonText from "../texting/photonText.js";
 import type * as texting_photonWebhook from "../texting/photonWebhook.js";
 import type * as visits from "../visits.js";
 
@@ -37,9 +37,9 @@ declare const fullApi: ApiFromModules<{
   limits: typeof limits;
   listen: typeof listen;
   messages: typeof messages;
+  report: typeof report;
   speech: typeof speech;
   "texting/photonSeats": typeof texting_photonSeats;
-  "texting/photonText": typeof texting_photonText;
   "texting/photonWebhook": typeof texting_photonWebhook;
   visits: typeof visits;
 }>;

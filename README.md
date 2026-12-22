@@ -60,6 +60,8 @@ For new jobs, the backend can make pictures and clips with Hedra under a hard sp
   talk to him or change anything.
 - The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys
   or the words anyone types or says. A local copy sends nothing to Sentry.
+- When a call to AssemblyAI or Photon fails, the backend tells Sentry which step failed and the
+  HTTP status, nothing else.
 
 ## What it doesn't claim
 
