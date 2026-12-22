@@ -1410,9 +1410,17 @@
   },
   {
     "id": "partners",
-    "text": "- **Partner stack:** convex, assemblyai, hedra",
+    "text": "- **Partner stack:** convex, assemblyai, hedra, sentry",
     "docs": ["hackathon.md"],
     "evidence": [
+      {
+        "file": "src/report.ts",
+        "pattern": "await import\\(\"\\./sentry\"\\)"
+      },
+      {
+        "file": "src/main.tsx",
+        "pattern": "startReports\\(\\);"
+      },
       {
         "file": "src/main.tsx",
         "pattern": "new ConvexReactClient\\("
@@ -4452,6 +4460,65 @@
     ]
   },
   {
+    "id": "sentry-privacy",
+    "text": "The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys or the words anyone types or says.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "src/main.tsx",
+        "pattern": "startReports\\(\\);"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "Sentry\\.init\\(\\s*sentryOptions\\("
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "beforeSend: scrub,"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "url\\.split\\(/\\[\\?#\\]/, 1\\)\\[0\\]"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "url: scrubUrl\\(url\\)"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "scrubUrl\\(frame\\.filename\\)"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "text\\.replace\\(.+\\/gi, \"\\[key\\]\"\\)"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "value: item\\.value && NO_MESSAGE,"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "if \\(event\\.message\\) clean\\.message = NO_MESSAGE;"
+      },
+      {
+        "file": "src/ears.ts",
+        "pattern": "said = JSON\\.parse\\(data\\);\\s*\\} catch \\{"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "beforeBreadcrumb: \\(\\) => null,"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "LEFT_OUT = \\[\"BrowserSession\", \"Breadcrumbs\", \"CultureContext\"\\];[\\s\\S]*!LEFT_OUT\\.includes\\(name\\)"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "userInfo: false,[\\s\\S]*httpBodies: \\[\\],[\\s\\S]*stackFrameVariables: false"
+      }
+    ]
+  },
+  {
     "id": "log-hedra-reserve",
     "text": "Added a spending check before the backend sends a new job to Hedra (`convex/hedra.ts`).",
     "docs": ["hackathon.md"],
@@ -4463,6 +4530,25 @@
       {
         "file": "convex/hedra.ts",
         "pattern": "await ctx\\.runMutation\\(internal\\.hedra\\.reserve,[\\s\\S]*?idempotency_key: row\\.idem"
+      }
+    ]
+  },
+  {
+    "id": "sentry-local",
+    "text": "A local copy sends nothing to Sentry.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "src/main.tsx",
+        "pattern": "startReports\\(\\);"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "LIVE_HOST = \"wary-mule-300\\.convex\\.site\""
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "if \\(started \\|\\| !import\\.meta\\.env\\.PROD \\|\\| location\\.host !== LIVE_HOST\\) return;[\\s\\S]*await import\\(\"\\./sentry\"\\)"
       }
     ]
   },
@@ -4486,6 +4572,52 @@
       {
         "file": "convex/hedra.ts",
         "pattern": "await ctx\\.storage\\.getUrl\\(row\\.storageId\\)"
+      }
+    ]
+  },
+  {
+    "id": "sentry-build",
+    "text": "**Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`)",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/main.tsx",
+        "pattern": "startReports\\(\\);"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "sentryOptions\\(document\\.querySelector<HTMLMetaElement>\\('meta\\[name=\"build\"\\]'\\)\\?\\.content\\)"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "environment: \"production\""
+      }
+    ]
+  },
+  {
+    "id": "sentry-react",
+    "text": "Added Sentry reports for errors React catches and those it doesn't (`src/main.tsx`, `src/report.ts`).",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/main.tsx",
+        "pattern": "onUncaughtError: onError,"
+      },
+      {
+        "file": "src/main.tsx",
+        "pattern": "onCaughtError: onError,"
+      },
+      {
+        "file": "src/main.tsx",
+        "pattern": "function onError\\(error: unknown\\) \\{\\s*console\\.error\\(error\\);\\s*reportError\\(error\\);"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "capture = Sentry\\.captureException;"
+      },
+      {
+        "file": "src/report.ts",
+        "pattern": "if \\(capture\\) capture\\(error\\);"
       }
     ]
   }

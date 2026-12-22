@@ -55,6 +55,8 @@ For new jobs, the backend can make pictures and clips with Hedra under a hard sp
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - A visit can be opened only in the browser that started it or with its link. The film link can't
   talk to him or change anything.
+- The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys
+  or the words anyone types or says. A local copy sends nothing to Sentry.
 
 ## What it doesn't claim
 

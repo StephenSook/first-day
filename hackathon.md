@@ -8,7 +8,7 @@
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
 - **Convex deployment:** wary-mule-300 (production)
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, assemblyai, hedra
+- **Partner stack:** convex, assemblyai, hedra, sentry
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
@@ -20,6 +20,7 @@
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
+- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`)
 
 ## Log
 
@@ -170,6 +171,10 @@ more than the code does, and they were reworded: a visit also opens in the brows
 a spoken sentence he can't place waits in the box, the notebook keeps the person's own words, callers
 from one address can't use up the shared allowance, the media was made ahead of time with 2 retries
 counted, and only the end of a visit shows the button that erases it at once.
+
+### 2026-12-22 - sentry
+
+Added Sentry reports for errors React catches and those it doesn't (`src/main.tsx`, `src/report.ts`).
 
 ### 2026-12-22 - hedra backend
 
