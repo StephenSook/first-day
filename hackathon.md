@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T07:56:44Z
+- **Last updated:** 2026-12-22T20:22:44Z
 
 ## Partner evidence
 
@@ -30,99 +30,70 @@
 
 Newest first.
 
-### 2026-12-22 - backend sentry
+### 2026-12-22 - real iPhone and outside reviews
 
-The backend tells Sentry when a call to AssemblyAI or Photon fails: which step and the HTTP
-status, nothing else, at most ten at once and then about one every three minutes. Without
-`SENTRY_DSN` it sends nothing (`convex/report.ts`).
+On a real iPhone in Safari, on the live site: a whole sunflower visit, upright and sideways; talking,
+where a spoken line landed in his notebook word for word and Stop listening turned the microphone
+off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
+test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
+back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
+three rounds: 16 fixes, each with its own test. The claim check now covers 171 claims.
 
-### 2026-12-22 - photon text
+### 2026-12-22 - photon text, backend sentry
 
-A family can have the film link texted to them. The last screen gives a 4-digit code and Photon's
-shared line; they text the code, and the backend replies once with the film in that conversation.
-Up to three films can wait on one number, each picked by its own code, so typing someone else's
-number can't send them a film. A release that fails is retried by the cron until Photon confirms it
-(`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`, `convex/crons.ts`).
+A family can have the film link texted to them: they text the code from the last screen to Photon's
+shared line, and the backend replies once in that conversation. Up to three films can wait on one
+number, each picked by its own code, so typing someone else's number can't send them a film. A
+release that fails is retried by the cron until Photon confirms it (`convex/texting/photonSeats.ts`,
+`convex/crons.ts`). When a call to AssemblyAI or Photon fails, the backend tells Sentry the step and
+the HTTP status, at most ten at once and then about one every three minutes. Without `SENTRY_DSN` it
+sends nothing (`convex/report.ts`).
 
-### 2026-12-22 - screen check
+### 2026-12-22 - screen check, hedra backend, sentry
 
 The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the
-phone, after their animations settle (`e2e/a11y.spec.ts`). The texting form is not scanned: it is
-off in the test backend.
+phone, after their animations settle (`e2e/a11y.spec.ts`). Added a spending check before the backend
+sends a new job to Hedra (`convex/hedra.ts`). The chooser waits until Convex has every picture and
+clip for that job (`src/Choose.tsx`). Added Sentry reports for errors React catches and those it
+doesn't (`src/main.tsx`, `src/report.ts`).
 
-### 2026-12-22 - hedra backend
-
-Added a spending check before the backend sends a new job to Hedra (`convex/hedra.ts`).
-The chooser waits until Convex has every picture and clip for that job (`src/Choose.tsx`).
-
-### 2026-12-22 - sentry
-
-Added Sentry reports for errors React catches and those it doesn't (`src/main.tsx`, `src/report.ts`).
-
-### 2026-12-22 - 0ab309b
+### 2026-12-22 - 0ab309b to 75ba350
 
 Every claim in this file, the README and the app's own pages is listed with the code that backs it
-(`scripts/claims.json`, 155 claims), and a check fails when the words or the code change
-(`scripts/check-claims.mjs`, run in CI through `src/claims.test.ts`). It found seven lines that said
-more than the code does, and they were reworded: a visit also opens in the browser that started it,
-a spoken sentence he can't place waits in the box, the notebook keeps the person's own words, callers
-from one address can't use up the shared allowance, the media was made ahead of time with 2 retries
-counted, and only the end of a visit shows the button that erases it at once.
-
-### 2026-12-22 - a5c8dcd to 7146c3e
-
-A browser that opens with the keys of an erased visit (erased on another screen, or after 30 days)
-now asks the server first and starts a new visit before he says anything, instead of offering the
-first step and refusing the first answer (`src/App.tsx`, `convex/visits.ts`). A start over after an
-erase keeps its new keys in its own tab until a job is picked, so another tab's visit is kept, and
-the browser stops keeping the erased keys (`src/keys.ts`). Tests that fail without each fix:
-`src/App.test.tsx`, `e2e/erased.spec.ts`, `tests/convex/visits.test.ts`.
-
-### 2026-12-22 - e655f78 to 75ba350
-
-Leaving while the job's name is on screen now stops the film cleanly (`src/Stage.tsx`). On a small
-phone, a job picked lower down opens with him in view, and the scene still grows from the card that
-was tapped (`src/entrance.ts`). A second screen that joins before the first has started waits for
-it, keeps its visit through reloads and refused storage, and starts a visit of its own if the visit
-it was waiting for is erased (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Tests that fail
-without each fix: `e2e/finale.spec.ts`, `e2e/opening.spec.ts`, `e2e/erased.spec.ts`,
-`src/App.test.tsx`, `tests/convex/visits.test.ts`.
+(`scripts/claims.json`), and a check fails when the words or the code change (`src/claims.test.ts`).
+A browser holding the keys of an erased visit now starts a new one before he says anything, and a
+second screen that joins early waits for the first and keeps its visit through reloads
+(`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test that fails without it.
 
 ### 2026-12-22 - 4f94655
 
 AssemblyAI now cuts out the room before it reads the words, because a family sits back from the
-screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). The live talk
-test reads AssemblyAI's own record of the settings it applied and fails without it
-(`e2e-live/talk.spec.ts`). On the live site the first words appeared after about 3 seconds and the
-sentence was written down after about 6.3 seconds.
+screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
+the first words appeared after about 3 seconds and the sentence was written down after about 6.3
+seconds (`e2e-live/talk.spec.ts`).
 
 ### 2026-12-21 - 95854d7
 
-For about 400 days after it is erased, a visit can't come back under its old keys. Before, a screen still holding them (the
-second screen, or a tab reopened after the 30-day erase) started a new visit under the same keys, so a
-film link already sent would show the newer visit. Erasing now keeps a one-way hash of each key and
-when, for about 400 days and nothing else, the server refuses those keys, and the screen starts a new visit
-(`convex/visits.ts`, `convex/schema.ts`, `src/App.tsx`). Tests: `tests/convex/visits.test.ts` and
+For about 400 days after it is erased, a visit can't come back under its old keys. Before, a tab
+reopened after the 30-day erase could start a new visit under them. Erasing now keeps a one-way hash
+of each key and when, for about 400 days and nothing else, the server refuses those keys, and the
+screen starts a new visit (`convex/visits.ts`). Tests: `tests/convex/visits.test.ts` and
 `e2e/erased.spec.ts`, which fail without the fix.
 
 ### 2026-12-21 - 17ee665 to 0cb89cb
 
-Fixed what two outside reviews of the redesign found. On a phone, answering from under the picture
-left him doing it right out of sight; now the page comes back up to him, and the notebook opens only
-into the room under him, shuts if the phone turns and leaves too little, and shows the newest note
-(`src/App.tsx`, `src/Notebook.tsx`, `src/scene.ts`). While it listens, the notebook's strip has Stop
-listening, error messages sit above the notebook, the answer box takes no typing while he is busy, and
-nothing moves for people who ask for less motion, even when they ask part way. Browser tests that
-fail without their fix cover the notebook's room and newest note, turning the phone, Escape, Stop
-listening, error messages, the answer box and less motion. The scroll back is not tested on its own.
+On a phone, now the page comes back up to him after an answer, and the notebook opens only into the
+room under him, shuts if the phone turns and leaves too little, and shows the newest note. While it
+listens, the notebook's strip has Stop listening, error messages sit above the notebook, the answer
+box takes no typing while he is busy, and nothing moves for people who ask for less motion, even
+when they ask part way. Browser tests that fail without their fix cover the notebook's room and
+newest note, turning the phone, Escape, Stop listening, error messages, the answer box and less
+motion.
 
 ### 2026-12-21 - c714651 to c2ea1e7
 
 The text check also fails on words that tell somebody they were not understood, such as "say that
-again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`). Four claims were
-reworded to match the code: there are three set jobs, the film link lasts as long as the visit, the
-button that erases a visit at once is shown only at the end, and the talk timing includes the
-sentence itself.
+again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`).
 
 ### 2026-12-21 - 30b569c to a187f7c
 
@@ -161,18 +132,14 @@ are floors in `tests/convex/listen.test.ts`. All sentences are model-written, no
 Three jobs instead of one: planting a sunflower, baking a loaf of bread and painting a fence. The
 first screen offers all three, garden first, and `?job=bread` skips it. The server keeps each visit
 on the job it started with and refuses a job it does not know (`jobs/index.ts`, `convex/visits.ts`,
-`src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. In the
-kitchen and the field his line sits where he never stands, on a paper card (`src/index.css`). The
-AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`). 111
-unit tests and 18 browser tests each on laptop and phone pass.
+`src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. The
+AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`).
 
 ### 2026-12-21 - 97f9d7b
 
 Words that fail to send now have a test: the browser test refuses one send the way the server would,
 then checks the words are back in the box and the next try lands in his notebook
-(`e2e/trouble.spec.ts`). The page has a main region, so screen reader users can jump straight to it
-(`src/App.tsx`); Lighthouse accessibility was 98 before this, on phone and laptop. Backend tests moved
-to `tests/convex`, so `convex/` holds only the app's own functions.
+(`e2e/trouble.spec.ts`). The page has a main region (`src/App.tsx`); Lighthouse accessibility was 98 before this, on phone and laptop. Backend tests moved to `tests/convex`.
 
 ### 2026-12-21 - 9bde713
 

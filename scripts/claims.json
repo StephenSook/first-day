@@ -2678,21 +2678,6 @@
     ]
   },
   {
-    "id": "paper-card",
-    "text": "on a paper card (`src/index.css`)",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/index.css",
-        "pattern": "\\.world\\[data-job=\"bread\"\\]\\s+\\.says,\\s+\\.world\\[data-job=\"fence\"\\]\\s+\\.says\\s+\\{"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "background: color-mix\\(in srgb, var\\(--paper\\) 88%, transparent\\)"
-      }
-    ]
-  },
-  {
     "id": "assemblyai-only",
     "text": "The\nAssemblyAI token now lasts 15 seconds and opens live transcription only",
     "docs": ["hackathon.md"],
@@ -3337,67 +3322,6 @@
       {
         "file": "scripts/check-text.mjs",
         "pattern": "if \\(harsh.length\\) \\{[\\s\\S]*?process\\.exit\\(1\\)"
-      }
-    ]
-  },
-  {
-    "id": "three-set-jobs",
-    "text": "there are three set jobs",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "jobs/index.ts",
-        "pattern": "JOBS: readonly Job\\[\\] = \\[garden, bread, fence\\];"
-      },
-      {
-        "file": "jobs/index.ts",
-        "pattern": "JOBS\\.some\\(\\(job\\) => job\\.slug === slug\\)"
-      }
-    ]
-  },
-  {
-    "id": "log-film-lifetime",
-    "text": "the film link lasts as long as the visit",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "useQuery\\(api\\.visits\\.film, \\{ filmKey \\}\\)"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "q\\.eq\\(\"filmKey\", filmKey\\)"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "if \\(visit\\?\\.phase !== \"done\"\\) return null;"
-      },
-      {
-        "file": "tests/convex/visits.test.ts",
-        "pattern": "expect\\(\\(await film\\(\\)\\)\\?\\.notes\\)\\.toHaveLength\\(garden\\.steps\\.length\\)"
-      },
-      {
-        "file": "tests/convex/visits.test.ts",
-        "pattern": "expect\\(await film\\(\\)\\)\\.toBeNull\\(\\)"
-      }
-    ]
-  },
-  {
-    "id": "recording-time",
-    "text": "the talk timing includes the sentence itself",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "playwright.live.config.ts",
-        "pattern": "--use-file-for-fake-audio-capture="
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "const started = Date\\.now\\(\\);"
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "expect\\(page\\.getByLabel\\(\"His notebook\"\\)\\)\\.toContainText\\(\"metal end\".*\\n\\s*console\\.log\\(\"written down after ms\", Date\\.now\\(\\) - started\\)"
       }
     ]
   },
@@ -4429,21 +4353,6 @@
     ]
   },
   {
-    "id": "erase-at-end",
-    "text": "button that erases a visit at once is shown only at the end",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "\\{phase === \"done\" \\? \\("
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "Erase all of it"
-      }
-    ]
-  },
-  {
     "id": "log-own-words",
     "text": "a notebook that keeps the person's own words",
     "docs": ["hackathon.md"],
@@ -4786,6 +4695,21 @@
       {
         "file": "e2e/a11y.spec.ts",
         "pattern": "expectAccessible\\(page, \"a film link that leads nowhere\"\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-voiceover-label",
+    "text": "a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a test (`src/Notebook.tsx`, `src/App.test.tsx`)",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/Notebook.tsx",
+        "pattern": "One piece of text: iOS VoiceOver drops the spaces between separate pieces\\."
+      },
+      {
+        "file": "src/App.test.tsx",
+        "pattern": "expect\\(pull\\.querySelector\\(\\\"\\.unseen\\\"\\)\\?\\.childNodes\\)\\.toHaveLength\\(1\\);"
       }
     ]
   },
