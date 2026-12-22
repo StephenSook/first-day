@@ -9,8 +9,14 @@ export function Notebook({ job, notes, step }: { job: Job; notes: Note[]; step: 
       <ol>
         {job.steps.map(({ key }, i) => {
           const said = notes.filter((n) => n.step === i);
+          // Learned: he was told and did it, or he worked it out and moved on.
+          const done = i < step || said.some((n) => n.acted);
           return (
-            <li key={key} aria-current={i === step ? "step" : undefined}>
+            <li
+              key={key}
+              aria-current={i === step ? "step" : undefined}
+              data-done={done ? "" : undefined}
+            >
               {said.map((note, n) => (
                 <p key={n} className={note.acted ? "hand" : "hand aside"}>
                   {note.words}

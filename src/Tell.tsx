@@ -10,7 +10,8 @@ type Props = {
   /** False while he is busy putting it right. */
   ready: boolean;
   ears: { state: "off" | "opening" | "on"; start: () => void; stop: () => void };
-  onTell: (words: string, how: How) => void;
+  /** `from` is what they used to say it, so the words can be seen going into his notebook. */
+  onTell: (words: string, how: How, from?: Element | null) => void;
   onLetHim: () => void;
 };
 
@@ -36,7 +37,7 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
       data-busy={!ready}
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready && words.trim()) onTell(words, off ? "typed" : "spoken");
+        if (ready && words.trim()) onTell(words, off ? "typed" : "spoken", box.current);
       }}
     >
       <label htmlFor="words">What did he get wrong?</label>
@@ -71,7 +72,12 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
       </div>
       <div className="taps">
         {taps.map((tap) => (
-          <button type="button" key={tap} disabled={!ready} onClick={() => onTell(tap, "tapped")}>
+          <button
+            type="button"
+            key={tap}
+            disabled={!ready}
+            onClick={(event) => onTell(tap, "tapped", event.currentTarget)}
+          >
             {tap}
           </button>
         ))}
