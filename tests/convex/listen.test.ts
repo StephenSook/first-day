@@ -221,6 +221,8 @@ describe("sameWords", () => {
     expect(sameWords(garden.steps[0].doing, "Start with the metal end")).toBe(false);
     // One word of his can still be an answer to him.
     expect(sameWords(garden.steps[2].doing, "Enough!")).toBe(false);
+    // One word of his said again and again is still an answer, not most of his line.
+    expect(sameWords(garden.steps[2].doing, "Enough, enough, enough, enough")).toBe(false);
   });
 
   test("hears his words only in his order, so a correction made of them still counts", () => {

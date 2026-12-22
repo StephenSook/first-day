@@ -147,8 +147,14 @@ export function landsOn(step: Step, words: string): boolean {
 export function sameWords(line: string, words: string): boolean {
   const his = plain(line).split(" ");
   const heard = plain(words).split(" ");
-  // Each word comes at or after the last one, so a word heard twice still counts.
+  // Each word comes at or after the last one, so a word heard twice still counts, but only once
+  // towards most of his line.
   let at = 0;
-  const inOrder = heard.every((word) => (at = his.indexOf(word, Math.max(0, at - 1)) + 1) > 0);
-  return heard.length > his.length / 2 && inOrder;
+  const places = new Set<number>();
+  const inOrder = heard.every((word) => {
+    at = his.indexOf(word, Math.max(0, at - 1)) + 1;
+    places.add(at);
+    return at > 0;
+  });
+  return inOrder && places.size > his.length / 2;
 }
