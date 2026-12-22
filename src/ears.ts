@@ -129,9 +129,9 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
         // A broken message is skipped. Thrown, its text (someone's words) would be in the error.
         return;
       }
-      if (said?.type !== "Turn" || !open) return;
+      if (said?.type !== "Turn" || !said.transcript || !open) return;
+      // Words have come back, so from now on a close is only the ten-minute limit.
       worked = true;
-      if (!said.transcript) return;
       waitForSpeech();
       if (said.end_of_turn) heard.onSentence(said.transcript);
       else heard.onWords(said.transcript);

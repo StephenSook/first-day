@@ -81,6 +81,7 @@ describe("listen", () => {
 
   test.each([
     { message: { type: "Begin" }, problem: "He can't hear just now. Typing works." },
+    { message: { type: "Turn", transcript: "" }, problem: "He can't hear just now. Typing works." },
     { message: { type: "Turn", transcript: "Roots down." }, problem: undefined },
   ])("handles a socket close after $message.type", async ({ message, problem }) => {
     const heard = ears();
