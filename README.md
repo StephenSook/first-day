@@ -11,6 +11,16 @@ Pick a job: planting a sunflower, baking a loaf of bread or painting a fence. Ea
 You can talk, type or tap.
 There is no login, score or timer.
 
+A first visit, step by step:
+
+1. Open the link and pick a job.
+2. He gets the first step wrong. Tell him how it's really done: press Talk and say it, type it and
+   press Tell him, or tap one of the short answers.
+3. He writes your words in his notebook, then does the step right.
+4. To see two screens at once, press Two screens and scan the code with a phone. Both screens show
+   the same moment, and either one can answer.
+5. After the fifth step his short film plays, and the card shows every line in your words.
+
 ## Run it
 
 You need Node 22.14 or later. No accounts are needed for typing and tapping.
