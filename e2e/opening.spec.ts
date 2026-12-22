@@ -56,6 +56,8 @@ test("with less motion asked for, the cards and the scene simply appear", async 
   await page.getByRole("button", { name: garden.title }).click();
   await expect(page.locator(".picture")).toBeVisible();
   await expect(page.locator(".world[data-arriving]")).toHaveCount(0);
+  // With nothing moving, the test can get here before the first frame with the picture is noted.
+  await expect.poll(async () => (await frames(page)).length).toBeGreaterThan(0);
   const [first] = await frames(page);
   const end = (await page.locator(".picture").boundingBox())!;
   expect(Math.abs(first.x - end.x)).toBeLessThan(1);
