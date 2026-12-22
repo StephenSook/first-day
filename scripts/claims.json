@@ -4620,5 +4620,153 @@
         "pattern": "if \\(capture\\) capture\\(error\\);"
       }
     ]
+  },
+  {
+    "id": "hack-photon-line",
+    "text": "the film link texted back on Photon's shared iMessage line.",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/photonWebhook.ts",
+        "pattern": "api\\.client\\.projects\\.sendMessage\\("
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "assignments\\.create\\("
+      }
+    ]
+  },
+  {
+    "id": "hack-photon-code",
+    "text": "The family texts a 4-digit code from the last screen, and the reply goes once to that conversation.",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "src/TextFilm.tsx",
+        "pattern": "Text \\{reply\\.code\\} to \\{reply\\.line\\}"
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "padStart\\(4, \\\"0\\\"\\)"
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "seat\\.replyId && seat\\.replyId !== messageId"
+      },
+      {
+        "file": "convex/photonWebhook.ts",
+        "pattern": "idempotencyKey: `reply-\\$\\{message\\.id\\}`"
+      }
+    ]
+  },
+  {
+    "id": "hack-photon-hash",
+    "text": "The backend keeps a keyed hash of the number, never the number",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/photonText.ts",
+        "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
+      },
+      {
+        "file": "convex/schema.ts",
+        "pattern": "photonSeats: defineTable\\(\\{\\s*handleKey: v\\.string\\(\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-photon-three",
+    "text": "Up to three films can wait on one number, each picked by its own code, so typing someone else's number can't send them a film.",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "const PER_NUMBER = 3;"
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "live\\.find\\(\\(s\\) => s\\.code === code\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-photon-release",
+    "text": "A release that fails is retried by the cron until Photon confirms it",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/crons.ts",
+        "pattern": "internal\\.photonSeats\\.sweep"
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "delay: Math\\.min\\(job\\.delay \\* 2, 24 \\* 60 \\* 60_000\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-a11y",
+    "text": "Every screen a family meets is checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after its animations settle",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "\\\"wcag22aa\\\""
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "withTags\\(TAGS\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "await settle\\(page\\)"
+      },
+      {
+        "file": "playwright.config.ts",
+        "pattern": "name: \\\"laptop\\\""
+      },
+      {
+        "file": "playwright.config.ts",
+        "pattern": "name: \\\"phone\\\""
+      }
+    ]
+  },
+  {
+    "id": "readme-photon-row",
+    "text": "Photon's shared iMessage line: you text a code, it replies once",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/photonWebhook.ts",
+        "pattern": "code: text\\.match\\("
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "seat\\.replyId && seat\\.replyId !== messageId"
+      }
+    ]
+  },
+  {
+    "id": "readme-photon-keeps",
+    "text": "it keeps a keyed hash of your phone number, never the number, until Photon frees the line. It never keeps what a text says.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/photonText.ts",
+        "pattern": "name: \\\"HMAC\\\", hash: \\\"SHA-256\\\""
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "assignments\\.release\\("
+      },
+      {
+        "file": "convex/photonSeats.ts",
+        "pattern": "ctx\\.db\\.delete\\(\\\"photonReleases\\\", releaseId\\)"
+      },
+      {
+        "file": "convex/photonWebhook.ts",
+        "pattern": "The words never leave this function\\."
+      }
+    ]
   }
 ]

@@ -39,6 +39,7 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 | Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                   |
 | His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                            |
 | Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged |
+| The film link texted to a phone                          | `convex/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once   |
 
 For new jobs, the backend can make pictures and clips with Hedra under a hard spending cap
 (`convex/hedra.ts`).
@@ -53,6 +54,8 @@ For new jobs, the backend can make pictures and clips with Hedra under a hard sp
   for about 400 days. For that time an old link or an open screen can't start a visit under those
   keys, so a film link sent earlier can't show a newer visit.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
+- To text you the film, it keeps a keyed hash of your phone number, never the number, until Photon
+  frees the line. It never keeps what a text says.
 - A visit can be opened only in the browser that started it or with its link. The film link can't
   talk to him or change anything.
 - The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys
