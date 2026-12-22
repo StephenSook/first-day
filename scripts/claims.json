@@ -4778,6 +4778,21 @@
     ]
   },
   {
+    "id": "hack-erased-early-join",
+    "text": "A browser holding the keys of an erased visit now starts a new one before he says anything, and a second screen that joins early waits for the first and keeps its visit through reloads",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "e2e/erased.spec.ts",
+        "pattern": "test\\(\"a screen still holding an erased visit's keys starts a new visit"
+      },
+      {
+        "file": "src/App.test.tsx",
+        "pattern": "test\\(\"an early join reloaded in its own tab still waits\""
+      }
+    ]
+  },
+  {
     "id": "readme-photon-row",
     "text": "Photon's shared iMessage line: you text a code, it replies once",
     "docs": ["README.md"],
