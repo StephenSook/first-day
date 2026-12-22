@@ -7,6 +7,7 @@ import { pictureFile, voiceFile, type Line } from "./assets";
 import { Choose } from "./Choose";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
+import { fly } from "./fly";
 import { Icon } from "./Icon";
 import { filmLink, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
@@ -151,6 +152,17 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
         : current.doing;
   const voice = useVoice(voiceFile(job, line), joined);
 
+  /** Words on their way into the notebook, from where they were said. */
+  const flight = useRef<{ words: string; step: number; box: Element; from: DOMRect }>(undefined);
+  useEffect(() => {
+    const going = flight.current;
+    flight.current = undefined;
+    // On a phone the notebook takes the box's place instead, so there is nowhere to fly from.
+    if (!going?.box.getClientRects().length) return;
+    const to = document.querySelector(`.notebook li:nth-child(${going.step + 1}) > p:last-child`);
+    if (to) fly(going.words, going.from, to);
+  }, [notes.length]);
+
   const run = (work: Promise<unknown>, undo?: () => void) => {
     setTrouble(undefined);
     work.catch(() => {
@@ -158,7 +170,9 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
       undo?.();
     });
   };
-  const say = (words: string, how: How) => {
+  const say = (words: string, how: How, from?: Element | null) => {
+    const box = from ?? document.getElementById("words");
+    if (box) flight.current = { words: words.trim(), step, box, from: box.getBoundingClientRect() };
     setWords("");
     // Words that don't arrive go back in the box, unless something new is there by then.
     run(tell(step, asides, words, how), () =>
@@ -277,7 +291,11 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                 onLate={() => setLate(clip)}
                 onEnd={() => right && setTimeout(() => run(next(step)), 900)}
               >
-                <p className="says" aria-live="polite">
+                <p
+                  className="says"
+                  aria-live="polite"
+                  data-line={line.endsWith("-learned") ? "learned" : undefined}
+                >
                   <span key={says}>{says}</span>
                 </p>
               </Stage>
