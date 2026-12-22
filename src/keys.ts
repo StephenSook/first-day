@@ -1,5 +1,5 @@
 import { isJob } from "../jobs";
-import { recall, remember } from "./store";
+import { forgetItem, recall, remember } from "./store";
 
 /** A visit is held by two keys. `token` can talk to him. `filmKey` can only watch the film. */
 export type Keys = { token: string; filmKey: string };
@@ -88,6 +88,15 @@ export function loadKeys(): Held {
     // Unreadable storage is the same as none.
   }
   return { keys: save(make(), asked), job: asked, resumed: false, joined: false };
+}
+
+/** The browser stops keeping an erased visit's keys, unless another visit has taken their place. */
+export function forget(token: string) {
+  try {
+    if ((JSON.parse(recall(STORE) ?? "null") as Keys | null)?.token === token) forgetItem(STORE);
+  } catch {
+    // Unreadable storage is the same as none.
+  }
 }
 
 /** New keys. Kept for this tab only until a job is picked, if `thisTabOnly`. */

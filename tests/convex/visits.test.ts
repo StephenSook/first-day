@@ -175,6 +175,12 @@ describe("limits and erasing", () => {
     expect(await asked()).toBe(false);
     await t.mutation(api.visits.erase, { token: visit.token });
     expect(await asked()).toBe(true);
+    // The film key alone counts too, the same as when a visit is opened.
+    const other = keys(2);
+    expect(await t.query(api.visits.erased, { token: other.token, filmKey: visit.filmKey })).toBe(
+      true,
+    );
+    expect(await t.query(api.visits.erased, other)).toBe(false);
   });
 
   test("erase removes the visit, the notes and the film", async () => {
