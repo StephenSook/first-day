@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T01:07:50Z
+- **Last updated:** 2026-12-22T05:11:08Z
 
 ## Partner evidence
 
@@ -133,3 +133,31 @@ film link already sent would show the newer visit. Erasing now keeps a one-way h
 when, for about 400 days and nothing else, the server refuses those keys, and the screen starts a new visit
 (`convex/visits.ts`, `convex/schema.ts`, `src/App.tsx`). Tests: `tests/convex/visits.test.ts` and
 `e2e/erased.spec.ts`, which fail without the fix.
+
+### 2026-12-22 - 4f94655
+
+AssemblyAI now cuts out the room before it reads the words, because a family sits back from the
+screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). The live talk
+test reads AssemblyAI's own record of the settings it applied and fails without it
+(`e2e-live/talk.spec.ts`). On the live site the first words appeared after about 3 seconds and the
+sentence was written down after about 6.3 seconds.
+
+### 2026-12-22 - e655f78 to 75ba350
+
+Leaving while the job's name is on screen now stops the film cleanly (`src/Stage.tsx`). On a small
+phone, a job picked lower down opens with him in view, and the scene still grows from the card that
+was tapped (`src/entrance.ts`). A second screen that joins before the first has started waits for
+it, keeps its visit through reloads and refused storage, and starts a visit of its own if the visit
+it was waiting for is erased (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Tests that fail
+without each fix: `e2e/finale.spec.ts`, `e2e/opening.spec.ts`, `e2e/erased.spec.ts`,
+`src/App.test.tsx`, `tests/convex/visits.test.ts`.
+
+### 2026-12-22 - 0ab309b
+
+Every claim in this file, the README and the app's own pages is listed with the code that backs it
+(`scripts/claims.json`, 155 claims), and a check fails when the words or the code change
+(`scripts/check-claims.mjs`, run in CI through `src/claims.test.ts`). It found seven lines that said
+more than the code does, and they were reworded: a visit also opens in the browser that started it,
+a spoken sentence he can't place waits in the box, the notebook keeps the person's own words, callers
+from one address can't use up the shared allowance, the media was made ahead of time with 2 retries
+counted, and only the end of a visit shows the button that erases it at once.

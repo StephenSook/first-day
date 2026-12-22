@@ -26,7 +26,7 @@ Talking needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`.
 ## Check it
 
 ```sh
-npm run check   # format, lint, types, unit tests, build
+npm run check   # format, lint, types, unit tests, build, wording, claims against the code
 npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 ```
 
