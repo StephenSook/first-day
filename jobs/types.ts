@@ -18,6 +18,8 @@ export type Step = {
 export type Job = {
   /** Names the job's folders in `public/clips` and `public/voice`, and goes in `?job=`. */
   slug: string;
+  /** Omit for static files. The browser replaces "backend" with the completed plan's URLs. */
+  media?: "backend" | Record<string, string>;
   title: string;
   /** Ends the sentence that tells the listener what is going on: "...while he plants a flower." */
   task: string;

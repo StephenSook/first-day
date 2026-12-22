@@ -170,3 +170,8 @@ more than the code does, and they were reworded: a visit also opens in the brows
 a spoken sentence he can't place waits in the box, the notebook keeps the person's own words, callers
 from one address can't use up the shared allowance, the media was made ahead of time with 2 retries
 counted, and only the end of a visit shows the button that erases it at once.
+
+### 2026-12-22 - hedra backend
+
+Added a spending check before the backend sends a new job to Hedra (`convex/hedra.ts`).
+The chooser waits until Convex has every picture and clip for that job (`src/Choose.tsx`).

@@ -1,0 +1,386 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  query,
+  type QueryCtx,
+} from "./_generated/server";
+import { specs, type LookSpec } from "./hedraSpecs";
+
+declare const process: { env: Record<string, string | undefined> };
+
+const API = "https://api.hedra.com/v3";
+const POLL_MS = 5000;
+const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
+
+const LOOK =
+  "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. ";
+const MAN =
+  "One adult man about 30 with short brown hair, a green apron, a white shirt and brown boots, whole body in view. ";
+const RULES = "No text, no letters, no logos, no other people. ";
+const MOVE =
+  "Fixed camera. Hand-drawn 2D animation. Slow, clear, large movements. Nobody speaks. No text. ";
+const SAME =
+  "The same man, in the same clothes and the same drawing style as the reference picture, now in a new place. ";
+
+const asset = (asset_id: string) => ({ source: "asset", asset_id });
+type Item = { name: string; model: string; input: Record<string, unknown> };
+
+/** The pictures in order, then the two sets of clips from scripts/make_clips.py. */
+export function planFor(spec: LookSpec): Item[] {
+  const { slug, scene, keep, start, man, steps } = spec;
+  if (!man.trim()) throw new ConvexError("The garden picture needs a Hedra asset id.");
+  const first = { ref: `${slug}/0-start` };
+  const picture = (prompt: string, images: (typeof first | ReturnType<typeof asset>)[]) => ({
+    prompt: LOOK + MAN + scene.trimEnd() + " " + RULES + prompt,
+    aspect_ratio: "16:9",
+    resolution: "1K",
+    images,
+  });
+  const pictures: Item[] = [
+    { name: first.ref, model: "nano-banana-3", input: picture(SAME + start, [asset(man)]) },
+  ];
+  const clips: Record<"wrong" | "right", Item[]> = { wrong: [], right: [] };
+  let previous = first;
+  for (const step of steps) {
+    for (const kind of ["wrong", "right"] as const) {
+      const key = `${step.key}-${kind}`;
+      const next = { ref: `${slug}/${key}` };
+      pictures.push({
+        name: next.ref,
+        model: "nano-banana-3",
+        input: picture(
+          keep.trimEnd() + " " + step[kind],
+          previous === first ? [first] : [first, previous],
+        ),
+      });
+      clips[kind].push({
+        name: `${slug}/clip-${key}`,
+        model: "minimax-h3-max-turbo",
+        input: {
+          prompt: MOVE + step[`${kind}Move`],
+          resolution: "768p",
+          duration_ms: 5000,
+          start_image: previous,
+          end_image: next,
+        },
+      });
+      previous = next;
+    }
+  }
+  return [...pictures, ...clips.wrong, ...clips.right];
+}
+
+const plan = (slug: string) => (Object.hasOwn(specs, slug) ? planFor(specs[slug]) : null);
+
+function dollars(value: unknown) {
+  if (typeof value === "string" && /^\+?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value.trim()))
+    return Number(value);
+  return typeof value === "number" ? value : NaN;
+}
+
+/** A different currency or an unfamiliar price must stop a submission. */
+export function money(reply: unknown): number {
+  if (reply && typeof reply === "object" && !Array.isArray(reply)) {
+    const fields = reply as Record<string, unknown>;
+    if ("currency" in fields && String(fields.currency).toUpperCase() !== "USD")
+      throw new ConvexError("Price is not in dollars.");
+    for (const key of [
+      "estimated_cost",
+      "cost",
+      "amount",
+      "price",
+      "total",
+      "balance",
+      "available",
+    ]) {
+      const value = fields[key];
+      if (value == null) continue;
+      if (typeof value === "object") return money(value);
+      const amount = dollars(value);
+      if (Number.isFinite(amount) && amount >= 0) return amount;
+      break;
+    }
+  }
+  throw new ConvexError("Cannot read a Hedra price.");
+}
+
+function capUsd() {
+  const cap = dollars(process.env.HEDRA_CAP_USD);
+  if (!Number.isFinite(cap) || cap <= 0)
+    throw new ConvexError("Set HEDRA_CAP_USD to a positive dollar amount.");
+  return cap;
+}
+
+const byName = (ctx: QueryCtx, name: string) =>
+  ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.eq("name", name))
+    .unique();
+
+// Add the decimal amounts exactly. Binary addition can reject a $0.10 + $0.20 reservation
+// at a $0.30 cap, and rounding to cents would lose Hedra's fractions of a cent.
+function overCap(cap: number, amounts: number[]) {
+  const parts = [cap, ...amounts].map((value) => {
+    const [mantissa, exponent] = value.toExponential().split("e");
+    const digits = mantissa.replace(".", "");
+    return { digits: BigInt(digits), places: digits.length - 1 - Number(exponent) };
+  });
+  const precision = Math.max(...parts.map(({ places }) => places));
+  const [limit, ...units] = parts.map(
+    ({ digits, places }) => digits * 10n ** BigInt(precision - places),
+  );
+  return units.reduce((sum, amount) => sum + amount, 0n) > limit;
+}
+
+export const named = internalQuery({
+  args: { name: v.string() },
+  handler: (ctx, { name }) => byName(ctx, name),
+});
+
+export const get = internalQuery({
+  args: { id: v.id("hedraJobs") },
+  handler: (ctx, { id }) => ctx.db.get("hedraJobs", id),
+});
+
+export const reserve = internalMutation({
+  args: { name: v.string(), model: v.string(), input: v.string(), estimate: v.number() },
+  handler: async (ctx, args) => {
+    const existing = await byName(ctx, args.name);
+    if (existing) return existing;
+    const cap = capUsd();
+    if (!Number.isFinite(args.estimate) || args.estimate < 0)
+      throw new ConvexError("Invalid Hedra estimate.");
+    // Convex retries this whole mutation if another reservation or charge changes the total.
+    const rows = await ctx.db.query("hedraJobs").collect();
+    const spent = rows.map((row) => Math.max(row.estimate, row.cost ?? 0));
+    if (overCap(cap, [...spent, args.estimate])) throw new ConvexError("over the Hedra cap");
+    const id = await ctx.db.insert("hedraJobs", {
+      ...args,
+      status: "reserved",
+      idem: `first-day-${args.name.replaceAll("/", "-")}-${Date.now()}`,
+    });
+    return (await ctx.db.get("hedraJobs", id))!;
+  },
+});
+
+function apiKey() {
+  const key = process.env.HEDRA_API_KEY?.trim();
+  if (!key) throw new ConvexError("HEDRA_API_KEY is not set.");
+  return key;
+}
+
+async function request(key: string, path: string, body?: object) {
+  const response = await fetch(API + path, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: "Key " + key, "Content-Type": "application/json" },
+    redirect: "error",
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) throw new ConvexError(`Hedra returned HTTP ${response.status}.`);
+  return response.json();
+}
+
+// sentAt and the first poll are written together. An active job needs no second poll.
+const needsPoll = (row: Doc<"hedraJobs">) =>
+  row.status === "reserved" || (row.status === "sent" && row.sentAt === undefined);
+
+export const sent = internalMutation({
+  args: { id: v.id("hedraJobs"), jobId: v.string() },
+  handler: async (ctx, { id, jobId }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (!row || !needsPoll(row)) return;
+    await ctx.db.patch("hedraJobs", id, { jobId, sentAt: Date.now(), status: "sent" });
+    await ctx.scheduler.runAfter(0, internal.hedra.poll, { id, tries: 0 });
+  },
+});
+
+export const make = internalAction({
+  args: {
+    name: v.string(),
+    model: v.string(),
+    input: v.union(v.string(), v.record(v.string(), v.any())),
+  },
+  handler: async (ctx, { name, model, input }): Promise<void> => {
+    let row: Doc<"hedraJobs"> | null = await ctx.runQuery(internal.hedra.named, { name });
+    if (row && !needsPoll(row)) return;
+    capUsd();
+    if (!row) {
+      const data = typeof input === "string" ? JSON.parse(input) : input;
+      const estimate = money(await request(apiKey(), `/models/${model}/estimate`, { input: data }));
+      row = await ctx.runMutation(internal.hedra.reserve, {
+        name,
+        model,
+        input: JSON.stringify(data),
+        estimate,
+      });
+    }
+    if (!needsPoll(row)) return;
+    // A lost reply leaves the original model, input and key together for the next run.
+    let jobId = row.jobId;
+    if (!jobId) {
+      const reply = await request(apiKey(), `/models/${row.model}`, {
+        input: JSON.parse(row.input),
+        idempotency_key: row.idem,
+      });
+      jobId = reply.job_id;
+    }
+    if (typeof jobId !== "string" || !jobId) throw new ConvexError("Missing Hedra job id.");
+    await ctx.runMutation(internal.hedra.sent, { id: row._id, jobId });
+  },
+});
+
+/** A charge counts even if we cannot get the file yet. */
+export const charge = internalMutation({
+  args: { id: v.id("hedraJobs"), cost: v.number() },
+  handler: async (ctx, { id, cost }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (row?.status === "sent" && cost !== row.cost) await ctx.db.patch("hedraJobs", id, { cost });
+  },
+});
+
+export const finish = internalMutation({
+  args: {
+    id: v.id("hedraJobs"),
+    result: v.union(
+      v.object({ error: v.string() }),
+      v.object({ storageId: v.id("_storage"), assetId: v.string() }),
+    ),
+  },
+  handler: async (ctx, { id, result }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (row?.status !== "sent") {
+      if ("storageId" in result && result.storageId !== row?.storageId)
+        await ctx.storage.delete(result.storageId);
+      return;
+    }
+    const failed = "error" in result;
+    await ctx.db.patch("hedraJobs", id, {
+      ...result,
+      doneAt: Date.now(),
+      status: failed ? "failed" : "done",
+    });
+    if (!failed)
+      await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug: row.name.split("/")[0] });
+  },
+});
+
+export const poll = internalAction({
+  args: { id: v.id("hedraJobs"), tries: v.number() },
+  handler: async (ctx, { id, tries }): Promise<void> => {
+    const row = await ctx.runQuery(internal.hedra.get, { id });
+    if (row?.status !== "sent" || !row.jobId) return;
+    const retry = async () => {
+      if (tries >= MAX_TRIES) {
+        const error = "Hedra job timed out after 25 minutes.";
+        await ctx.runMutation(internal.hedra.finish, { id, result: { error } });
+        throw new ConvexError(error);
+      }
+      await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, { id, tries: tries + 1 });
+    };
+    const reply = await request(apiKey(), `/jobs/${row.jobId}`).catch(() => null);
+    if (!reply) return retry();
+    const output = reply.outputs?.[0];
+    if (reply.cost != null) {
+      const cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
+      if (cost !== row.cost) await ctx.runMutation(internal.hedra.charge, { id, cost });
+    }
+    if (reply.status === "FAILED" || output?.status === "FAILED") {
+      const error = String(reply.error || output?.error || "Hedra job failed.");
+      await ctx.runMutation(internal.hedra.finish, { id, result: { error } });
+    } else if (reply.status === "COMPLETED" && output?.status === "COMPLETED") {
+      const assetId = output.asset_id;
+      if (typeof assetId !== "string" || !assetId || !output.url) return retry();
+      // The download host only gets its own URL. Never use request() here.
+      const file = await fetch(output.url).catch(() => null);
+      if (!file?.ok) return retry();
+      const blob = await file.blob().catch(() => null);
+      if (!blob?.size) return retry();
+      const storageId = await ctx.storage.store(blob).catch(() => null);
+      if (!storageId) return retry();
+      await ctx.runMutation(internal.hedra.finish, { id, result: { storageId, assetId } });
+    } else {
+      await retry();
+    }
+  },
+});
+
+export const ready = internalQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const items = plan(slug);
+    if (!items) throw new ConvexError("Unknown Hedra plan.");
+    const rows = await Promise.all(items.map(({ name }) => byName(ctx, name)));
+    const assets = new Map<string, string>();
+    for (const row of rows) {
+      if (row?.status === "done" && row.assetId) assets.set(row.name, row.assetId);
+    }
+    return items.flatMap(({ name, model, input }, i) => {
+      if (rows[i]?.status === "done") return [];
+      let waiting = false;
+      const json = JSON.stringify(input, (_, value) => {
+        if (!value?.ref) return value;
+        const id = assets.get(value.ref);
+        if (id) return asset(id);
+        waiting = true;
+      });
+      return waiting ? [] : [{ name, model, input: json }];
+    });
+  },
+});
+
+export const advance = internalAction({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<void> => {
+    const items = await ctx.runQuery(internal.hedra.ready, { slug });
+    // One submission at a time, so ten clips never reach Hedra in one burst. Each make only
+    // estimates and submits; the waiting happens in scheduled polls.
+    let failed: unknown;
+    for (const item of items) {
+      await ctx.runAction(internal.hedra.make, item).catch((error: unknown) => {
+        failed ??= error;
+      });
+    }
+    if (failed) throw failed;
+  },
+});
+
+/**
+ * Keeps a failed or unwanted result as "<name>-old-N", so the next advance makes it again. Its
+ * reservation and charge still count against the cap. Run by hand, as the script's redo was.
+ */
+export const redo = internalMutation({
+  args: { name: v.string() },
+  handler: async (ctx, { name }) => {
+    const row = await byName(ctx, name);
+    if (!row) throw new ConvexError(`${name} is not in the ledger.`);
+    if (row.status === "reserved" || row.status === "sent")
+      throw new ConvexError(`${name} is still running.`);
+    let n = 1;
+    while (await byName(ctx, `${name}-old-${n}`)) n++;
+    await ctx.db.patch("hedraJobs", row._id, { name: `${name}-old-${n}` });
+    return `${name}-old-${n}`;
+  },
+});
+
+/** A family can play the whole job or none of it. No ledger fields leave the backend. */
+export const media = query({
+  args: { slug: v.string() },
+  returns: v.union(v.null(), v.record(v.string(), v.string())),
+  handler: async (ctx, { slug }) => {
+    const items = plan(slug);
+    if (!items) return null;
+    const urls: Record<string, string> = {};
+    for (const { name } of items) {
+      const row = await byName(ctx, name);
+      if (row?.status !== "done" || !row.storageId) return null;
+      const url = await ctx.storage.getUrl(row.storageId);
+      if (!url) return null;
+      urls[name] = url;
+    }
+    return urls;
+  },
+});

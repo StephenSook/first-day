@@ -40,6 +40,9 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 | His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                            |
 | Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged |
 
+For new jobs, the backend can make pictures and clips with Hedra under a hard spending cap
+(`convex/hedra.ts`).
+
 ## What it keeps
 
 - What he writes in the notebook, for about 30 days after the last change. "Erase all of it", at

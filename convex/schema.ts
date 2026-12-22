@@ -8,6 +8,28 @@ export const phase = v.union(v.literal("wrong"), v.literal("right"), v.literal("
 export const how = v.union(v.literal("typed"), v.literal("tapped"), v.literal("spoken"));
 
 export default defineSchema({
+  /** A reservation keeps counting against the cap even if we lose the reply or the job fails. */
+  hedraJobs: defineTable({
+    name: v.string(),
+    model: v.string(),
+    input: v.string(),
+    estimate: v.number(),
+    cost: v.optional(v.number()),
+    idem: v.string(),
+    status: v.union(
+      v.literal("reserved"),
+      v.literal("sent"),
+      v.literal("done"),
+      v.literal("failed"),
+    ),
+    jobId: v.optional(v.string()),
+    assetId: v.optional(v.string()),
+    storageId: v.optional(v.id("_storage")),
+    error: v.optional(v.string()),
+    sentAt: v.optional(v.number()),
+    doneAt: v.optional(v.number()),
+  }).index("by_name", ["name"]),
+
   /** One sitting with him. Every screen that holds the token shows the same moment. */
   visits: defineTable({
     /** Secret. Whoever holds it can talk to him. */
