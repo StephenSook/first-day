@@ -1,10 +1,36 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
+import { internalMutation, internalQuery } from "../../convex/_generated/server";
 import { money, planFor } from "../../convex/hedra";
 import { specs, type LookSpec } from "../../convex/hedraSpecs";
 import schema from "../../convex/schema";
+import { JOBS } from "../../jobs";
+import { clipFile, pictureFile } from "../../src/assets";
 import { modules } from "./test.setup";
+
+// Snapshot the real catalog before the barber fixture is installed.
+const catalog = { ...specs };
+
+test("spec keys match their slugs and backend plans cover every app picture and clip", () => {
+  for (const [key, look] of Object.entries(catalog)) {
+    expect(key).toBe(look.slug);
+    expect(key).not.toContain("/");
+  }
+  for (const job of JOBS) {
+    if (job.media !== "backend") continue;
+    expect(Object.hasOwn(catalog, job.slug)).toBe(true);
+    const names = planFor(catalog[job.slug]).map(({ name }) => name);
+    const playable = { ...job, media: Object.fromEntries(names.map((name) => [name, name])) };
+    expect(names).toContain(pictureFile(playable, "start"));
+    for (const { key } of job.steps) {
+      for (const kind of ["wrong", "right"]) {
+        expect(names).toContain(pictureFile(playable, `${key}-${kind}`));
+        expect(names).toContain(clipFile(playable, `${key}-${kind}`));
+      }
+    }
+  }
+});
 
 const spec: LookSpec = {
   slug: "barber",
@@ -31,7 +57,7 @@ const spec: LookSpec = {
 };
 
 describe("Hedra prices", () => {
-  test.each(["estimated_cost", "cost", "amount", "price", "total", "balance", "available"])(
+  test.each(["estimated_cost", "cost", "amount", "price", "total"])(
     "reads %s, including nested USD and zero",
     (key) => {
       expect(money({ [key]: { amount: "0.068332", currency: "usd" } })).toBe(0.068332);
@@ -41,6 +67,12 @@ describe("Hedra prices", () => {
   test("uses the script's order and skips nulls", () => {
     expect(money({ estimated_cost: null, amount: 4, cost: 2 })).toBe(2);
     expect(money({ estimated_cost: 3, cost: 2 })).toBe(3);
+  });
+  test("never reads a balance or available funds as a price", () => {
+    for (const key of ["balance", "available"]) {
+      expect(() => money({ [key]: 1 })).toThrow("price");
+      expect(() => money({ cost: { [key]: 0 } })).toThrow("price");
+    }
   });
   test("refuses other currencies, unknown shapes and unsafe amounts", () => {
     for (const reply of [
@@ -187,6 +219,8 @@ beforeEach(() => {
 
 afterEach(() => {
   delete specs.barber;
+  Object.assign(specs, catalog);
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -239,9 +273,33 @@ describe("the shared spending cap", () => {
     const t = start();
     const reserve = (name: string, estimate: number) =>
       t.mutation(hedra.reserve, { ...reservation, name, estimate });
-    await reserve("a", 0.1);
+    const a = await reserve("a", 0.1);
+    await t.run((ctx) => ctx.db.patch("hedraJobs", a._id, { status: "done" }));
     await reserve("b", 0.2);
     await expect(reserve("c", 0.000001)).rejects.toThrow("over the Hedra cap");
+  });
+
+  test.each(["reserved", "sent"] as const)(
+    "holds exactly 25% extra for a %s row without a cost",
+    async (status) => {
+      vi.stubEnv("HEDRA_CAP_USD", "0.3");
+      const t = start();
+      const row = await t.mutation(hedra.reserve, { ...reservation, estimate: 0.07 });
+      await t.run((ctx) => ctx.db.patch("hedraJobs", row._id, { status }));
+      const reserve = (estimate: number) =>
+        t.mutation(hedra.reserve, { ...reservation, name: "other", estimate });
+      await expect(reserve(0.212501)).rejects.toThrow("over the Hedra cap");
+      expect(await reserve(0.2125)).toMatchObject({ status: "reserved" });
+    },
+  );
+
+  test("a recorded zero releases the margin but keeps the estimate", async () => {
+    const { t, id } = await sent();
+    await t.mutation(hedra.charge, { id, cost: 0 });
+    const reserve = (estimate: number) =>
+      t.mutation(hedra.reserve, { ...reservation, name: "other", estimate });
+    await expect(reserve(0.401)).rejects.toThrow("over the Hedra cap");
+    expect(await reserve(0.4)).toMatchObject({ status: "reserved" });
   });
 
   test("two reservations that together pass the cap cannot both succeed", async () => {
@@ -257,6 +315,67 @@ describe("the shared spending cap", () => {
   });
 });
 
+test.each([400, 401, 403, 404, 422])(
+  "a refused submit fails the row on HTTP %i",
+  async (status) => {
+    const t = start();
+    const { _id: id } = await t.mutation(hedra.reserve, reservation);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+    const error = `Hedra refused the job (HTTP ${status}).`;
+    await expect(t.action(hedra.make, first)).rejects.toThrow(error);
+    const row = await t.query(hedra.get, { id });
+    expect(row).toMatchObject({ status: "failed", error });
+    expect(row?.jobId).toBeUndefined();
+    expect(row?.submittingUntil).toBeUndefined();
+    expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  },
+);
+
+test.each([undefined, null, "bad", {}, { job_id: 1 }, { job_id: "" }])(
+  "a reply without a usable job id leaves a reserved row with an error (%j)",
+  async (reply) => {
+    const t = start();
+    const { _id: id } = await t.mutation(hedra.reserve, reservation);
+    fetchMock.mockResolvedValueOnce(reply === undefined ? new Response() : Response.json(reply));
+    const error = "No job id in Hedra's reply.";
+    await expect(t.action(hedra.make, first)).rejects.toThrow(error);
+    expect(await t.query(hedra.get, { id })).toMatchObject({ status: "reserved", error });
+    vi.advanceTimersByTime(60000);
+    fetchMock.mockResolvedValueOnce(Response.json({ job_id: "retry" }));
+    await t.action(hedra.make, first);
+    const row = await t.query(hedra.get, { id });
+    expect(row).toMatchObject({ status: "sent", jobId: "retry" });
+    expect(row?.error).toBeUndefined();
+  },
+);
+
+test.each([429, 500, 503])("HTTP %i leaves the submission reserved for retry", async (status) => {
+  const t = start();
+  const row = await t.mutation(hedra.reserve, reservation);
+  fetchMock.mockResolvedValueOnce(new Response(null, { status }));
+  await expect(t.action(hedra.make, first)).rejects.toThrow(`HTTP ${status}`);
+  expect(await t.query(hedra.get, { id: row._id })).toEqual({
+    ...row,
+    submittingUntil: Date.now() + 60000,
+  });
+});
+
+test("only one caller can claim a submission for 60 seconds", async () => {
+  const t = start();
+  const { _id: id } = await t.mutation(hedra.reserve, reservation);
+  expect(await t.mutation(hedra.claim, { id })).toBe(true);
+  vi.advanceTimersByTime(59999);
+  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  await t.action(hedra.make, first);
+  expect(fetchMock).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  fetchMock.mockResolvedValueOnce(Response.json({ job_id: "only" }));
+  await Promise.all([t.action(hedra.make, first), t.action(hedra.make, first)]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect((await t.query(hedra.get, { id }))?.submittingUntil).toBeUndefined();
+  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+});
+
 test("a lost reply reuses the saved submission, and a known job id prevents a second job", async () => {
   const t = start();
   fetchMock
@@ -266,6 +385,7 @@ test("a lost reply reuses the saved submission, and a known job id prevents a se
   await expect(t.action(hedra.make, first)).rejects.toThrow("lost reply");
   const row = await t.query(hedra.named, { name: first.name });
   expect(row).toMatchObject({ ...reservation, status: "reserved" });
+  vi.advanceTimersByTime(60000);
   await t.action(hedra.make, { ...first, input: {}, model: "changed" });
   expect(await t.query(hedra.named, { name: first.name })).toMatchObject({
     status: "sent",
@@ -290,8 +410,7 @@ test("a lost reply reuses the saved submission, and a known job id prevents a se
   );
 });
 
-async function sent() {
-  const t = start();
+async function sent(t = start()) {
   const { _id: id } = await t.mutation(hedra.reserve, reservation);
   await t.run((ctx) => ctx.db.patch("hedraJobs", id, { status: "sent", jobId: "job1" }));
   return { t, id };
@@ -306,8 +425,25 @@ test("a recorded id without a scheduled poll resumes without a submission", asyn
   );
 });
 
+test("model and job ids stay in one path segment", async () => {
+  const t = start();
+  fetchMock
+    .mockResolvedValueOnce(Response.json({ cost: 0.1 }))
+    .mockResolvedValueOnce(Response.json({ job_id: "j/a?#" }))
+    .mockResolvedValueOnce(Response.json({ status: "FAILED" }));
+  await t.action(hedra.make, { ...first, model: "m/a?#" });
+  const row = await t.query(hedra.named, { name: first.name });
+  await t.action(hedra.poll, { id: row!._id, tries: 0 });
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    base + "/models/m%2Fa%3F%23/estimate",
+    base + "/models/m%2Fa%3F%23",
+    base + "/jobs/j%2Fa%3F%23",
+  ]);
+});
+
 test("poll stores the file, keeps the key on Hedra and advances once", async () => {
   const { t, id } = await sent();
+  const timeout = vi.spyOn(AbortSignal, "timeout");
   fetchMock
     .mockResolvedValueOnce(complete("asset1"))
     .mockResolvedValueOnce(new Response("picture"));
@@ -326,6 +462,9 @@ test("poll stores the file, keeps the key on Hedra and advances once", async () 
   await t.action(hedra.make, first);
   expect(fetchMock).toHaveBeenCalledTimes(2);
   const [job, download] = fetchMock.mock.calls;
+  expect(timeout.mock.calls).toEqual([[30000], [120000]]);
+  expect(job[1]?.signal).toBe(timeout.mock.results[0].value);
+  expect(download[1]?.signal).toBe(timeout.mock.results[1].value);
   expect(job[0]).toBe(base + "/jobs/job1");
   expect(job[1]?.method).toBe("GET");
   expect(new Headers(job[1]?.headers).get("Authorization")).toBe("Key test-key");
@@ -334,6 +473,129 @@ test("poll stores the file, keeps the key on Hedra and advances once", async () 
   expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toMatchObject(
     [{ name: "hedra:advance", args: [{ slug: "barber" }] }],
   );
+});
+
+async function expectRetry({ t, id }: Awaited<ReturnType<typeof sent>>) {
+  expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toMatchObject(
+    [{ name: "hedra:poll", args: [{ id, tries: 1 }] }],
+  );
+}
+
+test.each([
+  { cost: "bad" },
+  { cost: 1, currency: "CAD" },
+  { cost: 1, currency: null },
+  { cost: 1, currency: ["USD"] },
+])("poll retries an unreadable charge %j", async (price) => {
+  const { t, id } = await sent();
+  fetchMock.mockResolvedValueOnce(
+    Response.json({
+      status: "COMPLETED",
+      ...price,
+      outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
+    }),
+  );
+  await t.action(hedra.poll, { id, tries: 0 });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect((await t.query(hedra.get, { id }))?.cost).toBeUndefined();
+  await expectRetry({ t, id });
+});
+
+test.each(["missing key", "request timeout", "download timeout"])(
+  "poll retries a %s",
+  async (failure) => {
+    const { t, id } = await sent();
+    if (failure === "missing key") vi.stubEnv("HEDRA_API_KEY", "");
+    else {
+      if (failure === "download timeout") fetchMock.mockResolvedValueOnce(complete("asset"));
+      fetchMock.mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
+    }
+    await t.action(hedra.poll, { id, tries: 0 });
+    expect(fetchMock).toHaveBeenCalledTimes(
+      failure === "missing key" ? 0 : failure === "request timeout" ? 1 : 2,
+    );
+    await expectRetry({ t, id });
+  },
+);
+
+test.each(["charge", "finish", "lost finish reply"])(
+  "poll retries a thrown %s and keeps only owned files",
+  async (failure) => {
+    const fail = vi.fn(() => {
+      throw new Error(failure);
+    });
+    const broken = internalMutation({ handler: fail });
+    // A lost finish reply means the second get already sees the stored file.
+    const get = internalQuery(async (ctx) => {
+      const row = await ctx.db.query("hedraJobs").unique();
+      const stored = await ctx.db.system.query("_storage").unique();
+      return stored ? { ...row, status: "done", storageId: stored._id } : row;
+    });
+    const client = convexTest({
+      schema,
+      modules: {
+        ...modules,
+        "../../convex/hedra.ts": async () => ({
+          ...(await import("../../convex/hedra")),
+          [failure === "charge" ? "charge" : "finish"]: broken,
+          ...(failure === "lost finish reply" ? { get } : {}),
+        }),
+      },
+    });
+    const { t, id } = await sent(client);
+    fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(new Response("file"));
+    await t.action(hedra.poll, { id, tries: 0 });
+    expect(fail).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(failure === "charge" ? 1 : 2);
+    expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toHaveLength(
+      failure === "lost finish reply" ? 1 : 0,
+    );
+    await expectRetry({ t, id });
+  },
+);
+
+test.each(["http://storage.test/file", 123, { url: file }])(
+  "poll skips unsafe download URL %j",
+  async (url) => {
+    const { t, id } = await sent();
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        status: "COMPLETED",
+        outputs: [{ status: "COMPLETED", asset_id: "a", url }],
+      }),
+    );
+    await t.action(hedra.poll, { id, tries: 0 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expectRetry({ t, id });
+  },
+);
+
+test.each(["FAILED", "CANCELLED", "CANCELED", "EXPIRED", "ERROR"])(
+  "poll fails on %s from either the job or the output",
+  async (status) => {
+    for (const onJob of [true, false]) {
+      const { t, id } = await sent();
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
+          status: onJob ? status : "COMPLETED",
+          outputs: [{ status: onJob ? "COMPLETED" : status, asset_id: "a", url: file }],
+        }),
+      );
+      await t.action(hedra.poll, { id, tries: 0 });
+      expect((await t.query(hedra.get, { id }))?.status).toBe("failed");
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  },
+);
+
+test("charge ignores invalid costs and only increases the recorded cost", async () => {
+  const { t, id } = await sent();
+  for (const cost of [-1, Infinity, -Infinity, NaN]) {
+    await t.mutation(hedra.charge, { id, cost });
+    expect((await t.query(hedra.get, { id }))?.cost).toBeUndefined();
+  }
+  for (const cost of [0, 0.5, 0.75, 0.75, 0.25]) await t.mutation(hedra.charge, { id, cost });
+  expect((await t.query(hedra.get, { id }))?.cost).toBe(0.75);
 });
 
 test("the charge counts while a download waits to retry", async () => {
@@ -399,6 +661,25 @@ test("poll waits five seconds between tries and stops after 25 minutes", async (
     status: "failed",
     error: expect.stringContaining("25 minutes"),
   });
+});
+
+test("advance rethrows the first error before estimating another ready item", async () => {
+  const t = start();
+  await t.run(async (ctx) => {
+    for (const name of [first.name, "barber/1-wrong"])
+      await ctx.db.insert("hedraJobs", {
+        ...reservation,
+        name,
+        status: "done",
+        assetId: name,
+        idem: name,
+      });
+  });
+  const args = { slug: spec.slug };
+  expect(await t.query(hedra.ready, args)).toHaveLength(2);
+  fetchMock.mockRejectedValueOnce(new Error("estimate failed"));
+  await expect(t.action(hedra.advance, args)).rejects.toThrow("estimate failed");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
 test("advance resolves finished pictures and starts every ready item only", async () => {
@@ -508,6 +789,24 @@ test("redo keeps a failed result and its charge, and the next advance makes it a
   const again = await t.query(hedra.named, { name: first.name });
   await t.run((ctx) => ctx.db.patch("hedraJobs", again!._id, { status: "failed" }));
   expect(await t.mutation(hedra.redo, { name: first.name })).toBe(`${first.name}-old-2`);
+});
+
+test.each(["reserved", "done"] as const)("redo needs force for a %s row", async (status) => {
+  const t = start();
+  const { _id: id, name } = await t.mutation(hedra.reserve, reservation);
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { status }));
+  await expect(t.mutation(hedra.redo, { name })).rejects.toThrow();
+  expect(await t.mutation(hedra.redo, { name, force: true })).toBe(`${name}-old-1`);
+  expect((await t.query(hedra.get, { id }))?.name).toBe(`${name}-old-1`);
+});
+
+test("force cannot redo a sent job or a reservation with a job id", async () => {
+  const { t, id } = await sent();
+  const args = { name: first.name, force: true };
+  await expect(t.mutation(hedra.redo, args)).rejects.toThrow("still running");
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { status: "reserved" }));
+  expect(await t.mutation(hedra.claim, { id })).toBe(false);
+  await expect(t.mutation(hedra.redo, args)).rejects.toThrow("still running");
 });
 
 test("redo refuses a job that is still running or unknown", async () => {

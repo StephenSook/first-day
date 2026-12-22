@@ -26,6 +26,7 @@ export default defineSchema({
     assetId: v.optional(v.string()),
     storageId: v.optional(v.id("_storage")),
     error: v.optional(v.string()),
+    submittingUntil: v.optional(v.number()),
     sentAt: v.optional(v.number()),
     doneAt: v.optional(v.number()),
   }).index("by_name", ["name"]),
