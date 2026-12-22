@@ -2,6 +2,7 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
+import { ERASED } from "../../convex/messages";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
@@ -56,6 +57,16 @@ describe("the microphone token", () => {
     expect(fetch).not.toHaveBeenCalled();
     await t.action(api.speech.token, { ...KEYS, job: "bread" });
     expect(await t.query(api.visits.get, { token: KEYS.token })).toMatchObject({ job: "bread" });
+  });
+
+  test("an erased visit hears that it was erased, even where talking is switched off", async () => {
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "");
+    const t = start();
+    await expect(t.action(api.speech.token, { ...KEYS, job: "garden" })).rejects.toThrow(
+      "Typing works",
+    );
+    await t.mutation(api.visits.erase, { token: KEYS.token });
+    await expect(t.action(api.speech.token, KEYS)).rejects.toThrow(ERASED);
   });
 
   test("says typing works when there is no key", async () => {
