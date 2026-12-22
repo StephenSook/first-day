@@ -16,8 +16,8 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   listenCaller: { kind: "fixed window", rate: 24, period: DAY },
   listenAll: { kind: "fixed window", rate: 100, period: DAY },
   // Asking for the number to text, including repeat asks.
-  textCaller: { kind: "fixed window", rate: 5, period: HOUR },
-  textAll: { kind: "fixed window", rate: 60, period: HOUR },
-  // Two texts can arrive while the first reply is still on its way.
-  textReply: { kind: "token bucket", rate: 1, period: HOUR, capacity: 1 },
+  textCaller: { kind: "token bucket", rate: 5, period: HOUR, capacity: 5 },
+  textAll: { kind: "token bucket", rate: 60, period: HOUR, capacity: 60 },
+  // A reminder belongs to the number, even across changes of film or assignment.
+  textHint: { kind: "token bucket", rate: 1, period: HOUR, capacity: 1 },
 });

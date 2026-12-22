@@ -202,14 +202,12 @@ test("Text it to me only appears when on and opens Messages on the shared line",
   expect(input.getAttribute("autocomplete")).toBe("tel");
   const number = "(212) 555-0123";
   fireEvent.change(input, { target: { value: number } });
-  ask.mockResolvedValue("+14045550100");
+  ask.mockResolvedValue({ line: "+14045550100", code: "0042" });
   fireEvent.click(button("Get the number"));
   const link = await screen.findByRole("link", { name: "Open Messages" });
   expect(ask).toHaveBeenCalledWith({ ...keys, number });
-  expect(link.getAttribute("href")).toBe("sms:+14045550100");
-  expect(
-    screen.getByText("Text anything to +14045550100. The film comes right back."),
-  ).toBeTruthy();
+  expect(link.getAttribute("href")).toBe("sms:+14045550100?&body=0042");
+  expect(screen.getByText("Text 0042 to +14045550100. The film comes right back.")).toBeTruthy();
   expect(screen.queryByLabelText("Your phone number")).toBeNull();
   expect(JSON.stringify([localStorage, sessionStorage])).not.toContain(number);
 });

@@ -20,7 +20,9 @@ export function homeOf(ip: string): string {
 }
 
 /** A group number for whoever is calling. The address it comes from is never stored. */
-export async function callerGroup(ctx: MutationCtx): Promise<string> {
+export async function callerGroup(ctx: {
+  meta: Pick<MutationCtx["meta"], "getRequestMetadata">;
+}): Promise<string> {
   const { ip } = await ctx.meta.getRequestMetadata();
   if (!ip) return "unknown";
   let sum = 2166136261;

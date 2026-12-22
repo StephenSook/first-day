@@ -9,7 +9,7 @@ export function normalizeHandle(raw: string): string | null {
   return null;
 }
 
-/** The same number finds the same seat without keeping the number. */
+/** The same number finds its seats without keeping the number. */
 export async function handleKey(handle: string, secret: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -21,4 +21,12 @@ export async function handleKey(handle: string, secret: string): Promise<string>
   );
   const mac = await crypto.subtle.sign("HMAC", key, enc.encode(handle));
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function messageTime(createdAt: unknown, timestamp: string | null) {
+  const sent = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
+  if (Number.isFinite(sent)) return sent;
+  if (!timestamp || !/^\d+$/.test(timestamp)) return undefined;
+  const signed = Number(timestamp) * 1000;
+  return Number.isSafeInteger(signed) ? signed : undefined;
 }

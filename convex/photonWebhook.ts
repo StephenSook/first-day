@@ -3,7 +3,7 @@ import type { ImessageMessageContent } from "@photon-ai/api/2026-07-01";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { photonApi, textingOn } from "./photonSeats";
-import { handleKey, normalizeHandle } from "./photonText";
+import { handleKey, messageTime, normalizeHandle } from "./photonText";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -36,7 +36,8 @@ export const webhook = httpAction(async (ctx, request) => {
 
   const key = process.env.FD_PHOTON_HMAC_KEY;
   if (!key || message?.platform !== "imessage" || !message.content) return ok();
-  if (message.projectId && message.projectId !== process.env.PHOTON_PROJECT_ID) return ok();
+  const project = process.env.PHOTON_PROJECT_ID;
+  if (project && message.projectId !== project) return ok();
   const from = message.sentBy;
   const senderId = message.receivedBy?.id;
   const spaceId = message.space?.id;
@@ -51,31 +52,36 @@ export const webhook = httpAction(async (ctx, request) => {
     p?.type === "text" && typeof p.text === "string" ? [p.text] : [],
   );
   if (!texts.length) return ok();
-  const stop = texts.join("").replace(/\s/g, "").toLowerCase() === "stop";
+  const text = texts.join("");
+  const stop = text.replace(/\s/g, "").toLowerCase() === "stop";
+  const sentAt = messageTime(message.createdAt, request.headers.get("webhook-timestamp"));
   const api = photonApi();
   const site = process.env.CONVEX_SITE_URL;
   if (
     !stop &&
-    (!textingOn() ||
+    (!project ||
+      sentAt === undefined ||
+      !textingOn() ||
       !api ||
       !site ||
+      typeof message.id !== "string" ||
       !message.id ||
       !senderId ||
       !spaceId ||
-      (message.space?.kind && message.space.kind !== "direct"))
+      message.space?.kind !== "direct")
   )
     return ok();
 
-  const sentAt = Date.parse(message.createdAt ?? "");
   const seat = await ctx.runMutation(internal.photonSeats.receive, {
     handleKey: await handleKey(handle, key),
     stop,
-    ...(Number.isFinite(sentAt) ? { sentAt } : {}),
+    sentAt,
+    ...(!stop && { messageId: message.id, code: text.match(/(?:^|\D)(\d{4})(?!\d)/)?.[1] }),
   });
   if (!seat || !api || !senderId || !spaceId) return ok();
 
   try {
-    await api.client.projects.sendMessage({
+    const result = await api.client.projects.sendMessage({
       path: { id: api.projectId },
       headers: { idempotencyKey: `reply-${message.id}` },
       body: {
@@ -84,15 +90,18 @@ export const webhook = httpAction(async (ctx, request) => {
         content: {
           type: "text",
           format: "plain",
-          text: `Here is the film from First Day: ${site}/film#${seat.filmKey}`,
+          text:
+            seat === "hint"
+              ? "Please send the 4-digit code from the First Day screen."
+              : `Here is the film from First Day: ${site}/film#${seat.filmKey}`,
         },
       },
     });
+    if (result.status === "failed") return new Response("retry", { status: 500 });
   } catch {
     // Photon can retry the same message. Its errors can contain the sender's details.
-    await ctx.runMutation(internal.photonSeats.finish, { seatId: seat.seatId, sent: false });
     return new Response("retry", { status: 500 });
   }
-  await ctx.runMutation(internal.photonSeats.finish, { seatId: seat.seatId, sent: true });
+  if (seat !== "hint") await ctx.runMutation(internal.photonSeats.finish, { seatId: seat.seatId });
   return ok();
 });

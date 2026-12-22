@@ -9,7 +9,7 @@ export function TextFilm({ keys }: { keys: Keys }) {
   const ask = useAction(api.photonSeats.optIn);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [line, setLine] = useState<string>();
+  const [reply, setReply] = useState<{ line: string; code: string }>();
   const [error, setError] = useState<string>();
 
   if (!status?.on) return null;
@@ -19,11 +19,11 @@ export function TextFilm({ keys }: { keys: Keys }) {
         Text it to me
       </button>
     );
-  if (line)
+  if (reply)
     return (
       <div className="text-film" role="status">
-        Text anything to {line}. The film comes right back.{" "}
-        <a href={`sms:${line}`}>Open Messages</a>
+        Text {reply.code} to {reply.line}. The film comes right back.{" "}
+        <a href={`sms:${reply.line}?&body=${encodeURIComponent(reply.code)}`}>Open Messages</a>
       </div>
     );
   return (
@@ -36,7 +36,7 @@ export function TextFilm({ keys }: { keys: Keys }) {
         setBusy(true);
         setError(undefined);
         try {
-          setLine(await ask({ ...keys, number }));
+          setReply(await ask({ ...keys, number }));
         } catch (err) {
           setError(
             err instanceof ConvexError && typeof err.data === "string"

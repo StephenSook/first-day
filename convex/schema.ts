@@ -32,12 +32,25 @@ export default defineSchema({
     handleKey: v.string(),
     assignmentId: v.string(),
     filmKey: v.string(),
+    // Seats from before codes were introduced can still expire or receive STOP.
+    code: v.optional(v.string()),
+    boundAt: v.optional(v.number()),
+    replyId: v.optional(v.string()),
     expiresAt: v.number(),
   })
     .index("by_handle", ["handleKey"])
-    .index("by_assignment", ["assignmentId"])
     .index("by_film", ["filmKey"])
     .index("by_expiry", ["expiresAt"]),
+
+  /** Keep the number reserved until Photon confirms the last seat's release. */
+  photonReleases: defineTable({
+    handleKey: v.string(),
+    assignmentId: v.optional(v.string()),
+    nextAttempt: v.number(),
+    delay: v.number(),
+  })
+    .index("by_handle", ["handleKey"])
+    .index("by_due", ["nextAttempt"]),
 
   /**
    * What is left of an erased visit: a one-way hash of each of its two keys, and when. No words,
