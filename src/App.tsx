@@ -153,14 +153,15 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   const voice = useVoice(voiceFile(job, line), joined);
 
   /** Words on their way into the notebook, from where they were said. */
-  const flight = useRef<{ words: string; step: number; box: Element; from: DOMRect }>(undefined);
+  const flight = useRef<{ words: string; step: number; from: DOMRect }>(undefined);
   useEffect(() => {
     const going = flight.current;
     flight.current = undefined;
-    // On a phone the notebook takes the box's place instead, so there is nowhere to fly from.
-    if (!going?.box.getClientRects().length) return;
-    const to = document.querySelector(`.notebook li:nth-child(${going.step + 1}) > p:last-child`);
-    if (to) fly(going.words, going.from, to);
+    const to =
+      going && document.querySelector(`.notebook li:nth-child(${going.step + 1}) > p:last-child`);
+    // On a phone the notebook is a sheet that slides up as he writes. That is the motion there.
+    const sheet = to && getComputedStyle(to.closest(".notebook")!).position === "fixed";
+    if (going && to && !sheet) fly(going.words, going.from, to);
   }, [notes.length]);
 
   const run = (work: Promise<unknown>, undo?: () => void) => {
@@ -172,7 +173,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
   };
   const say = (words: string, how: How, from?: Element | null) => {
     const box = from ?? document.getElementById("words");
-    if (box) flight.current = { words: words.trim(), step, box, from: box.getBoundingClientRect() };
+    if (box) flight.current = { words: words.trim(), step, from: box.getBoundingClientRect() };
     setWords("");
     // Words that don't arrive go back in the box, unless something new is there by then.
     run(tell(step, asides, words, how), () =>
@@ -299,7 +300,7 @@ function Moment({ now, keys, joined, onStartAgain, ...visit }: MomentProps) {
                   <span key={says}>{says}</span>
                 </p>
               </Stage>
-              <Notebook job={job} notes={notes} step={step} />
+              <Notebook job={job} notes={notes} step={step} writing={right} />
             </div>
             <Tell
               taps={current.taps}

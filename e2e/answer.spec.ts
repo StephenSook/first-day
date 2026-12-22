@@ -22,7 +22,7 @@ const watchFlights = (page: Page) =>
     requestAnimationFrame(look);
   });
 const flown = (page: Page) => page.evaluate(() => (window as unknown as { flown: string[] }).flown);
-/** On a phone the notebook takes the place of the box once he is told, so nothing flies. */
+/** On a phone the notebook is a sheet that slides up as he writes, so nothing flies there. */
 const flies = () => test.info().project.name !== "phone";
 
 test("a correction flies into the notebook, stamps the step, and his learned line lands", async ({
@@ -52,8 +52,8 @@ test("a correction flies into the notebook, stamps the step, and his learned lin
     expect(Math.abs(landed.y - line.y)).toBeLessThan(4);
   } else {
     expect(await flown(page)).toEqual([]);
-    await expect(page.locator(".tell")).toBeHidden();
-    await expect(page.locator(".notebook")).toBeInViewport();
+    await expect(page.locator(".notebook")).toHaveAttribute("data-open", "");
+    await expect(page.locator(".notebook ol")).toBeInViewport();
   }
 
   await expect(page.locator('.says[data-line="learned"]')).toContainText(dig.learned, {

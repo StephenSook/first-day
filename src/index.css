@@ -244,13 +244,6 @@ nav .quiet:not(.hears) {
   font-size: 1.05em;
   line-height: 1.2;
 }
-@keyframes turn {
-  from {
-    translate: 0 40%;
-    rotate: 5deg;
-    opacity: 0;
-  }
-}
 @keyframes arrive {
   from {
     opacity: 0;
@@ -315,6 +308,9 @@ nav .quiet:not(.hears) {
     0 0.1rem 0.2rem #5a4a2540,
     0 1.4rem 2.2rem -1rem #4a4a1f80;
   rotate: 1.1deg;
+}
+.notebook .pull {
+  display: none;
 }
 .notebook h2,
 .card h2 {
@@ -782,7 +778,9 @@ dialog img {
 @media (max-width: 60rem) {
   :root {
     --w: clamp(18rem, (100svh - 25rem) * 1.75, 100vw);
-    --h: calc(var(--w) / 1.75);
+    /* Taller than the width alone allows, up to 35% of the screen. The sides are cropped, but at
+       least 75% of the width stays in view, so the apprentice never leaves the frame. */
+    --h: max(var(--w) / 1.75, min(35svh, var(--w) / 1.32));
   }
   header {
     flex-wrap: wrap;
@@ -794,19 +792,27 @@ dialog img {
     order: 3;
     width: 100%;
   }
-  /* The names of these buttons stay for screen readers. There is no room to show them. */
+  /* Each button shows its name, small, under its picture. */
   nav {
     gap: 0.25rem;
   }
   nav button {
-    width: 2.75rem;
-    height: 2.75rem;
-    justify-content: center;
-    font-size: 0;
-  }
-  nav .hears {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    width: 4.3rem;
+    min-height: 2.75rem;
+    padding: 0.2rem 0;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+  }
+  nav .hears .icon {
+    box-sizing: content-box;
+    padding: 0.2rem;
     color: var(--paper);
     background: var(--apron);
     border-radius: 50%;
@@ -833,14 +839,88 @@ dialog img {
     display: flex;
     flex-direction: column;
   }
-  /* While he writes, his notebook takes the place of the question. */
-  .world[data-phase="right"] .tell {
-    display: none;
+  /* His notebook is a sheet along the bottom. Its name and five stamps always show; it opens
+     while he writes, or when somebody pulls it up. */
+  .world[data-phase] {
+    padding-bottom: 4.5rem;
   }
-  .world[data-phase="right"] .notebook {
-    order: 1;
-    margin-top: 0.5rem;
-    animation: turn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .notebook {
+    --peek: 3.75rem;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    width: auto;
+    max-height: 75svh;
+    margin: 0;
+    padding: 0 1.25rem 1.5rem 3.4rem;
+    overflow-y: auto;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -0.3rem 1.5rem #4a4a1f59;
+    rotate: none;
+    translate: 0 calc(100% - var(--peek));
+    transition: translate var(--t-base) var(--ease-out);
+  }
+  .notebook[data-open] {
+    translate: 0 0;
+  }
+  .notebook:not([data-open]) ol {
+    visibility: hidden;
+    transition: visibility 0s var(--t-base);
+  }
+  .notebook .top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: var(--peek);
+    margin-left: -2.4rem;
+    background: var(--paper);
+  }
+  .notebook .top::before {
+    content: "";
+    position: absolute;
+    top: 0.45rem;
+    left: 50%;
+    width: 2.5rem;
+    height: 0.25rem;
+    translate: -50% 0;
+    background: var(--rule);
+    border-radius: 1rem;
+  }
+  .notebook h2 {
+    font-size: 1.15rem;
+  }
+  .notebook .pull {
+    display: block;
+    flex: none;
+    min-height: 2.75rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  /* The whole strip opens and closes it. */
+  .notebook .pull::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .stamps {
+    display: flex;
+    gap: 0.3rem;
+  }
+  .stamps i {
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+  }
+  .stamps i[data-done] {
+    background: var(--sun);
+    animation: stamp 350ms var(--ease-pop) both;
   }
   .row-scene {
     display: contents;
@@ -883,7 +963,6 @@ dialog img {
   .keep {
     order: 1;
   }
-  .notebook,
   .card {
     order: 2;
     width: min(100% - 2rem, 30rem);
