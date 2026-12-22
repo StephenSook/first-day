@@ -18,7 +18,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "check:text": "node scripts/check-text.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:text"
+    "check:claims": "node scripts/check-claims.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:text && npm run check:claims"
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "0.5.0",

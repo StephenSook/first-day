@@ -26,19 +26,19 @@ Talking needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`.
 ## Check it
 
 ```sh
-npm run check   # format, lint, types, unit tests, build
+npm run check   # format, lint, types, unit tests, build, wording, claims against the code
 npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 ```
 
 ## How it works
 
-| What you see                                             | Where it is                                                                         |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                    |
-| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                         |
-| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                          |
-| His voice                                                | `public/voice`, made once with AssemblyAI text to speech                            |
-| Each job's ten clips of him getting it wrong, then right | `public/clips`, made once with Hedra. `/made` shows each one and what Hedra charged |
+| What you see                                             | Where it is                                                                                  |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                             |
+| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                                  |
+| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                   |
+| His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                            |
+| Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged |
 
 ## What it keeps
 
@@ -50,7 +50,8 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
   for about 400 days. For that time an old link or an open screen can't start a visit under those
   keys, so a film link sent earlier can't show a newer visit.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
-- A visit can be opened only with its link. The film link can't talk to him or change anything.
+- A visit can be opened only in the browser that started it or with its link. The film link can't
+  talk to him or change anything.
 
 ## What it doesn't claim
 
@@ -60,4 +61,5 @@ and the garden's words were tuned on them.
 
 Gemini then wrote 180 sentences for each job that no word list was tuned on. Scored once, he acted
 on 79 to 88 percent of the corrections and left 85 to 90 percent of the chat alone
-(`tests/convex/heldout-*.fixture.tsv`). When he misses a correction, he asks which bit to change.
+(`tests/convex/heldout-*.fixture.tsv`). When a sentence sent to him doesn't name the mistake, he asks which bit to change, once. A spoken
+sentence he can't place waits in the box until somebody sends it.

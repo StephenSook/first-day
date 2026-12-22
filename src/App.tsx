@@ -423,8 +423,8 @@ function About() {
         <li>What they tell him goes in his notebook, in their own words.</li>
       </ol>
       <p>
-        Only people you send a link to can see a visit. It is erased about 30 days after the last
-        change. At the end of a visit you can erase it at once.
+        Only this browser and people you send a link to can see a visit. It is erased about 30 days
+        after the last change. At the end of a visit you can erase it at once.
       </p>
       <p>
         The drawings were made with Hedra and his voice with AssemblyAI. Both are AI.{" "}
