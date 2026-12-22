@@ -108,6 +108,9 @@ export function listen(job: Job, getToken: () => Promise<string>, heard: Heard):
       // Longer than usual, because people stop to think in the middle of a sentence.
       min_turn_silence: "700",
       max_turn_silence: "2400",
+      // A family sits back from the screen, often with a television or other people talking, so
+      // AssemblyAI cuts out the room and keeps the main voice before it reads the words.
+      voice_focus: "far-field",
       keyterms_prompt: hint.keyterms,
       prompt: hint.prompt,
     });
