@@ -145,9 +145,17 @@ test("a browser reopened on an erased visit starts a new one before he says anyt
 
   // A new tab has no copy of its own, so it reads the browser's: the erased visit.
   const again = await context.newPage();
+  // Notes whether he ever speaks on this page, even for a moment.
+  await again.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector(".says")) Object.assign(window, { spoke: true });
+    }).observe(document, { childList: true, subtree: true });
+  });
   await again.goto("/");
   await expect(again.getByRole("button", { name: garden.title })).toBeVisible();
-  await expect(again.locator(".says")).toHaveCount(0);
+  expect(await again.evaluate(() => "spoke" in window)).toBe(false);
+  // The browser no longer keeps the erased visit's keys.
+  expect(await again.evaluate(() => localStorage.getItem("first-day"))).toBeNull();
   const own = await again.evaluate(
     () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string },
   );

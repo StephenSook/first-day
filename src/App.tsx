@@ -12,7 +12,7 @@ import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { fly, land } from "./fly";
 import { Icon } from "./Icon";
-import { filmLink, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
+import { filmLink, forget, joinLink, keepJob, loadKeys, newKeys, type Keys } from "./keys";
 import { Notebook } from "./Notebook";
 import { comeBack } from "./scene";
 import { SecondScreen } from "./SecondScreen";
@@ -65,6 +65,8 @@ function VisitPage() {
         setHeld((held) => ({ ...held, job }));
       }}
       onStartAgain={(from, gone) => {
+        // Erased keys are no use to any tab, so the browser stops keeping them.
+        if (gone) forget(from);
         if (from !== onScreen.current) return;
         // After an erase this tab starts over by itself, so another tab's saved visit stays
         // saved for this browser until somebody here picks a job.
@@ -92,7 +94,7 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
   // Keys with no visit behind them may be keys of an erased visit (erased on another screen, or
   // after a long time). Such a screen would wait for ever, or take a first answer the server then
   // refuses, so it starts a new visit instead. Kept keys wait for the answer before showing anything.
-  const gone = useQuery(api.visits.erased, visit.missing ? { token: keys.token } : "skip");
+  const gone = useQuery(api.visits.erased, visit.missing ? keys : "skip");
   useEffect(() => {
     if (visit.missing && gone) onStartAgain(keys.token, true);
   }, [visit.missing, gone, keys.token, onStartAgain]);

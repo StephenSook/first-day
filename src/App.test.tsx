@@ -165,6 +165,46 @@ test.each([undefined, bread.slug])(
   },
 );
 
+test("kept keys show the visit once the server says they were not erased", () => {
+  keepJob(keys, bread.slug);
+  sessionStorage.clear();
+  erased.mockReturnValue(undefined);
+  const page = render(<App />);
+  expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
+  erased.mockReturnValue(false);
+  page.rerender(<App />);
+  expect(screen.getByText(bread.steps[0].doing)).toBeTruthy();
+  expect(loadKeys().keys.token).toBe(keys.token);
+});
+
+test("a browser stops keeping an erased visit's keys", () => {
+  keepJob(keys, bread.slug);
+  sessionStorage.clear();
+  erased.mockImplementation((token) => token === keys.token);
+  render(<App />);
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day")).toBeNull();
+});
+
+test("Erase all of it leaves no erased keys behind, whichever answer comes first", async () => {
+  let finish!: () => void;
+  write.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  keepJob(keys, bread.slug);
+  get.mockImplementation((token) =>
+    token === keys.token ? { ...visit(bread.slug), step: 4, phase: "done" } : null,
+  );
+  const page = render(<App />);
+  fireEvent.click(button("Erase all of it"));
+  // The server's live answers beat the reply to the erase itself.
+  get.mockReturnValue(null);
+  erased.mockImplementation((token) => token === keys.token);
+  page.rerender(<App />);
+  await act(async () => finish());
+  expect(button(fence.title)).toBeTruthy();
+  expect(localStorage.getItem("first-day") ?? "").not.toContain(keys.token);
+  expect(loadKeys().keys.token).not.toBe(keys.token);
+});
+
 test("starting over by itself after an erase keeps another tab's saved visit", () => {
   join();
   const page = render(<App />);
@@ -187,8 +227,9 @@ test("starting over by itself after an erase keeps another tab's saved visit", (
 });
 
 test("only this tab's own copy of the keys can say it joined", () => {
-  localStorage.setItem("first-day", JSON.stringify({ ...keys, joined: true }));
+  localStorage.setItem("first-day", JSON.stringify({ ...keys, joined: true, extra: 1 }));
   render(<App />);
+  expect(JSON.parse(sessionStorage.getItem("first-day")!)).toEqual({ ...keys });
   expect(loadKeys().joined).toBe(false);
   expect(screen.queryByText("Waiting for the other screen to start.")).toBeNull();
   expect(button(fence.title)).toBeTruthy();

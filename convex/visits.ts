@@ -119,11 +119,16 @@ export const get = query({
   },
 });
 
-/** Whether a visit held by this key was erased, so a screen waiting to join it starts over. */
+/** Whether a visit held by these keys was erased, so a screen holding them starts over. */
 export const erased = query({
-  args: { token: v.string() },
+  args: { token: v.string(), filmKey: v.optional(v.string()) },
   returns: v.boolean(),
-  handler: async (ctx, { token }) => KEY.test(token) && (await wasErased(ctx, token)),
+  handler: async (ctx, { token, filmKey }) => {
+    // The same keys `openVisit` refuses: either one of an erased visit.
+    for (const key of [token, filmKey])
+      if (key !== undefined && KEY.test(key) && (await wasErased(ctx, key))) return true;
+    return false;
+  },
 });
 
 /** Opens the visit without saying anything, so a second screen has something to join. */
