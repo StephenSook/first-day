@@ -142,6 +142,24 @@ describe("keys", () => {
     expect(await t.query(api.visits.get, { token: visit.filmKey })).toBeNull();
     expect(JSON.stringify(await film())).not.toMatch(/token-1|film-1/);
   });
+
+  test("two visits on one backend never see each other's words", async () => {
+    const { t, say, get, film } = start();
+    const other = keys(2);
+    await say(0, "I like your apron");
+    await t.mutation(api.visits.tell, {
+      ...other,
+      step: 0,
+      asides: 0,
+      words: "Lovely weather today",
+      how: "typed",
+    });
+    expect((await get())?.notes.map((n) => n.words)).toEqual(["I like your apron"]);
+    const theirs = await t.query(api.visits.get, { token: other.token });
+    expect(theirs?.notes.map((n) => n.words)).toEqual(["Lovely weather today"]);
+    expect(await film()).toBeNull();
+    expect(await t.query(api.visits.film, { filmKey: other.filmKey })).toBeNull();
+  });
 });
 
 describe("limits and erasing", () => {
