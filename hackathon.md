@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T00:48:49Z
+- **Last updated:** 2026-12-22T01:00:16Z
 
 ## Partner evidence
 
@@ -112,10 +112,12 @@ again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`)
 reworded to match the code: there are three set jobs, the film link lasts as long as the visit, only
 the end of a visit erases it at once, and the talk timing includes the sentence itself.
 
-### 2026-12-21 - 17ee665
+### 2026-12-21 - 17ee665 to 0cb89cb
 
-Fixed what an outside review of the redesign found. On a phone, answering from under the picture
+Fixed what two outside reviews of the redesign found. On a phone, answering from under the picture
 left him doing it right out of sight; now the page comes back up to him, and the notebook opens only
-into the room under him (`src/App.tsx`, `src/Notebook.tsx`). Stop listening is back in the phone
-header, error messages sit above the notebook, the answer box takes no typing while he is busy, and
-keys keep still for people who ask for less motion. Each fix has a test that fails without it.
+into the room under him, shuts if the phone turns and leaves too little, and shows the newest note
+(`src/App.tsx`, `src/Notebook.tsx`, `src/scene.ts`). While it listens, the notebook's strip has Stop
+listening, error messages sit above the notebook, the answer box takes no typing while he is busy, and
+nothing moves for people who ask for less motion, even when they ask part way. Each fix has a test
+that fails without it.
