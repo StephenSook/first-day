@@ -1,5 +1,13 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { reportError, scrub, scrubBreadcrumb, scrubText, scrubUrl, startReports } from "./report";
+import {
+  LEFT_OUT,
+  reportError,
+  scrub,
+  scrubText,
+  scrubUrl,
+  sentryOptions,
+  startReports,
+} from "./report";
 
 const { imported, init, captureException } = vi.hoisted(() => ({
   imported: vi.fn(),
@@ -14,6 +22,7 @@ vi.mock("@sentry/react", () => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const token = "e172f70a-921a-44a4-a499-bd2ed7fd4db4";
@@ -29,11 +38,18 @@ test("the address stops at the first query or fragment", () => {
   expect(scrubUrl("/made")).toBe("/made");
 });
 
-test("messages lose every key, in either case", () => {
-  expect(scrubText(`could not open ${token}.${filmKey}`)).toBe("could not open [key].[key]");
+test("a key left in the path, or after an escaped # or ?, is removed too", () => {
+  expect(scrubUrl(`/film/${filmKey}`)).toBe("/film/[key]");
+  expect(scrubUrl(`/%23with=${token}.${filmKey}`)).toBe("/%23with=[key].[key]");
+  expect(scrubUrl(`/film%3F${filmKey}`)).toBe("/film%3F[key]");
 });
 
-test("reports keep the error and the path without changing the original event", () => {
+test("messages lose every key, in either case, and long text is cut", () => {
+  expect(scrubText(`could not open ${token}.${filmKey}`)).toBe("could not open [key].[key]");
+  expect(scrubText("x".repeat(1000))).toHaveLength(300);
+});
+
+test("reports keep the error and the path, and nothing free-form", () => {
   const event = {
     type: undefined,
     request: {
@@ -44,42 +60,96 @@ test("reports keep the error and the path without changing the original event", 
     },
     user: { id: token },
     extra: { words: "private note" },
+    tags: { said: "private note" },
+    logentry: { message: "private note" },
+    threads: { values: [{ name: "private note" }] },
+    transaction: film,
+    contexts: {
+      browser: { name: "Safari" },
+      os: { name: "iOS" },
+      culture: { timezone: "America/New_York" },
+      react: { componentStack: "private note" },
+      visit: { token },
+    },
     message: `failed ${token}`,
-    exception: { values: [{ type: "Error", value: filmKey }, { value: `visit ${token}` }] },
-    breadcrumbs: [
-      { category: "navigation", data: { from: join, to: film } },
-      { message: `load ${filmKey}`, data: { url: "/made?x=1", status_code: 500 } },
-      { category: "console", message: "private note" },
-    ],
+    exception: {
+      values: [
+        {
+          type: "Error",
+          value: filmKey,
+          mechanism: { type: "onerror", handled: false, data: { words: "private note" } },
+        },
+        { value: `visit ${token}` },
+      ],
+    },
+    breadcrumbs: [{ category: "ui.input", message: "private note" }],
   };
   const original = structuredClone(event);
   expect(scrub(event)).toEqual({
     request: { url: "/film" },
+    transaction: "/film",
+    contexts: { browser: { name: "Safari" }, os: { name: "iOS" } },
     message: "failed [key]",
-    exception: { values: [{ type: "Error", value: "[key]" }, { value: "visit [key]" }] },
-    breadcrumbs: [
-      { category: "navigation", data: { from: "/", to: "/film" } },
-      { message: "load [key]", data: { url: "/made", status_code: 500 } },
-    ],
+    exception: {
+      values: [
+        { type: "Error", value: "[key]", mechanism: { type: "onerror", handled: false } },
+        { value: "visit [key]" },
+      ],
+    },
   });
+  expect(JSON.stringify(scrub(event))).not.toContain("private note");
   expect(event).toEqual(original);
 });
 
-test("stack frames can carry the same page address as the request", () => {
-  const frames = [{ filename: film, abs_path: join, lineno: 23 }];
-  const values = [{ stacktrace: { frames } }];
-  const clean = scrub({ type: undefined, exception: { values } });
+test("stack frames keep where the error happened and nothing around it", () => {
+  const frames = [
+    {
+      filename: film,
+      abs_path: join,
+      module: `film#${filmKey}`,
+      function: "say",
+      lineno: 23,
+      colno: 4,
+      in_app: true,
+      vars: { words: "private note" },
+      context_line: "private note",
+      pre_context: ["private note"],
+      post_context: ["private note"],
+    },
+  ];
+  const clean = scrub({ type: undefined, exception: { values: [{ stacktrace: { frames } }] } });
   expect(clean.exception?.values?.[0].stacktrace?.frames).toEqual([
-    { filename: "/film", abs_path: "/", lineno: 23 },
+    {
+      filename: "/film",
+      abs_path: "/",
+      module: "film",
+      function: "say",
+      lineno: 23,
+      colno: 4,
+      in_app: true,
+    },
   ]);
   expect(frames[0].filename).toBe(film);
 });
 
-test("console breadcrumbs are dropped before they can hold anyone's words", () => {
-  expect(scrubBreadcrumb({ category: "console", message: "private note" })).toBeNull();
+test("Sentry starts without sessions, breadcrumbs or the locale", () => {
+  const options = sentryOptions("test-build");
+  const kept = { name: "GlobalHandlers" };
+  const all = [kept, ...LEFT_OUT.map((name) => ({ name }))];
+  expect(typeof options.integrations === "function" && options.integrations(all)).toEqual([kept]);
+  expect(options.beforeBreadcrumb?.({ category: "ui.click", message: "private note" }, {})).toBe(
+    null,
+  );
+  expect(options).toMatchObject({
+    release: "test-build",
+    environment: "production",
+    sendDefaultPii: false,
+    beforeSend: scrub,
+  });
 });
 
-test("only the live production page imports Sentry, after load", async () => {
+test("only the live production page imports Sentry, after load, once", async () => {
+  const state = vi.spyOn(document, "readyState", "get").mockReturnValue("loading");
   vi.stubEnv("PROD", true);
   startReports();
   window.dispatchEvent(new Event("load"));
@@ -100,36 +170,29 @@ test("only the live production page imports Sentry, after load", async () => {
   document.head.append(build);
   try {
     startReports();
-    const error = new Error("test");
-    reportError(error);
+    startReports();
+    const early = new Error("early");
+    reportError(early);
     await vi.dynamicImportSettled();
     expect(imported).not.toHaveBeenCalled();
     expect(captureException).not.toHaveBeenCalled();
+    state.mockReturnValue("complete");
     window.dispatchEvent(new Event("load"));
     await vi.dynamicImportSettled();
-    expect(init).toHaveBeenCalledWith({
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(init.mock.calls[0][0]).toMatchObject({
       dsn: expect.stringContaining("ingest.us.sentry.io/4512643684171776"),
-      release: build.content,
-      environment: "production",
-      integrations: expect.any(Function),
-      sendDefaultPii: false,
-      dataCollection: {
-        userInfo: false,
-        cookies: false,
-        httpHeaders: false,
-        httpBodies: [],
-        urlQueryParams: false,
-        stackFrameVariables: false,
-      },
-      beforeSend: scrub,
-      beforeBreadcrumb: scrubBreadcrumb,
+      release: "test-build",
     });
-    const handlers = { name: "GlobalHandlers" };
-    expect(init.mock.calls[0][0].integrations([handlers, { name: "BrowserSession" }])).toEqual([
-      handlers,
-    ]);
-    reportError(error);
-    expect(captureException).toHaveBeenCalledWith(error);
+    // The error from before Sentry loaded is sent once it has.
+    expect(captureException).toHaveBeenCalledWith(early);
+    const later = new Error("later");
+    reportError(later);
+    expect(captureException).toHaveBeenLastCalledWith(later);
+    captureException.mockImplementationOnce(() => {
+      throw new Error("Sentry broke");
+    });
+    expect(() => reportError(new Error("third"))).not.toThrow();
   } finally {
     build.remove();
   }

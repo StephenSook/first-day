@@ -4443,7 +4443,7 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "Sentry\\.init\\(options\\)"
+        "pattern": "Sentry\\.init\\(\\s*sentryOptions\\("
       },
       {
         "file": "src/report.ts",
@@ -4471,11 +4471,11 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "beforeBreadcrumb: scrubBreadcrumb"
+        "pattern": "beforeBreadcrumb: \\(\\) => null,"
       },
       {
         "file": "src/report.ts",
-        "pattern": "b\\.category === \"console\"\\) return null"
+        "pattern": "LEFT_OUT = \\[\"BrowserSession\", \"Breadcrumbs\", \"CultureContext\"\\];[\\s\\S]*!LEFT_OUT\\.includes\\(name\\)"
       },
       {
         "file": "src/report.ts",
@@ -4498,7 +4498,7 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "if \\(!import\\.meta\\.env\\.PROD \\|\\| location\\.host !== LIVE_HOST\\) return;[\\s\\S]*await import\\(\"\\./sentry\"\\)"
+        "pattern": "if \\(started \\|\\| !import\\.meta\\.env\\.PROD \\|\\| location\\.host !== LIVE_HOST\\) return;[\\s\\S]*await import\\(\"\\./sentry\"\\)"
       }
     ]
   },
@@ -4513,7 +4513,7 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "release: document\\.querySelector<HTMLMetaElement>\\('meta\\[name=\"build\"\\]'\\)\\?\\.content"
+        "pattern": "sentryOptions\\(document\\.querySelector<HTMLMetaElement>\\('meta\\[name=\"build\"\\]'\\)\\?\\.content\\)"
       },
       {
         "file": "src/report.ts",
@@ -4544,7 +4544,7 @@
       },
       {
         "file": "src/report.ts",
-        "pattern": "capture\\?\\.\\(error\\);"
+        "pattern": "if \\(capture\\) capture\\(error\\);"
       }
     ]
   }
