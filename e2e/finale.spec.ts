@@ -181,3 +181,22 @@ for (const [size, said] of [
     expect((await picture.boundingBox())!.y).toBeCloseTo(frame!.y, 0);
   });
 }
+
+test("on a laptop the job's name over the film never covers the edge of the card", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "laptop", "only a laptop puts the card beside the picture");
+  await hurry(page);
+  await start(page);
+  await teach(page);
+  await expect(page.locator(".title-card")).toBeVisible({ timeout: 20_000 });
+  const card = (await page.getByLabel("The card").boundingBox())!;
+  // The name lets taps through, so the hit test would skip it. Only this probe makes it solid.
+  await page.addStyleTag({ content: ".title-card { pointer-events: auto !important; }" });
+  // The card's left edge sits over the picture's faded right edge, by design.
+  const owner = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest(".card, .title-card")?.className,
+    [card.x + 12, card.y + 40],
+  );
+  expect(owner).toBe("card");
+});
