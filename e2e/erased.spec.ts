@@ -17,7 +17,8 @@ test("a screen still holding an erased visit's keys starts a new visit, and the 
   const old = await page.evaluate(
     () => JSON.parse(sessionStorage.getItem("first-day")!) as { token: string; filmKey: string },
   );
-  expect(await local.query(api.visits.get, { token: old.token })).not.toBeNull();
+  // The page shows the note before the server has it, so wait until the server holds the visit.
+  await expect.poll(() => local.query(api.visits.get, { token: old.token })).not.toBeNull();
 
   // The visit is erased on another screen. This one still holds its keys and answers again.
   await local.mutation(api.visits.erase, { token: old.token });
