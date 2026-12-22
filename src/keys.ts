@@ -31,8 +31,8 @@ function keepInTab(kept: string) {
  * Remembers the keys, with the job once somebody has picked one. Only this tab's copy says it
  * joined through a link: a new tab opened later is a screen of its own.
  */
-function save(keys: Keys, job?: string, joined = false) {
-  remember(STORE, JSON.stringify({ ...keys, job }));
+function save(keys: Keys, job?: string, joined = false, thisTabOnly = false) {
+  if (!thisTabOnly) remember(STORE, JSON.stringify({ ...keys, job }));
   keepInTab(JSON.stringify({ ...keys, job, joined }));
   return keys;
 }
@@ -74,12 +74,14 @@ export function loadKeys(): Held {
     const job = typeof kept?.job === "string" && isJob(kept.job) ? kept.job : undefined;
     // Asking for another job in the address starts a new visit of that job.
     if (kept?.token && kept.filmKey && (!asked || asked === job)) {
-      if (!tab && saved) keepInTab(saved);
+      // The browser's shared copy is pinned to this tab without anything only a tab may say.
+      if (!tab) keepInTab(JSON.stringify({ token: kept.token, filmKey: kept.filmKey, job }));
       return {
         keys: { token: kept.token, filmKey: kept.filmKey },
         job,
         resumed: true,
-        joined: kept.joined === true,
+        // Only this tab's own copy can say it joined through a link.
+        joined: tab !== null && kept.joined === true,
       };
     }
   } catch {
@@ -88,7 +90,8 @@ export function loadKeys(): Held {
   return { keys: save(make(), asked), job: asked, resumed: false, joined: false };
 }
 
-export const newKeys = () => save(make());
+/** New keys. Kept for this tab only until a job is picked, if `thisTabOnly`. */
+export const newKeys = (thisTabOnly = false) => save(make(), undefined, false, thisTabOnly);
 
 /** Remembers the job picked on the first screen, so a reload keeps it. */
 export const keepJob = (keys: Keys, job: string) => void save(keys, job);
