@@ -155,8 +155,10 @@ export const claim = internalMutation({
     // A create is still in progress. Only one action can bind the line.
     if (seats.some((s) => !s.assignmentId)) throw new ConvexError(BUSY);
     // The screen counts down in whole minutes, so a code with under a minute left is not offered
-    // again: it gets a new one, and the old one still works for the seconds it has.
+    // again. It is retired below, and the screen shows the new code in its place: two open codes
+    // for one film could send it twice, or answer a thank-you after the film went out.
     const same = open.find((s) => s.filmKey === filmKey && s.expiresAt - now >= MINUTE);
+    const retiring = same ? [] : open.filter((s) => s.filmKey === filmKey);
     const code = same?.code ?? codes.find((c) => !live.some((s) => s.code === c));
     if (!code) throw new ConvexError(BUSY);
     if (same) {
@@ -175,7 +177,8 @@ export const claim = internalMutation({
       .query("photonSeats")
       .withIndex("by_expiry", (q) => q.gt("expiresAt", now))
       .take(SEATS);
-    if (open.length >= PER_NUMBER || active.length >= SEATS) throw new ConvexError(BUSY);
+    if (open.length - retiring.length >= PER_NUMBER || active.length - retiring.length >= SEATS)
+      throw new ConvexError(BUSY);
     const assignmentId = seats[0]?.assignmentId ?? "";
     const seatId = await ctx.db.insert("photonSeats", {
       handleKey,
@@ -185,8 +188,9 @@ export const claim = internalMutation({
       boundAt: live.length ? boundAt(live[0]) : now,
       expiresAt: now + HALF_HOUR,
     });
-    // Transfer a still-held line before retiring expired seats in the same transaction.
-    for (const seat of seats) if (seat.expiresAt <= now) await removeSeat(ctx, seat);
+    // Transfer a still-held line before retiring old seats in the same transaction.
+    for (const seat of seats)
+      if (seat.expiresAt <= now || retiring.includes(seat)) await removeSeat(ctx, seat);
     return { seatId, assignmentId, code, repeat: false, minutes: HALF_HOUR / 60_000 };
   },
 });

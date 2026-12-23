@@ -333,9 +333,21 @@ test("a repeat ask with under a minute left gets a new code, never a promise of 
   // Twenty seconds would read as "within 1 minute" and run out before a text could arrive.
   expect(again).toEqual({ line, code: expect.stringMatching(/^\d{4}$/), minutes: 30 });
   expect(again.code).not.toBe(first.code);
+  // The old code is retired at once and the line stays held: only the new code is open.
   const held = await seats(t);
-  expect(held.map((s) => s.code).sort()).toEqual([first.code, again.code].sort());
-  expect(new Set(held.map((s) => s.assignmentId))).toEqual(new Set(["asg_1"]));
+  expect(held.map((s) => [s.code, s.assignmentId])).toEqual([[again.code, "asg_1"]]);
+  expect(await pending(t)).toEqual([]);
+  // One text with both codes sends the film once, a redelivery sends nothing more, and a thank-you
+  // after the film gets silence.
+  vi.advanceTimersByTime(1000);
+  const both = delivery({ id: "msg_both", content: text(`${first.code} ${again.code}`) });
+  await post(t, both);
+  expect(replies()).toHaveLength(1);
+  vi.advanceTimersByTime(2 * minute + 1000);
+  await sweep(t);
+  await post(t, both);
+  await post(t, delivery({ id: "msg_thanks", content: text("thank you!") }));
+  expect(replies()).toHaveLength(1);
   await checkRows(t);
 });
 
