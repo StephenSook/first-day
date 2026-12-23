@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { planFor } from "../../convex/hedra";
 import {
   askFrom,
-  BEGINNER,
   checkMade,
   EXAMPLE,
   isMade,
@@ -83,7 +82,7 @@ describe("the request to the writer", () => {
   test("its worked example passes the same check a written job must pass", () => {
     const { job, spec } = checkMade(slug, EXAMPLE);
     expect(job.steps.map((step) => step.key)).toEqual(EXAMPLE.steps.map((step) => step.key));
-    expect(spec.man).toBe(BEGINNER);
+    expect(spec.man).toBe("");
   });
 });
 

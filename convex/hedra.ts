@@ -36,16 +36,26 @@ type Item = { name: string; model: string; input: Record<string, unknown> };
 /** The pictures in order, then the two sets of clips from scripts/make_clips.py. */
 export function planFor(spec: LookSpec): Item[] {
   const { slug, scene, keep, start, man, steps } = spec;
-  if (!man.trim()) throw new ConvexError("The garden picture needs a Hedra asset id.");
+  // A family's job starts from words alone. Hedra keeps finished files only a short while (the
+  // garden's first picture was gone a day later), so an old reference picture may not be there.
+  // The job's other pictures follow its own first one.
+  const fromWords = isMade(slug);
+  if (!fromWords && !man.trim())
+    throw new ConvexError("The garden picture needs a Hedra asset id.");
   const first = { ref: `${slug}/0-start` };
   const picture = (prompt: string, images: (typeof first | ReturnType<typeof asset>)[]) => ({
     prompt: LOOK + MAN + scene.trimEnd() + " " + RULES + prompt,
     aspect_ratio: "16:9",
     resolution: "1K",
-    images,
+    // Hedra refuses an empty list, so a picture from words has no images at all.
+    ...(images.length ? { images } : {}),
   });
   const pictures: Item[] = [
-    { name: first.ref, model: "nano-banana-3", input: picture(SAME + start, [asset(man)]) },
+    {
+      name: first.ref,
+      model: "nano-banana-3",
+      input: fromWords ? picture(start, []) : picture(SAME + start, [asset(man)]),
+    },
   ];
   const clips: Record<"wrong" | "right", Item[]> = { wrong: [], right: [] };
   let previous = first;
@@ -545,7 +555,14 @@ export const advance = internalAction({
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
         const text = error instanceof ConvexError ? String(error.data) : String(error);
-        if (text.includes("over the Hedra cap")) {
+        // Over the cap, or an estimate Hedra refuses (a bad request, something not found): the
+        // same input gets the same answer, so the job ends and the screen says so. A refused send
+        // already ended it in submitError. A bad key (401, 403) is retried: the send keeps its
+        // hold until the key is fixed, so ending the job here would strand that hold.
+        if (
+          text.includes("over the Hedra cap") ||
+          /^Hedra returned HTTP (400|404|422)\.$/.test(text)
+        ) {
           await ctx.runMutation(internal.work.failed, { slug, reason: "busy" });
           return;
         }
