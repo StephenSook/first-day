@@ -1,0 +1,117 @@
+{
+  "slug": "faucet",
+  "title": "How to fix a leaky kitchen faucet",
+  "task": "fixes a leaky faucet",
+  "steps": [
+    {
+      "key": "1-tape",
+      "doing": "I wrap it up tight. Right?",
+      "seen": "He has wrapped the whole outside of the faucet spout in thick white tape like a bandage. Water still drips from the tip.",
+      "fixed": "The handle is off, and he wraps a neat strip of plumber's tape around the small inner stem fitting.",
+      "learned": "Tape on the inside. Got it.",
+      "taps": ["Tape goes on the inside", "That's the wrong spot"],
+      "about": [
+        "tape",
+        "wrap",
+        "white",
+        "outside",
+        "spout",
+        "drip",
+        "faucet",
+        "plumber",
+        "sticky",
+        "bandage",
+        "cover",
+        "wrong"
+      ]
+    },
+    {
+      "key": "2-loosen",
+      "doing": "I just twist this bit off. Yes?",
+      "seen": "He has the wrench clamped around the faucet spout and is twisting it sideways. The spout bends but nothing comes apart.",
+      "fixed": "The wrench is on the packing nut below the handle and he turns it slowly to loosen it.",
+      "learned": "The nut below. That is the one.",
+      "taps": ["That's the wrong part", "Loosen the nut underneath"],
+      "about": [
+        "wrench",
+        "grip",
+        "twist",
+        "spout",
+        "nut",
+        "loosen",
+        "turn",
+        "handle",
+        "below",
+        "wrong",
+        "part",
+        "metal"
+      ]
+    },
+    {
+      "key": "3-check",
+      "doing": "How do I know if it matches?",
+      "seen": "He holds the tiny rubber washer up to his eye and squints through it like a monocle. The replacement washer sits untouched on the counter.",
+      "fixed": "He holds the old washer and the new washer side by side on the counter to compare them.",
+      "learned": "Side by side. Easy to see.",
+      "taps": ["Compare it to the new one", "Put it next to the spare"],
+      "about": [
+        "washer",
+        "rubber",
+        "ring",
+        "old",
+        "new",
+        "compare",
+        "match",
+        "size",
+        "hole",
+        "monocle",
+        "squint",
+        "check"
+      ]
+    },
+    {
+      "key": "4-fit",
+      "doing": "In it goes. That is the spot?",
+      "seen": "He holds the new washer over the open drain of the sink and drops it in. It falls down the drain hole.",
+      "fixed": "He presses the new washer firmly into the seat inside the open faucet fitting.",
+      "learned": "Into the faucet. Not the drain.",
+      "taps": ["Not the drain", "Press it into the faucet"],
+      "about": [
+        "washer",
+        "drop",
+        "drain",
+        "hole",
+        "sink",
+        "faucet",
+        "seat",
+        "press",
+        "fit",
+        "inside",
+        "new",
+        "rubber"
+      ]
+    },
+    {
+      "key": "5-handle",
+      "doing": "Last bit. Pop it back on. Done?",
+      "seen": "The faucet handle is put on upside down and points straight down toward the counter. He tries to turn it and cannot.",
+      "fixed": "The handle sits the right way up on the faucet and turns smoothly. The drip has stopped.",
+      "learned": "Right way up. No more drip.",
+      "taps": ["The handle is upside down", "Flip it the right way"],
+      "about": [
+        "handle",
+        "upside",
+        "down",
+        "turn",
+        "spin",
+        "cap",
+        "top",
+        "attach",
+        "wrong",
+        "way",
+        "flip",
+        "faucet"
+      ]
+    }
+  ]
+}

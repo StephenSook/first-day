@@ -113,8 +113,9 @@ function BeforeHeListens({ onClose }: { onClose: (yes: boolean) => void }) {
     >
       <h2 id="ask">Is everyone happy to be heard?</h2>
       <p>
-        The sound goes to AssemblyAI, which turns it into words. First Day keeps what he writes in
-        the notebook. It doesn't keep the sound.
+        The sound goes to AssemblyAI, which turns it into words, and its LLM Gateway works out which
+        words are meant for him. First Day keeps what he writes in the notebook. It doesn't keep the
+        sound.
       </p>
       <div className="row">
         <button type="button" className="yes" onClick={() => dialog.current?.close("yes")}>

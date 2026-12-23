@@ -1,19 +1,24 @@
-import { ConvexError, v } from "convex/values";
+import { ConvexError, v, type Infer } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import {
+  action,
   internalMutation,
+  internalQuery,
   mutation,
   query,
+  type ActionCtx,
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
 import { garden } from "../jobs/garden";
+import type { Step } from "../jobs/types";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
+import { reportFailure } from "./report";
 import { forgetOwnedBy } from "./work";
 import { canPlay, jobOf, wasErased } from "./workStore";
-import { landsOn, tidy } from "./listen";
+import { hearingRequest, landsOn, tidy, verdictOf } from "./listen";
 import { ERASED } from "./text";
 import { removeSeat } from "./texting/photonSeats";
 import { how, phase } from "./schema";
@@ -35,6 +40,12 @@ export const KEEP_DAYS = 30;
 const ASIDES_BEFORE_HE_WORKS_IT_OUT = 1;
 /** He writes at most two notes a step, so this is never reached. It keeps the read bounded. */
 const MAX_NOTES = 40;
+
+// The browser's type check reads this file through the generated API and has no Node types.
+declare const process: { env: Record<string, string | undefined> };
+const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
+/** How long he waits for the gateway before he goes by his word lists. */
+const HEARING_MS = 2500;
 
 const findVisit = (ctx: QueryCtx, token: string) =>
   ctx.db
@@ -135,38 +146,141 @@ export const open = mutation({
   },
 });
 
+const sentence = {
+  token: v.string(),
+  filmKey: v.string(),
+  step: v.number(),
+  /** How many asides the screen had shown. It says which question the sentence answers. */
+  asides: v.number(),
+  words: v.string(),
+  how,
+  job: jobArg,
+};
+type Sentence = Infer<ReturnType<typeof v.object<typeof sentence>>>;
+type Where = { token: string; job?: string; step: number; asides: number };
+
+/**
+ * Writes the sentence in his notebook. He fixes the step if `acts` says it corrects him, and asks
+ * which bit to change if not. Null when there was nothing to write or the visit had moved on.
+ */
+async function write(
+  ctx: MutationCtx,
+  { token, filmKey, step, asides, words, how, job }: Sentence,
+  acts: (step: Step, said: string) => boolean,
+) {
+  if (job !== undefined && !(await canPlay(ctx, job, token)))
+    throw new ConvexError("He doesn't know that job.");
+  const said = tidy(words);
+  if (!said) return null;
+  const visit = await openVisit(ctx, { token, filmKey }, job);
+  // Two screens can answer at once. The first one counts and the second changes nothing.
+  if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
+  await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
+  const steps = (await jobOf(ctx, visit.job)).steps;
+  const acted = visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || acts(steps[step], said);
+  await ctx.db.insert("notes", { visitId: visit._id, step, words: said, how, acted });
+  await ctx.db.patch("visits", visit._id, {
+    ...(acted ? { phase: "right" as const, asides: 0 } : { asides: visit.asides + 1 }),
+    touchedAt: Date.now(),
+  });
+  return acted ? ("acted" as const) : ("asked" as const);
+}
+
 /** Somebody tells him what he is doing wrong. He writes it down either way. */
 export const tell = mutation({
-  args: {
-    token: v.string(),
-    filmKey: v.string(),
-    step: v.number(),
-    /** How many asides the screen had shown. It says which question the sentence answers. */
-    asides: v.number(),
-    words: v.string(),
-    how,
-    job: jobArg,
-  },
+  args: sentence,
   returns: v.null(),
-  handler: async (ctx, { token, filmKey, step, asides, words, how, job }) => {
-    if (job !== undefined && !(await canPlay(ctx, job, token)))
-      throw new ConvexError("He doesn't know that job.");
-    const said = tidy(words);
-    if (!said) return null;
-    const visit = await openVisit(ctx, { token, filmKey }, job);
-    // Two screens can answer at once. The first one counts and the second changes nothing.
-    if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
-    await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
-    const steps = (await jobOf(ctx, visit.job)).steps;
-    const acted = visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(steps[step], said);
-    await ctx.db.insert("notes", { visitId: visit._id, step, words: said, how, acted });
-    await ctx.db.patch("visits", visit._id, {
-      ...(acted ? { phase: "right" as const, asides: 0 } : { asides: visit.asides + 1 }),
-      touchedAt: Date.now(),
-    });
+  handler: async (ctx, said) => {
+    await write(ctx, said, landsOn);
     return null;
   },
 });
+
+/** The step a sentence is about and the job it belongs to, or null once the visit has moved on. */
+async function stepNow(ctx: QueryCtx, { token, job, step, asides }: Where) {
+  const visit = await findVisit(ctx, token);
+  // `write` refuses an erased visit's keys, so there is nothing to ask about.
+  if (!visit && KEY.test(token) && (await wasErased(ctx, token))) return null;
+  const now = visit ?? { job: job ?? garden.slug, phase: "wrong", step: 0, asides: 0 };
+  if (now.phase !== "wrong" || now.step !== step || now.asides !== asides) return null;
+  if (job !== undefined && !(await canPlay(ctx, job, token))) return null;
+  const { task, steps } = await jobOf(ctx, now.job);
+  return steps[step] ? { task, step: steps[step], asides } : null;
+}
+
+/** What became of a sentence `hear` was given. "waits" means it stays in the box, unwritten. */
+const outcome = v.union(v.null(), v.literal("acted"), v.literal("asked"), v.literal("waits"));
+
+/**
+ * Like `tell`, for a sentence his word lists may have wrong. He asks AssemblyAI's LLM Gateway
+ * whether it corrects him before he writes it down, and goes by his word lists if it can't say in
+ * time. With `overheard`, nobody pressed anything: the microphone heard it, and he writes it down
+ * only if it corrects him, so talk about other things stays out of his notebook.
+ */
+export const hear = action({
+  args: { ...sentence, overheard: v.optional(v.boolean()) },
+  returns: outcome,
+  handler: async (ctx, { overheard = false, ...said }): Promise<Infer<typeof outcome>> => {
+    const words = tidy(said.words);
+    const { token, job, step, asides } = said;
+    const now = words
+      ? await ctx.runQuery(internal.visits.stepFor, { token, job, step, asides })
+      : null;
+    // Once he has asked which bit, anything written moves him on, so there is nothing to ask.
+    const ask =
+      now &&
+      (overheard || (now.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn(now.step, words)));
+    const verdict = ask ? await askGateway(ctx, now.task, now.step, words) : undefined;
+    return await ctx.runMutation(internal.visits.heard, { ...said, overheard, verdict });
+  },
+});
+
+/** For `hear`: the step a sentence is about, read before the gateway is asked. */
+export const stepFor = internalQuery({
+  args: { token: v.string(), job: jobArg, step: v.number(), asides: v.number() },
+  handler: (ctx, where) => stepNow(ctx, where),
+});
+
+/** For `hear`: writes the sentence, with the gateway's verdict if it gave one. */
+export const heard = internalMutation({
+  args: { ...sentence, overheard: v.boolean(), verdict: v.optional(v.boolean()) },
+  returns: outcome,
+  handler: async (ctx, { overheard, verdict, ...said }) => {
+    if (overheard) {
+      const now = await stepNow(ctx, said);
+      if (now && !(verdict ?? landsOn(now.step, tidy(said.words)))) return "waits";
+    }
+    return await write(ctx, said, (step, words) => verdict === true || landsOn(step, words));
+  },
+});
+
+/** Asks AssemblyAI's LLM Gateway whether the sentence corrects him: undefined if it can't say. */
+async function askGateway(ctx: ActionCtx, task: string, step: Step, words: string) {
+  const key = process.env.ASSEMBLYAI_API_KEY?.trim();
+  if (!key) return undefined;
+  // Each question is paid for, so a room or a script that talks a lot falls back to the word lists.
+  if (!(await limiter.limit(ctx, "hearing", { key: await callerGroup(ctx) })).ok) return undefined;
+  if (!(await limiter.limit(ctx, "hearingAll")).ok) return undefined;
+  try {
+    const answer = await fetch(GATEWAY, {
+      method: "POST",
+      signal: AbortSignal.timeout(HEARING_MS),
+      headers: { Authorization: key, "Content-Type": "application/json" },
+      redirect: "error",
+      body: JSON.stringify(hearingRequest(task, step, words)),
+    });
+    if (!answer.ok) {
+      await reportFailure(ctx, "assemblyai gateway", answer.status);
+      return undefined;
+    }
+    const verdict = verdictOf(await answer.json());
+    if (verdict === undefined) await reportFailure(ctx, "assemblyai reply");
+    return verdict;
+  } catch {
+    await reportFailure(ctx, "assemblyai gateway");
+    return undefined;
+  }
+}
 
 /** Moves on without a correction. Nobody has to know the answer. */
 export const letHim = mutation({

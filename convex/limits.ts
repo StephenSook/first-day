@@ -24,4 +24,8 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   madeJob: { kind: "fixed window", rate: 2, period: DAY },
   // Failure reports to Sentry from the backend, so an outage can't flood it.
   report: { kind: "token bucket", rate: 20, period: HOUR, capacity: 10 },
+  // Sentences he asks AssemblyAI's LLM Gateway about, from one group of callers and from everybody
+  // together. Each one is paid for. Past either limit he goes by his word lists.
+  hearing: { kind: "token bucket", rate: 20, period: MINUTE, capacity: 20 },
+  hearingAll: { kind: "fixed window", rate: 3000, period: DAY },
 });

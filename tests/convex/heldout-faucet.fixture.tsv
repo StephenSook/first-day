@@ -1,0 +1,211 @@
+key	words	expected
+1-tape	Take that tape off the spout.	match
+1-tape	Oh love, that's still dripping.	match
+1-tape	The tape goes inside.	match
+1-tape	No, under there.	match
+1-tape	You've bandaged the whole darn faucet!	match
+1-tape	Take the handle off first, sweetheart.	match
+1-tape	Just a little strip round the stem, please.	match
+1-tape	What good's that going to do?	match
+1-tape	Wrong spot, Dad.	match
+1-tape	There's no need to wrap the whole tap.	match
+1-tape	See that little fitting inside? Tape that.	match
+1-tape	That's way too much tape!	match
+2-loosen	Get that wrench off the spout!	match
+2-loosen	You're bending it!	match
+2-loosen	A bit lower, love.	match
+2-loosen	Put the spanner on the nut under the handle.	match
+2-loosen	No, the other bit.	match
+2-loosen	Easy now, turn it slowly.	match
+2-loosen	That's the wrong place to grab it.	match
+2-loosen	See that nut there? Loosen that one.	match
+2-loosen	Quit yanking on the faucet!	match
+2-loosen	It's the packing nut you want.	match
+2-loosen	Careful, you'll snap the tap off!	match
+2-loosen	Down there, Dad, just below your hand.	match
+3-check	Get that thing out of your eye!	match
+3-check	Put the two washers side by side.	match
+3-check	Oh, don't be daft.	match
+3-check	See if the new one matches.	match
+3-check	That's a washer, Dad, not a monocle.	match
+3-check	Lay them both on the counter, honey.	match
+3-check	How can you tell with one up there?	match
+3-check	You've still got one on the worktop.	match
+3-check	Check they're the same size, will you?	match
+3-check	Come on, quit fooling around.	match
+3-check	Hold it next to that one there.	match
+3-check	You're supposed to look at it, not through it!	match
+4-fit	Don't drop it down the drain!	match
+4-fit	Oh, wrong hole!	match
+4-fit	Pop the washer inside the tap, love.	match
+4-fit	Keep it away from the plughole.	match
+4-fit	No, up here!	match
+4-fit	Press it into that little seat.	match
+4-fit	For goodness' sake, you've lost the new one!	match
+4-fit	It goes in the faucet, Dad.	match
+4-fit	Get your hand away from there!	match
+4-fit	Push it in firmly with your thumb.	match
+4-fit	Oh dear, that's gone down the plughole.	match
+4-fit	See that little hollow up there? It goes in there.	match
+5-handle	You've got the handle upside down.	match
+5-handle	Turn it the other way up, love.	match
+5-handle	No wonder it won't turn!	match
+5-handle	Take it off and flip it over.	match
+5-handle	It's pointing straight down, Dad.	match
+5-handle	That can't be right.	match
+5-handle	The tap handle goes the other way round.	match
+5-handle	Stop forcing it!	match
+5-handle	It needs to clear the counter.	match
+5-handle	Up, sweetheart, up!	match
+5-handle	You put that faucet handle on wrong.	match
+5-handle	Try it the right way up this time.	match
+1-tape	It's nice and warm in here.	unknown
+2-loosen	It's nice and warm in here.	unknown
+3-check	It's nice and warm in here.	unknown
+4-fit	It's nice and warm in here.	unknown
+5-handle	It's nice and warm in here.	unknown
+1-tape	Did you get new curtains?	unknown
+2-loosen	Did you get new curtains?	unknown
+3-check	Did you get new curtains?	unknown
+4-fit	Did you get new curtains?	unknown
+5-handle	Did you get new curtains?	unknown
+1-tape	The sun comes right through that window after lunch.	unknown
+2-loosen	The sun comes right through that window after lunch.	unknown
+3-check	The sun comes right through that window after lunch.	unknown
+4-fit	The sun comes right through that window after lunch.	unknown
+5-handle	The sun comes right through that window after lunch.	unknown
+1-tape	I like this chair.	unknown
+2-loosen	I like this chair.	unknown
+3-check	I like this chair.	unknown
+4-fit	I like this chair.	unknown
+5-handle	I like this chair.	unknown
+1-tape	Where did you find that little lamp?	unknown
+2-loosen	Where did you find that little lamp?	unknown
+3-check	Where did you find that little lamp?	unknown
+4-fit	Where did you find that little lamp?	unknown
+5-handle	Where did you find that little lamp?	unknown
+1-tape	That rug feels lovely under my feet.	unknown
+2-loosen	That rug feels lovely under my feet.	unknown
+3-check	That rug feels lovely under my feet.	unknown
+4-fit	That rug feels lovely under my feet.	unknown
+5-handle	That rug feels lovely under my feet.	unknown
+1-tape	What's on TV tonight?	unknown
+2-loosen	What's on TV tonight?	unknown
+3-check	What's on TV tonight?	unknown
+4-fit	What's on TV tonight?	unknown
+5-handle	What's on TV tonight?	unknown
+1-tape	I know that fellow from somewhere.	unknown
+2-loosen	I know that fellow from somewhere.	unknown
+3-check	I know that fellow from somewhere.	unknown
+4-fit	I know that fellow from somewhere.	unknown
+5-handle	I know that fellow from somewhere.	unknown
+1-tape	Is this the show your sister likes?	unknown
+2-loosen	Is this the show your sister likes?	unknown
+3-check	Is this the show your sister likes?	unknown
+4-fit	Is this the show your sister likes?	unknown
+5-handle	Is this the show your sister likes?	unknown
+1-tape	The game's on at eight.	unknown
+2-loosen	The game's on at eight.	unknown
+3-check	The game's on at eight.	unknown
+4-fit	The game's on at eight.	unknown
+5-handle	The game's on at eight.	unknown
+1-tape	Dad used to fall asleep during the weather.	unknown
+2-loosen	Dad used to fall asleep during the weather.	unknown
+3-check	Dad used to fall asleep during the weather.	unknown
+4-fit	Dad used to fall asleep during the weather.	unknown
+5-handle	Dad used to fall asleep during the weather.	unknown
+1-tape	Who's got the remote?	unknown
+2-loosen	Who's got the remote?	unknown
+3-check	Who's got the remote?	unknown
+4-fit	Who's got the remote?	unknown
+5-handle	Who's got the remote?	unknown
+1-tape	Fancy a cup of tea?	unknown
+2-loosen	Fancy a cup of tea?	unknown
+3-check	Fancy a cup of tea?	unknown
+4-fit	Fancy a cup of tea?	unknown
+5-handle	Fancy a cup of tea?	unknown
+1-tape	I'll have mine with a splash of milk.	unknown
+2-loosen	I'll have mine with a splash of milk.	unknown
+3-check	I'll have mine with a splash of milk.	unknown
+4-fit	I'll have mine with a splash of milk.	unknown
+5-handle	I'll have mine with a splash of milk.	unknown
+1-tape	This tea's lovely.	unknown
+2-loosen	This tea's lovely.	unknown
+3-check	This tea's lovely.	unknown
+4-fit	This tea's lovely.	unknown
+5-handle	This tea's lovely.	unknown
+1-tape	Are there any biscuits left?	unknown
+2-loosen	Are there any biscuits left?	unknown
+3-check	Are there any biscuits left?	unknown
+4-fit	Are there any biscuits left?	unknown
+5-handle	Are there any biscuits left?	unknown
+1-tape	I brought out the good cups today.	unknown
+2-loosen	I brought out the good cups today.	unknown
+3-check	I brought out the good cups today.	unknown
+4-fit	I brought out the good cups today.	unknown
+5-handle	I brought out the good cups today.	unknown
+1-tape	Your mum always warmed the pot first.	unknown
+2-loosen	Your mum always warmed the pot first.	unknown
+3-check	Your mum always warmed the pot first.	unknown
+4-fit	Your mum always warmed the pot first.	unknown
+5-handle	Your mum always warmed the pot first.	unknown
+1-tape	Remember that summer we spent at the lake?	unknown
+2-loosen	Remember that summer we spent at the lake?	unknown
+3-check	Remember that summer we spent at the lake?	unknown
+4-fit	Remember that summer we spent at the lake?	unknown
+5-handle	Remember that summer we spent at the lake?	unknown
+1-tape	Grandad had a laugh just like yours.	unknown
+2-loosen	Grandad had a laugh just like yours.	unknown
+3-check	Grandad had a laugh just like yours.	unknown
+4-fit	Grandad had a laugh just like yours.	unknown
+5-handle	Grandad had a laugh just like yours.	unknown
+1-tape	We used to play cards here on Sundays.	unknown
+2-loosen	We used to play cards here on Sundays.	unknown
+3-check	We used to play cards here on Sundays.	unknown
+4-fit	We used to play cards here on Sundays.	unknown
+5-handle	We used to play cards here on Sundays.	unknown
+1-tape	That photo was taken at our old place.	unknown
+2-loosen	That photo was taken at our old place.	unknown
+3-check	That photo was taken at our old place.	unknown
+4-fit	That photo was taken at our old place.	unknown
+5-handle	That photo was taken at our old place.	unknown
+1-tape	Was that the year we got the dog?	unknown
+2-loosen	Was that the year we got the dog?	unknown
+3-check	Was that the year we got the dog?	unknown
+4-fit	Was that the year we got the dog?	unknown
+5-handle	Was that the year we got the dog?	unknown
+1-tape	I still have the scarf you knitted me.	unknown
+2-loosen	I still have the scarf you knitted me.	unknown
+3-check	I still have the scarf you knitted me.	unknown
+4-fit	I still have the scarf you knitted me.	unknown
+5-handle	I still have the scarf you knitted me.	unknown
+1-tape	How's your knee these days?	unknown
+2-loosen	How's your knee these days?	unknown
+3-check	How's your knee these days?	unknown
+4-fit	How's your knee these days?	unknown
+5-handle	How's your knee these days?	unknown
+1-tape	Did the mail come yet?	unknown
+2-loosen	Did the mail come yet?	unknown
+3-check	Did the mail come yet?	unknown
+4-fit	Did the mail come yet?	unknown
+5-handle	Did the mail come yet?	unknown
+1-tape	What time are the kids coming over?	unknown
+2-loosen	What time are the kids coming over?	unknown
+3-check	What time are the kids coming over?	unknown
+4-fit	What time are the kids coming over?	unknown
+5-handle	What time are the kids coming over?	unknown
+1-tape	Your hair looks nice like that.	unknown
+2-loosen	Your hair looks nice like that.	unknown
+3-check	Your hair looks nice like that.	unknown
+4-fit	Your hair looks nice like that.	unknown
+5-handle	Your hair looks nice like that.	unknown
+1-tape	You make the best apple pie.	unknown
+2-loosen	You make the best apple pie.	unknown
+3-check	You make the best apple pie.	unknown
+4-fit	You make the best apple pie.	unknown
+5-handle	You make the best apple pie.	unknown
+1-tape	I'm glad you came by.	unknown
+2-loosen	I'm glad you came by.	unknown
+3-check	I'm glad you came by.	unknown
+4-fit	I'm glad you came by.	unknown
+5-handle	I'm glad you came by.	unknown

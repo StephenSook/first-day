@@ -11,9 +11,9 @@
 - **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl, entire
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
-- **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
+- **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 and claude-haiku-4-5 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T06:16:03Z
+- **Last updated:** 2026-12-23T06:59:24Z
 
 ## Partner evidence
 
@@ -22,7 +22,7 @@
   code from the last screen, and the reply goes once to that conversation. The backend keeps a keyed
   hash of the number, never the number (`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`,
   `src/TextFilm.tsx`)
-- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
+- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server, with room noise such as a television turned down (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`), and claude-haiku-4-5 on it saying if a sentence his word lists miss corrects him (`convex/listen.ts`)
 - **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI, Photon and Hedra, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
 - **Revyl:** a whole visit on the live site, walked on Revyl's cloud Chrome, iPhone and Android phone (`.revyl/tests/first-day-garden-visit.yaml`, `docs/revyl-runs.md`)
@@ -111,12 +111,6 @@ of each key and when, for about 400 days and nothing else, the server refuses th
 screen starts a new visit (`convex/visits.ts`). Tests: `tests/convex/visits.test.ts` and
 `e2e/erased.spec.ts`, which fail without the fix.
 
-### 2026-12-22 - 4f94655
-
-AssemblyAI now turns down room noise, such as a television (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
-the first words appeared after about 3 seconds and the sentence was written down after about 6.3
-seconds (`e2e-live/talk.spec.ts`).
-
 ### 2026-12-22 - 0ab309b to 75ba350
 
 Claims about the code in this file, the README and the app's own pages are listed with the code
@@ -144,12 +138,9 @@ sends nothing (`convex/report.ts`).
 
 ### 2026-12-22 - 0ed2856 to 1c36f5b
 
-On a real iPhone in Safari, on the live site: a whole sunflower visit, upright and sideways; talking,
-where a spoken line landed in his notebook word for word and Stop listening turned the microphone
-off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
-test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
-back in about 5.3 seconds. Codex and Gemini then reviewed the whole repo over three rounds: 16 fixes,
-each with a test.
+On a real iPhone in Safari on the live site: a whole visit, talking, and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
+test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code brought the film link back in about 5.3 seconds. Codex and Gemini then
+reviewed the whole repo: 16 fixes, each with a test.
 
 ### 2026-12-22 - 6795349 to 6a15eb9
 
@@ -166,9 +157,15 @@ Hedra pictures expire in a day, so a job starts from words.
 
 ### 2026-12-23 - a16403d to 4fa762d
 
-A typed job restarts a Hedra step that stopped, ends at once on an answer that repeats, and tells
-Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`).
+A typed job restarts a stopped Hedra step, ends on a repeated answer, and tells Sentry when Hedra
+fails (`convex/work.ts`, `convex/hedra.ts`).
 
 ### 2026-12-23 - 264cb65
 
 Revyl ran a whole live visit on three cloud devices (`docs/revyl-runs.md`).
+
+### 2026-12-23 - hear-gateway
+
+When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI's LLM Gateway says if it
+corrects him: 418 of 420 held-out corrections, against 342 with the lists alone, and none of 330 chat
+tests, so the microphone writes only corrections (`tests/convex/hearing.test.ts`).

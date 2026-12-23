@@ -174,7 +174,7 @@ type MomentProps = Omit<ReturnType<typeof useVisit>, "now"> & {
 
 function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: MomentProps) {
   const { step, phase, asides, notes, teacher } = now;
-  const { tell, letHim, next, open, sign, erase } = visit;
+  const { tell, hear, letHim, next, open, sign, erase } = visit;
   const [trouble, setTrouble] = useState<string>();
   const [pairing, setPairing] = useState(false);
   const [late, setLate] = useState<string>();
@@ -243,25 +243,59 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
   };
   // The step answered from this screen, so the page can come back up to him (below).
   const answered = useRef<number>(undefined);
+  /** True while he thinks over a sentence his word lists missed. */
+  const [thinking, setThinking] = useState(false);
+  /** Where the words were said, on the page, so a scroll on the way does not move it. */
+  const aim = (words: string, from?: Element | null) => {
+    const at = (from ?? document.getElementById("words"))?.getBoundingClientRect();
+    if (!at) return;
+    const page = new DOMRect(at.left + scrollX, at.top + scrollY, at.width, at.height);
+    flight.current = { words: tidy(words), step, from: page };
+  };
   const say = (words: string, how: How, from?: Element | null) => {
-    const box = from ?? document.getElementById("words");
-    // Where the words were said, on the page, so a scroll on the way does not move it.
-    const at = box?.getBoundingClientRect();
-    if (at) {
-      const page = new DOMRect(at.left + scrollX, at.top + scrollY, at.width, at.height);
-      flight.current = { words: tidy(words), step, from: page };
-    }
+    aim(words, from);
     setWords("");
-    // Only words he acts on put him right; a sentence he only writes down leaves the page alone.
-    answered.current = asides > 0 || landsOn(current, words) ? step : undefined;
     // Words that don't arrive go back in the box, unless something new is there by then.
-    run(tell(step, asides, words, how), () => {
+    const back = () => {
       flight.current = undefined;
       answered.current = undefined;
       setDraft((now) =>
         now.step === step && now.words ? now : { step, words, typed: how === "typed" },
       );
-    });
+    };
+    answered.current = step;
+    // His word lists catch most corrections at once, and after "which bit?" he takes anything.
+    if (asides > 0 || landsOn(current, words)) return run(tell(step, asides, words, how), back);
+    // The rest he thinks over with AssemblyAI's LLM Gateway. Only words he acts on put him right;
+    // a sentence he only writes down leaves the page alone.
+    setThinking(true);
+    run(
+      hear(step, asides, words, how)
+        .then((became) => {
+          if (became !== "acted") answered.current = undefined;
+        })
+        .finally(() => setThinking(false)),
+      back,
+    );
+  };
+  /** A sentence the microphone heard. It waits in the box while he decides if it corrects him. */
+  const overhear = (words: string) => {
+    aim(words);
+    answered.current = step;
+    const quiet = () => {
+      flight.current = undefined;
+      answered.current = undefined;
+    };
+    run(
+      hear(step, asides, words, "spoken", true).then((became) => {
+        if (became !== "acted") quiet();
+        if (became === "acted" || became === "asked")
+          setDraft((now) =>
+            now.step === step && now.words === words ? { ...now, words: "" } : now,
+          );
+      }),
+      quiet,
+    );
   };
 
   const ears = useEars(keys, job, {
@@ -276,9 +310,10 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
       // typed meanwhile are theirs to send, so a spoken sentence doesn't replace them.
       if (typing || phase !== "wrong" || about !== step) return;
       if (sameWords(says, heard)) return setWords("");
-      // He doesn't write down people chatting to each other. It waits in the box.
-      if (landsOn(current, heard)) say(heard, "spoken");
-      else setWords(heard);
+      // He doesn't write down people chatting to each other: unless it corrects him, it stays
+      // in the box.
+      setWords(heard);
+      overhear(heard);
     },
     onProblem: setTrouble,
     onErased: onGone,
@@ -403,7 +438,7 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
               taps={current.taps}
               words={words}
               setWords={(words) => setWords(words, true)}
-              ready={!right}
+              ready={!right && !thinking}
               ears={{
                 ...ears,
                 start: () => {
@@ -451,7 +486,8 @@ function About() {
       <p>
         The drawings were made with Hedra and his voice with AssemblyAI. Both are AI. A job you type
         in goes to AssemblyAI's LLM Gateway to write his steps and to Hedra to draw them, and is
-        erased with the visit. <a href="/made">How he was made</a>
+        erased with the visit. What you say or type to him can go to the LLM Gateway too, to tell a
+        correction from chat. <a href="/made">How he was made</a>
       </p>
     </section>
   );

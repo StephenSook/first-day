@@ -76,6 +76,13 @@ export function MadePage() {
             AssemblyAI text to speech read each of his lines ahead of time. When you talk,
             AssemblyAI turns your words into text as you speak. First Day never stores sound.
           </li>
+          <li>
+            When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI&apos;s LLM Gateway
+            says whether it corrects him, and the lists decide when it can&apos;t answer. In 750
+            tests with sentences written by AI models, he acts on 418 of 420 corrections, against
+            342 with the lists alone. It took none of 330 tests of chat for a correction, so talk
+            the microphone overhears stays out of his notebook.
+          </li>
         </ul>
         {scripted.map((job) => (
           <section key={job.slug} aria-labelledby={`made-${job.slug}`}>
