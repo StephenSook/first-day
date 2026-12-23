@@ -77,6 +77,9 @@ export default defineSchema({
     retryAt: v.optional(v.number()),
     /** When the writer's action began, so one that died is told from one still queued. */
     writeAt: v.optional(v.number()),
+    /** When a step that sends the pictures was last started or last took an item, so work.stall
+     * starts one again only after a quiet spell, never on top of one that is still working. */
+    advancedAt: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

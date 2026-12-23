@@ -781,7 +781,7 @@ describe("a job whose chain of steps broke", () => {
   test("a step that stopped before sending the next picture is started again", async () => {
     const t = start();
     const slug = await asked(t);
-    vi.setSystemTime(Date.now() + 3 * 60 * 1000);
+    vi.setSystemTime(Date.now() + 6 * 60 * 1000);
     const before = (await scheduled(t, "hedra:advance")).length;
     await t.mutation(internal.work.stall, { slug });
     const now = Date.now();
@@ -794,6 +794,59 @@ describe("a job whose chain of steps broke", () => {
     expect((await scheduled(t, "work:stall")).map((job) => job.scheduledTime)).toContain(
       now + WATCH_MS,
     );
+  });
+
+  test("a restart never lands beside a step that may still be asking Hedra for a price", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const kicks = async () => (await scheduled(t, "hedra:advance")).length;
+    const before = await kicks();
+    // The step the written steps started is only three minutes old.
+    vi.setSystemTime(Date.now() + 3 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await kicks()).toBe(before);
+    // An item that finished two minutes ago started the next step itself.
+    await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { status: "done", doneAt: Date.now() - 2 * 60 * 1000 }),
+      ),
+    );
+    vi.setSystemTime(Date.now() + 3 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await kicks()).toBe(before);
+    // Quiet for longer than that: one restart, and the next look leaves it to work.
+    vi.setSystemTime(Date.now() + 3 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await kicks()).toBe(before + 1);
+    vi.setSystemTime(Date.now() + WATCH_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await kicks()).toBe(before + 1);
+  });
+
+  test("a step that takes an item is seen working, and stops once the job is no longer making", async () => {
+    const t = start();
+    const slug = await asked(t);
+    vi.setSystemTime(Date.now() + 60000);
+    expect(await t.mutation(internal.work.advancing, { slug })).toBe(true);
+    expect((await rowOf(t, slug))!.advancedAt).toBeGreaterThanOrEqual(Date.now());
+    await t.mutation(internal.work.failed, { slug, reason: "busy" });
+    expect(await t.mutation(internal.work.advancing, { slug })).toBe(false);
+  });
+
+  test("a write that begins just before the half hour still gets its own time", async () => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" });
+    const at = (await rowOf(t, slug))!.at;
+    vi.setSystemTime(at + STALL_MS - 30000);
+    await t.mutation(internal.work.begin, { slug });
+    const began = (await rowOf(t, slug))!.writeAt!;
+    vi.setSystemTime(at + STALL_MS + 10000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "writing" });
+    vi.setSystemTime(began + WRITE_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
   });
 
   test("a job waiting on its retry is not started twice", async () => {
@@ -840,7 +893,7 @@ describe("a job whose chain of steps broke", () => {
   test("a sender that died after taking its lease does not stop the restart", async () => {
     const t = start();
     const slug = await asked(t);
-    const now = Date.now() + 3 * 60 * 1000;
+    const now = Date.now() + 6 * 60 * 1000;
     vi.setSystemTime(now);
     await t.run((ctx) =>
       ctx.db.insert(

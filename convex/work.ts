@@ -173,8 +173,25 @@ export const written = internalMutation({
   handler: async (ctx, { slug, job, spec }) => {
     const row = await madeRow(ctx, slug);
     if (row?.status !== "writing") return;
-    await ctx.db.patch("madeJobs", row._id, { status: "making", job, spec, words: "" });
+    await ctx.db.patch("madeJobs", row._id, {
+      status: "making",
+      job,
+      spec,
+      words: "",
+      advancedAt: Date.now(),
+    });
     await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+  },
+});
+
+/** The step that sends the pictures takes its next item: still making, and seen working now. */
+export const advancing = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "making") return false;
+    await ctx.db.patch("madeJobs", row._id, { advancedAt: Date.now() });
+    return true;
   },
 });
 
@@ -202,12 +219,12 @@ export const stall = internalMutation({
     const row = await madeRow(ctx, slug);
     const now = Date.now();
     const watch = () => ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });
-    if (
-      row?.status === "writing" &&
-      now < row.at + STALL_MS &&
-      (row.writeAt === undefined || now < row.writeAt + WRITE_MS)
-    )
-      return void (await watch());
+    // A write that began has WRITE_MS from then, wherever that falls. One still waiting to begin
+    // has until STALL_MS.
+    if (row?.status === "writing") {
+      const until = row.writeAt === undefined ? row.at + STALL_MS : row.writeAt + WRITE_MS;
+      if (now < until) return void (await watch());
+    }
     if (row?.status !== "making") return void (await failMade(ctx, slug));
     if (now >= row.at + MAX_MS) return void (await failMade(ctx, slug));
     const items = await ctx.db
@@ -230,9 +247,17 @@ export const stall = internalMutation({
         await ctx.scheduler.runAfter(0, internal.hedra.poll, { id: job._id, tries, chain });
       }
     }
-    // Nothing is out and no retry is due, so the step that sends the next item died. Two at
-    // once are safe: claim lets one sender at a time send an item.
-    if (!out && (row.retryAt ?? 0) < now - 60000 && now < row.at + STALL_MS) {
+    // Nothing is out, and for QUIET_MS no step has taken an item, no item has finished (which
+    // starts the next step) and no retry has run: the step that sends the next item died. A
+    // quiet spell, never a moment, so a restart never lands beside a step still asking Hedra for
+    // a price, which could fail the job on an answer the other step was about to beat.
+    const last = Math.max(
+      row.advancedAt ?? 0,
+      row.retryAt ?? 0,
+      ...items.map((job) => job.doneAt ?? 0),
+    );
+    if (!out && last < now - QUIET_MS && now < row.at + STALL_MS) {
+      await ctx.db.patch("madeJobs", row._id, { advancedAt: now });
       await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
       return void (await watch());
     }

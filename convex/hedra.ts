@@ -643,7 +643,7 @@ export const advance = internalAction({
       // Nobody watches a family's job by hand. The cap or a refused item ends it, so the waiting
       // screen can say so. Anything else (a busy Hedra, another run sending the same item) is
       // tried again shortly, until the job is made or its stall timer ends it.
-      if ((await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
+      if (!(await ctx.runMutation(internal.work.advancing, { slug }))) return;
       try {
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
