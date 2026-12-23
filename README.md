@@ -24,7 +24,7 @@ A first visit, step by step:
 3. He writes your words in his notebook, then does the step right.
 4. To see two screens at once, press Two screens and scan the code with a phone. Both screens show
    the same moment, and either one can answer.
-5. After the fifth step his short film plays, and the card shows every line in your words.
+5. After the fifth step his short film plays, and the card lists every fix you gave him.
 
 ## Run it
 
