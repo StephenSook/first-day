@@ -4771,5 +4771,70 @@
         "pattern": "\\(SHARED as readonly string\\[\\]\\)\\.includes\\(line\\)\\n\\s+\\? `/voice/\\$\\{line\\}\\.mp3`\\n\\s+: isMade\\(job\\.slug\\)\\n\\s+\\? undefined"
       }
     ]
+  },
+  {
+    "id": "typed-job-second-run",
+    "text": "all 21 were drawn 3.9 minutes after the first was sent, and Hedra charged $2.77",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"charged_usd\": 2\\.76585"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"minutes_first_send_to_last_done\": 3\\.9"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"pictures\": 11"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"clips\": 10"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-second-upright",
+    "text": "The bike stands upright in 10 of the 11 pictures; the other is his mistake on step one.",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"bike_upright_pictures\": 10"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "The other, 1-flip-wrong, is his mistake on step 1"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-second-axe",
+    "text": "axe found no WCAG A or AA problem on four live screens",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"wcag22aa\""
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"screen\": \"typed job form\",\\s+\"violations\": 0,"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"screen\": \"practising\",\\s+\"violations\": 0,"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"screen\": \"ready card\",\\s+\"violations\": 0,"
+      },
+      {
+        "file": "docs/second-typed-job.json",
+        "pattern": "\"screen\": \"finale with the texting form\",\\s+\"violations\": 0,"
+      }
+    ]
   }
 ]
