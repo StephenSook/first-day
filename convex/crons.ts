@@ -9,5 +9,6 @@ crons.interval(
   {},
 );
 crons.daily("erase old visits", { hourUTC: 9, minuteUTC: 0 }, internal.visits.sweep, {});
+crons.daily("erase old family jobs", { hourUTC: 9, minuteUTC: 20 }, internal.work.sweep, {});
 
 export default crons;

@@ -9,7 +9,7 @@ import { pictureFile, usePlayable, voiceFile, type Line } from "./assets";
 import { glide } from "./calm";
 import { Choose } from "./Choose";
 import { Teach } from "./Teach";
-import { useJob } from "./useJob";
+import { forgetJobs, useJob } from "./useJob";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { fly, land } from "./fly";
@@ -70,7 +70,10 @@ function VisitPage() {
       }}
       onStartAgain={(from, gone) => {
         // Erased keys are no use to any tab, so the browser stops keeping them.
-        if (gone) forget(from);
+        if (gone) {
+          forget(from);
+          forgetJobs();
+        }
         if (from !== onScreen.current) return;
         // After an erase this tab starts over by itself, so another tab's saved visit stays
         // saved for this browser until somebody here picks a job.

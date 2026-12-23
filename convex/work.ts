@@ -16,7 +16,7 @@ import { capRoom, planFor } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
 import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
-import { hashOf, madeOf, madeRow, ownedBy } from "./workStore";
+import { failMade, hashOf, madeOf, madeRow, ownedBy } from "./workStore";
 import { reportFailure } from "./report";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -176,13 +176,15 @@ export const failed = internalMutation({
   },
 });
 
-/** Runs STALL_MS after a start. A job that has not finished by then is not going to. */
+/**
+ * Runs STALL_MS after a start. A job whose last clip just landed is settled first, so it is
+ * ready; one that has not finished by then is not going to.
+ */
 export const stall = internalMutation({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
-    const row = await madeRow(ctx, slug);
-    if (row?.status === "writing" || row?.status === "making")
-      await ctx.db.patch("madeJobs", row._id, { status: "failed", reason: "busy", words: "" });
+    await settleJob(ctx, slug);
+    await failMade(ctx, slug);
   },
 });
 
@@ -233,24 +235,26 @@ export const write = internalAction({
 /** After each picture or clip ends: the job is ready once all are done, failed if one failed. */
 export const settle = internalMutation({
   args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
-    const made = await madeOf(ctx, slug);
-    if (made?.row.status !== "making") return;
-    let all = true;
-    for (const { name } of planFor(made.spec)) {
-      const job = await ctx.db
-        .query("hedraJobs")
-        .withIndex("by_name", (q) => q.eq("name", name))
-        .unique();
-      if (job?.status === "failed") {
-        await ctx.db.patch("madeJobs", made.row._id, { status: "failed", reason: "busy" });
-        return;
-      }
-      if (job?.status !== "done") all = false;
-    }
-    if (all) await ctx.db.patch("madeJobs", made.row._id, { status: "ready" });
-  },
+  handler: (ctx, { slug }) => settleJob(ctx, slug),
 });
+
+async function settleJob(ctx: MutationCtx, slug: string) {
+  const made = await madeOf(ctx, slug);
+  if (made?.row.status !== "making") return;
+  let all = true;
+  for (const { name } of planFor(made.spec)) {
+    const job = await ctx.db
+      .query("hedraJobs")
+      .withIndex("by_name", (q) => q.eq("name", name))
+      .unique();
+    if (job?.status === "failed") {
+      await ctx.db.patch("madeJobs", made.row._id, { status: "failed", reason: "busy" });
+      return;
+    }
+    if (job?.status !== "done") all = false;
+  }
+  if (all) await ctx.db.patch("madeJobs", made.row._id, { status: "ready" });
+}
 
 /**
  * Erases a made job: its steps, its pictures and clips, and the prompts that carried its words to
@@ -268,8 +272,13 @@ async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
     if (job.storageId) await ctx.storage.delete(job.storageId);
     // Only a row no sender ever claimed is surely not on Hedra. A claimed one stays reserved, so
     // a late reply is still polled and charged at its full hold; finish then drops the file.
+    // A row Hedra answered (its error is kept) may exist on Hedra too, so it stays held as well.
     const unsent =
-      job.status === "reserved" && !job.jobId && !job.lease && job.submittingUntil === undefined;
+      job.status === "reserved" &&
+      !job.jobId &&
+      !job.lease &&
+      job.submittingUntil === undefined &&
+      !job.error;
     await ctx.db.patch("hedraJobs", job._id, {
       input: "{}",
       storageId: undefined,
@@ -300,27 +309,42 @@ export async function forgetOwnedBy(ctx: MutationCtx, token: string) {
   if (row) await forget(ctx, row);
 }
 
-/** Erases made jobs no visit plays that are older than keepDays, looking at 50 at a time. */
-export async function sweepMade(ctx: MutationCtx, keepDays: number) {
-  const old = await ctx.db
-    .query("madeJobs")
-    .withIndex("by_at", (q) => q.lt("at", Date.now() - keepDays * DAY))
-    .take(50);
-  let gone = 0;
-  for (const row of old) {
-    const used = await ctx.db
-      .query("visits")
-      .withIndex("by_job", (q) => q.eq("job", row.slug))
-      .first();
-    if (used) continue;
-    // Out of the day's count by now, so the tombstone goes too.
-    if (row.status !== "erased") await forget(ctx, row);
-    await ctx.db.delete("madeJobs", row._id);
-    gone++;
-  }
-  // Only a full batch of erasures asks for another run, so rows still in use never loop it.
-  return gone === 50;
-}
+/** A family's job and its files are kept this long, like a visit (KEEP_DAYS in visits.ts). */
+export const KEEP_MADE_DAYS = 30;
+
+/**
+ * Runs every night, a page of 50 at a time: erases family jobs older than KEEP_MADE_DAYS that no
+ * visit plays, and drops their tombstones. The first page also deletes stored files more than a
+ * day old that no Hedra row points at, such as one stored just before its action was stopped.
+ */
+export const sweep = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db
+      .query("madeJobs")
+      .withIndex("by_at", (q) => q.lt("at", Date.now() - KEEP_MADE_DAYS * DAY))
+      .paginate({ numItems: 50, cursor: cursor ?? null });
+    for (const row of page.page) {
+      const used = await ctx.db
+        .query("visits")
+        .withIndex("by_job", (q) => q.eq("job", row.slug))
+        .first();
+      if (used) continue;
+      if (row.status !== "erased") await forget(ctx, row);
+      await ctx.db.delete("madeJobs", row._id);
+    }
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.work.sweep, { cursor: page.continueCursor });
+    if (cursor) return;
+    const kept = new Set<string>();
+    for (const job of await ctx.db.query("hedraJobs").collect())
+      if (job.storageId) kept.add(job.storageId);
+    const old = (await ctx.db.system.query("_storage").take(1000)).filter(
+      (file) => file._creationTime < Date.now() - DAY && !kept.has(file._id),
+    );
+    for (const file of old) await ctx.storage.delete(file._id);
+  },
+});
 
 /** Made jobs and what Hedra charged for them, for /made. No words, titles or links. */
 export const tally = query({

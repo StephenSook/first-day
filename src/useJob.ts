@@ -7,6 +7,9 @@ import type { Job } from "../jobs/types";
 /** Jobs families asked for that this screen has loaded. */
 const loaded = new Map<string, Job>();
 
+/** Lets go of every family job this screen loaded, once its visit is erased. */
+export const forgetJobs = () => loaded.clear();
+
 /** A job by name: one of his own, or a family's job this screen has already loaded. */
 export const jobNamed = (slug: string) => loaded.get(slug) ?? jobFor(slug);
 

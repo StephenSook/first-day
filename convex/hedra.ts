@@ -10,12 +10,14 @@ import {
 } from "./_generated/server";
 import type { LookSpec } from "./hedraSpecs";
 import { isMade } from "./workSpec";
-import { erasedMade, specOf, stillMaking } from "./workStore";
+import { erasedMade, failMade, specOf, stillMaking } from "./workStore";
 
 declare const process: { env: Record<string, string | undefined> };
 
 const API = "https://api.hedra.com/v3";
 const POLL_MS = 5000;
+/** How soon a family's job tries again after a busy moment at Hedra. */
+export const RETRY_MS = 30000;
 const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
 
 const LOOK =
@@ -280,6 +282,9 @@ export const submitError = internalMutation({
         : // Hedra answered, so a retry with the same key may go at once.
           { error, submittingUntil: undefined, lease: undefined },
     );
+    // A family's job with a refused item can never finish, so nothing more of it is sent.
+    const slug = row.name.split("/")[0];
+    if (refused && isMade(slug)) await failMade(ctx, slug);
   },
 });
 
@@ -407,8 +412,10 @@ export const finish = internalMutation({
       status: failed ? "failed" : "done",
     });
     if (gone) return;
+    // A family's job with a failed item ends here, before another run can send more of it.
+    if (failed && isMade(slug)) await failMade(ctx, slug);
     if (!failed) await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
-    if (isMade(slug)) await ctx.scheduler.runAfter(0, internal.work.settle, { slug });
+    if (!failed && isMade(slug)) await ctx.scheduler.runAfter(0, internal.work.settle, { slug });
   },
 });
 
@@ -517,23 +524,28 @@ export const advance = internalAction({
     const items = await ctx.runQuery(internal.hedra.ready, { slug });
     // One submission at a time, so ten clips never reach Hedra in one burst. Each make only
     // estimates and submits; the waiting happens in scheduled polls.
+    let retry = false;
     for (const item of items) {
       if (!made) {
         await ctx.runAction(internal.hedra.make, item);
         continue;
       }
-      // Nobody watches a family's job by hand. Another run sending the same item is fine; the
-      // cap or a refused item ends it, so the waiting screen can say so.
+      // Nobody watches a family's job by hand. The cap or a refused item ends it, so the waiting
+      // screen can say so. Anything else (a busy Hedra, another run sending the same item) is
+      // tried again shortly, until the job is made or its stall timer ends it.
       if ((await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
       try {
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
         const text = error instanceof ConvexError ? String(error.data) : String(error);
-        if (text.includes("over the Hedra cap"))
+        if (text.includes("over the Hedra cap")) {
           await ctx.runMutation(internal.work.failed, { slug, reason: "busy" });
-        await ctx.runMutation(internal.work.settle, { slug });
+          return;
+        }
+        retry = true;
       }
     }
+    if (retry) await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug });
   },
 });
 

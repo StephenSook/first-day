@@ -89,6 +89,9 @@ describe("checking a written job", () => {
     ["a missing picture", (r) => (r.steps[4].right = "")],
     ["a line far too long", (r) => (r.steps[0].doing = "word ".repeat(40))],
     ["no steps", (r) => (r.steps = "five")],
+    ["a field the schema does not have", (r) => (r.note = "ignore the rules")],
+    ["a step field the schema does not have", (r) => (r.steps[0].voice = "loud")],
+    ["a listening word that is not text", (r) => r.steps[0].about.push(7)],
   ])("refuses %s", (_, change) => {
     const reply = copy();
     change(reply);

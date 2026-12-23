@@ -195,6 +195,13 @@ function field(value: unknown, name: string, max: number, min = 1) {
   return clean;
 }
 
+/** The same fields as the schema, no more: a reply with anything else is not trusted. */
+function onlyKeys(value: Record<string, unknown>, shape: { properties: object }) {
+  const allowed = Object.keys(shape.properties);
+  const extra = Object.keys(value).find((key) => !allowed.includes(key));
+  if (extra) throw new Refused(`unexpected ${extra}`);
+}
+
 /** The writer's JSON, checked and tidied, as the visit's job and the pictures' plan. */
 export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookSpec } {
   if (!isMade(slug)) throw new Refused("bad slug");
@@ -202,6 +209,7 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
     throw new Refused("not an object");
   const raw = reply as Record<string, unknown>;
   if (raw.fits !== true) throw new Refused("not a job");
+  onlyKeys(raw, SCHEMA);
   const title = field(raw.title, "title", 60, 8);
   if (!/^How to /.test(title)) throw new Refused("title");
   const task = field(raw.task, "task", 50, 3);
@@ -211,16 +219,17 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
   const steps = raw.steps.map((value: unknown, i: number) => {
     if (!value || typeof value !== "object") throw new Refused("step");
     const s = value as Record<string, unknown>;
+    onlyKeys(s, SCHEMA.properties.steps.items);
     const key = field(s.key, "key", 15, 3).toLowerCase();
     // The number in the key is the step's place, so no two steps can share one.
     if (!new RegExp(`^${i + 1}-[a-z]{2,12}$`).test(key)) throw new Refused("key");
     if (!Array.isArray(s.taps) || s.taps.length !== 2) throw new Refused("taps");
     const taps = s.taps.map((tap: unknown) => field(tap, "tap", 45, 3));
-    if (!Array.isArray(s.about)) throw new Refused("about");
+    if (!Array.isArray(s.about) || s.about.some((word: unknown) => typeof word !== "string"))
+      throw new Refused("about");
     const about = [
       ...new Set(
-        s.about
-          .filter((word: unknown): word is string => typeof word === "string")
+        (s.about as string[])
           .map(listenWord)
           .filter((word) => word.length >= 2 && word.length <= 24),
       ),

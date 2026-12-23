@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
-import { STALL_MS } from "../../convex/work";
+import { RETRY_MS } from "../../convex/hedra";
+import { KEEP_MADE_DAYS, STALL_MS } from "../../convex/work";
 import { EXAMPLE } from "../../convex/workSpec";
 import schema from "../../convex/schema";
-import { KEEP_DAYS } from "../../convex/visits";
 import { modules } from "./test.setup";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -430,8 +430,163 @@ describe("erasing", () => {
   test("the nightly sweep erases an old job no visit plays", async () => {
     const t = start();
     const slug = await asked(t);
-    vi.setSystemTime(Date.now() + (KEEP_DAYS + 1) * DAY);
-    await t.mutation(internal.visits.sweep, {});
+    vi.setSystemTime(Date.now() + (KEEP_MADE_DAYS + 1) * DAY);
+    await t.mutation(internal.work.sweep, {});
     expect(await rowOf(t, slug)).toBeNull();
+  });
+});
+
+/** A Hedra row for one item of a family's job. */
+const item = (name: string, fields: Record<string, unknown> = {}) => ({
+  name,
+  model: "nano-banana-3",
+  input: '{"prompt":"words"}',
+  estimate: 0.06,
+  idem: name,
+  status: "reserved" as const,
+  ...fields,
+});
+
+describe("the fixes from review", () => {
+  test("an item Hedra answered stays held when its job is erased", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { error: "No job id in Hedra's reply." })),
+    );
+    await t.mutation(api.visits.erase, { token: keys().token });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", id)).toMatchObject({ status: "reserved", input: "{}" });
+    });
+  });
+
+  test("a failed item ends the job at once, so no other item is sent", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { status: "sent", jobId: "j", sentAt: 1 }),
+      ),
+    );
+    await t.mutation(internal.hedra.finish, { id, priced: true, result: { error: "bad" } });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
+  });
+
+  test("a refused item ends the job at once too", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { lease: "L", submittingUntil: 1 })),
+    );
+    await t.mutation(internal.hedra.submitError, {
+      id,
+      error: "Hedra refused the job (HTTP 422).",
+      refused: true,
+      lease: "L",
+    });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a job whose last clip landed is ready, not failed, when its stall timer runs", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const row = await rowOf(t, slug);
+    const names = planFor(JSON.parse(row!.spec!) as LookSpec).map(({ name }) => name);
+    await t.run(async (ctx) => {
+      for (const name of names)
+        await ctx.db.insert("hedraJobs", item(name, { status: "done", cost: 0.05 }));
+    });
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "ready" });
+  });
+
+  test("a busy moment at Hedra is tried again, not left until the stall timer", async () => {
+    const t = start();
+    const slug = await asked(t);
+    fetchMock.mockRejectedValueOnce(new TypeError("network"));
+    await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    const waiting = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const again = waiting.filter(
+      (job) => job.name.includes("advance") && job.scheduledTime >= Date.now() + RETRY_MS - 1000,
+    );
+    expect(again).toHaveLength(1);
+  });
+
+  test("no other visit can play a family's job, even with its name", async () => {
+    const t = start();
+    const slug = await asked(t, 1);
+    await madeAll(t, slug);
+    await expect(t.mutation(api.visits.open, { ...keys(2), job: slug })).rejects.toThrow(
+      "He doesn't know that job.",
+    );
+    await t.mutation(api.visits.open, { ...keys(1), job: slug });
+  });
+
+  test("the sweep pages past old jobs still played and erases the old ones behind them", async () => {
+    const t = start();
+    const old = Date.now() - (KEEP_MADE_DAYS + 1) * DAY;
+    await t.run(async (ctx) => {
+      for (let n = 0; n < 51; n++) {
+        const slug = `made-inuse${String(n).padStart(12, "0")}`;
+        await ctx.db.insert("madeJobs", {
+          slug,
+          owner: `o${n}`,
+          words: "",
+          status: "ready",
+          at: old,
+        });
+        await ctx.db.insert("visits", {
+          ...keys(100 + n),
+          job: slug,
+          step: 0,
+          phase: "wrong",
+          asides: 0,
+          touchedAt: Date.now(),
+        });
+      }
+      await ctx.db.insert("madeJobs", {
+        slug: "made-zzzzunusedzzzzzz",
+        owner: "",
+        words: "",
+        status: "erased",
+        at: old + 1,
+      });
+    });
+    await t.mutation(internal.work.sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rowOf(t, "made-zzzzunusedzzzzzz")).toBeNull();
+    expect(await rowOf(t, "made-inuse000000000000")).not.toBeNull();
+  });
+
+  test("the sweep deletes a stored file no row points at, once it is a day old", async () => {
+    const t = start();
+    const [lost, kept, fresh] = await t
+      .run(async (ctx) => {
+        const lost = await ctx.storage.store(new Blob(["lost"]));
+        const kept = await ctx.storage.store(new Blob(["kept"]));
+        await ctx.db.insert(
+          "hedraJobs",
+          item("garden/0-start", { status: "done", storageId: kept }),
+        );
+        return [lost, kept];
+      })
+      .then(async ([lost, kept]) => {
+        vi.setSystemTime(Date.now() + 2 * DAY);
+        const fresh = await t.run((ctx) => ctx.storage.store(new Blob(["fresh"])));
+        return [lost, kept, fresh];
+      });
+    await t.mutation(internal.work.sweep, {});
+    await t.run(async (ctx) => {
+      const ids = (await ctx.db.system.query("_storage").collect()).map((file) => file._id);
+      expect(ids).not.toContain(lost);
+      expect(ids).toContain(kept);
+      expect(ids).toContain(fresh);
+    });
   });
 });

@@ -2698,7 +2698,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if \\(!\\(await canPlay\\(ctx, job\\)\\)\\) throw new ConvexError"
+        "pattern": "if \\(!\\(await canPlay\\(ctx, job, keys\\.token\\)\\)\\) throw new ConvexError"
       },
       {
         "file": "convex/visits.ts",

@@ -43,10 +43,21 @@ export async function madeOf(ctx: QueryCtx | MutationCtx, slug: string) {
   return { row, job: JSON.parse(row.job) as Job, spec: JSON.parse(row.spec) as LookSpec };
 }
 
-/** Whether a visit may start on this job: a built-in one, or a family's once it is all made. */
-export async function canPlay(ctx: QueryCtx | MutationCtx, slug: string) {
+/**
+ * Whether the visit with this key may start on this job: one of his own, or the family's job this
+ * same visit asked for, once it is all made. Nobody else's visit can play it.
+ */
+export async function canPlay(ctx: QueryCtx | MutationCtx, slug: string, token: string) {
   if (isJob(slug)) return true;
-  return (await madeOf(ctx, slug))?.row.status === "ready";
+  const row = await ownedBy(ctx, token);
+  return row?.slug === slug && row.status === "ready";
+}
+
+/** Ends a family's job that can no longer finish, in the caller's own transaction. */
+export async function failMade(ctx: MutationCtx, slug: string) {
+  const row = await madeRow(ctx, slug);
+  if (row?.status === "writing" || row?.status === "making")
+    await ctx.db.patch("madeJobs", row._id, { status: "failed", reason: "busy", words: "" });
 }
 
 /** The job a visit plays. A family's job that is gone falls back like an unknown one. */

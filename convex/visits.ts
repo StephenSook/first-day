@@ -11,7 +11,7 @@ import {
 import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
-import { forgetOwnedBy, sweepMade } from "./work";
+import { forgetOwnedBy } from "./work";
 import { canPlay, jobOf } from "./workStore";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./text";
@@ -68,7 +68,7 @@ export async function openVisit(
   keys: { token: string; filmKey: string },
   job = garden.slug,
 ) {
-  if (!(await canPlay(ctx, job))) throw new ConvexError("He doesn't know that job.");
+  if (!(await canPlay(ctx, job, keys.token))) throw new ConvexError("He doesn't know that job.");
   const found = await findVisit(ctx, keys.token);
   if (found) return found;
   if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
@@ -157,7 +157,7 @@ export const tell = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { token, filmKey, step, asides, words, how, job }) => {
-    if (job !== undefined && !(await canPlay(ctx, job)))
+    if (job !== undefined && !(await canPlay(ctx, job, token)))
       throw new ConvexError("He doesn't know that job.");
     const said = tidy(words);
     if (!said) return null;
@@ -291,8 +291,7 @@ export const sweep = internalMutation({
       .withIndex("by_at", (q) => q.lt("at", Date.now() - REFUSE_DAYS * DAY))
       .take(50);
     for (const row of stale) await ctx.db.delete("erased", row._id);
-    const moreMade = await sweepMade(ctx, KEEP_DAYS);
-    if (old.length === 50 || stale.length === 50 || moreMade)
+    if (old.length === 50 || stale.length === 50)
       await ctx.scheduler.runAfter(0, internal.visits.sweep, {});
     return old.length;
   },
