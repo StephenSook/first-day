@@ -824,6 +824,78 @@ describe("a job whose chain of steps broke", () => {
     expect(await kicks()).toBe(before + 1);
   });
 
+  test("a step that died after the half hour is started again while the job still moves", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const at = (await rowOf(t, slug))!.at;
+    const kicks = async () => (await scheduled(t, "hedra:advance")).length;
+    const before = await kicks();
+    // An item finished at 26.5 minutes, and the step it started died before sending anything.
+    await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { status: "done", doneAt: at + 26.5 * 60 * 1000 }),
+      ),
+    );
+    vi.setSystemTime(at + 32 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await kicks()).toBe(before + 1);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    // With nothing finished lately and nothing out, the job ends as before.
+    vi.setSystemTime(at + 40 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a step scheduled before a restart was only late: it stops, and never ends the job", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const first = (await scheduled(t, "hedra:advance")).at(-1)!.args[0] as { at: number };
+    expect(first.at).toBe((await rowOf(t, slug))!.advancedAt);
+    vi.setSystemTime(Date.now() + 6 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    const restart = (await rowOf(t, slug))!.restartAt!;
+    expect(restart).toBeGreaterThan(first.at);
+    const next = (await scheduled(t, "hedra:advance")).at(-1)!.args[0] as { at: number };
+    expect(next.at).toBe(restart);
+    // The late one stops at its next item, and its lasting answer leaves the job to the new one.
+    expect(await t.mutation(internal.work.advancing, { slug, at: first.at })).toBe(false);
+    expect(
+      await t.mutation(internal.hedra.unpriced, { slug, name: `${slug}/0-start`, at: first.at }),
+    ).toBe(true);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    // The new one goes on, and its own lasting answer ends the job.
+    expect(await t.mutation(internal.work.advancing, { slug, at: restart })).toBe(true);
+    expect(
+      await t.mutation(internal.hedra.unpriced, { slug, name: `${slug}/0-start`, at: restart }),
+    ).toBe(true);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("every step that sends the pictures says when it was scheduled", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const lastAt = async () =>
+      ((await scheduled(t, "hedra:advance")).at(-1)!.args[0] as { at?: number }).at;
+    const id = await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { status: "sent", jobId: "j", sentAt: Date.now() }),
+      ),
+    );
+    vi.setSystemTime(Date.now() + 60000);
+    const done = await t.run((ctx) => ctx.storage.store(new Blob(["clip"])));
+    await t.mutation(internal.hedra.finish, {
+      id,
+      priced: true,
+      result: { storageId: done, assetId: "a" },
+    });
+    expect(await lastAt()).toBeGreaterThanOrEqual(Date.now());
+    vi.setSystemTime(Date.now() + 60000);
+    await t.mutation(internal.work.retryLater, { slug });
+    expect(await lastAt()).toBeGreaterThanOrEqual(Date.now());
+  });
+
   test("a step that takes an item is seen working, and stops once the job is no longer making", async () => {
     const t = start();
     const slug = await asked(t);

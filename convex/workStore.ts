@@ -1,5 +1,6 @@
 import { isJob, jobFor } from "../jobs";
 import type { Job } from "../jobs/types";
+import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { specs, type LookSpec } from "./hedraSpecs";
 import { isMade } from "./workSpec";
@@ -69,6 +70,10 @@ export async function failMade(ctx: MutationCtx, slug: string) {
   if (row?.status === "writing" || row?.status === "making")
     await ctx.db.patch("madeJobs", row._id, { status: "failed", reason: "busy", words: "" });
 }
+
+/** A sending step scheduled at `at`, before work.stall started a newer one, was only late. */
+export const replaced = (row: Doc<"madeJobs">, at: number | undefined) =>
+  at !== undefined && at < (row.restartAt ?? 0);
 
 /** The job a visit plays. A family's job that is gone falls back like an unknown one. */
 export async function jobOf(ctx: QueryCtx | MutationCtx, slug: string): Promise<Job> {

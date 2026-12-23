@@ -80,6 +80,9 @@ export default defineSchema({
     /** When a step that sends the pictures was last started or last took an item, so work.stall
      * starts one again only after a quiet spell, never on top of one that is still working. */
     advancedAt: v.optional(v.number()),
+    /** When work.stall last started a new sending step. A step scheduled before then was only
+     * late, so it stops at its next item and leaves the job to the newer one. */
+    restartAt: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

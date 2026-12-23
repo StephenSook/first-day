@@ -12,7 +12,7 @@ import {
 import type { LookSpec } from "./hedraSpecs";
 import { reportFailure } from "./report";
 import { isMade } from "./workSpec";
-import { erasedMade, failMade, specOf, stillMaking } from "./workStore";
+import { erasedMade, failMade, madeRow, replaced, specOf, stillMaking } from "./workStore";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -463,7 +463,7 @@ export const finish = internalMutation({
     if (gone) return;
     // A family's job with a failed item ends here, before another run can send more of it.
     if (failed && isMade(slug)) await failMade(ctx, slug);
-    if (!failed) await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+    if (!failed) await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug, at: Date.now() });
     if (!failed && isMade(slug)) await ctx.scheduler.runAfter(0, internal.work.settle, { slug });
   },
 });
@@ -627,8 +627,8 @@ export const ready = internalQuery({
 });
 
 export const advance = internalAction({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }): Promise<void> => {
+  args: { slug: v.string(), at: v.optional(v.number()) },
+  handler: async (ctx, { slug, at }): Promise<void> => {
     const made = isMade(slug);
     if (made && (await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
     const items = await ctx.runQuery(internal.hedra.ready, { slug });
@@ -643,7 +643,7 @@ export const advance = internalAction({
       // Nobody watches a family's job by hand. The cap or a refused item ends it, so the waiting
       // screen can say so. Anything else (a busy Hedra, another run sending the same item) is
       // tried again shortly, until the job is made or its stall timer ends it.
-      if (!(await ctx.runMutation(internal.work.advancing, { slug }))) return;
+      if (!(await ctx.runMutation(internal.work.advancing, { slug, at }))) return;
       try {
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
@@ -656,7 +656,7 @@ export const advance = internalAction({
         if (text.startsWith(UNPRICED)) {
           // A second sender that work.stall started may have reserved this item meanwhile. It
           // owns the item now, and its own answer decides.
-          if (await ctx.runMutation(internal.hedra.unpriced, { slug, name: item.name })) return;
+          if (await ctx.runMutation(internal.hedra.unpriced, { slug, name: item.name, at })) return;
           continue;
         }
         if (
@@ -675,13 +675,16 @@ export const advance = internalAction({
 });
 
 /**
- * Ends a family's job on an estimate Hedra will not give, and says whether it did. It does not
- * when another run reserved the same item meanwhile.
+ * Ends a family's job on an estimate Hedra will not give, and says whether this step should stop.
+ * It leaves the job alone when another run reserved the same item meanwhile, or when work.stall
+ * started a newer step after this one was scheduled: that step's own answer decides.
  */
 export const unpriced = internalMutation({
-  args: { slug: v.string(), name: v.string() },
-  handler: async (ctx, { slug, name }) => {
+  args: { slug: v.string(), name: v.string(), at: v.optional(v.number()) },
+  handler: async (ctx, { slug, name, at }) => {
     if (await byName(ctx, name)) return false;
+    const row = await madeRow(ctx, slug);
+    if (row && replaced(row, at)) return true;
     await failMade(ctx, slug);
     return true;
   },

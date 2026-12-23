@@ -16,7 +16,7 @@ import { capRoom, MAX_TRIES, planFor, POLL_MS, RETRY_MS } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
 import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
-import { failMade, hashOf, madeOf, madeRow, ownedBy, wasErased } from "./workStore";
+import { failMade, hashOf, madeOf, madeRow, ownedBy, replaced, wasErased } from "./workStore";
 import { ERASED } from "./text";
 import { reportFailure } from "./report";
 
@@ -173,23 +173,27 @@ export const written = internalMutation({
   handler: async (ctx, { slug, job, spec }) => {
     const row = await madeRow(ctx, slug);
     if (row?.status !== "writing") return;
+    const now = Date.now();
     await ctx.db.patch("madeJobs", row._id, {
       status: "making",
       job,
       spec,
       words: "",
-      advancedAt: Date.now(),
+      advancedAt: now,
     });
-    await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+    await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug, at: now });
   },
 });
 
-/** The step that sends the pictures takes its next item: still making, and seen working now. */
+/**
+ * The step that sends the pictures takes its next item: still making, and seen working now. A
+ * step scheduled (at) before work.stall started a newer one was only late: it stops here.
+ */
 export const advancing = internalMutation({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
+  args: { slug: v.string(), at: v.optional(v.number()) },
+  handler: async (ctx, { slug, at }) => {
     const row = await madeRow(ctx, slug);
-    if (row?.status !== "making") return false;
+    if (row?.status !== "making" || replaced(row, at)) return false;
     await ctx.db.patch("madeJobs", row._id, { advancedAt: Date.now() });
     return true;
   },
@@ -251,22 +255,22 @@ export const stall = internalMutation({
     // starts the next step) and no retry has run: the step that sends the next item died. A
     // quiet spell, never a moment, so a restart never lands beside a step still asking Hedra for
     // a price, which could fail the job on an answer the other step was about to beat.
+    // A slow Hedra is not a stuck one: while an item is out, one finished lately or a retry
+    // waits, it is given more time, and a step that died meanwhile is started again too.
+    const lately = now - STALL_MS / 3;
+    const recent = items.some((job) => (job.doneAt ?? 0) > lately);
+    const alive = now < row.at + STALL_MS || recent || (row.retryAt ?? 0) > lately;
     const last = Math.max(
       row.advancedAt ?? 0,
       row.retryAt ?? 0,
       ...items.map((job) => job.doneAt ?? 0),
     );
-    if (!out && last < now - QUIET_MS && now < row.at + STALL_MS) {
-      await ctx.db.patch("madeJobs", row._id, { advancedAt: now });
-      await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+    if (!out && alive && last < now - QUIET_MS) {
+      await ctx.db.patch("madeJobs", row._id, { advancedAt: now, restartAt: now });
+      await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug, at: now });
       return void (await watch());
     }
-    // A slow Hedra is not a stuck one: while an item is out, one finished lately or a retry
-    // waits, it is given more time.
-    const lately = now - STALL_MS / 3;
-    const recent = items.some((job) => (job.doneAt ?? 0) > lately);
-    if (now < row.at + STALL_MS || out || recent || (row.retryAt ?? 0) > lately)
-      return void (await watch());
+    if (out || alive) return void (await watch());
     await failMade(ctx, slug);
   },
 });
@@ -277,8 +281,9 @@ export const retryLater = internalMutation({
   handler: async (ctx, { slug }) => {
     const row = await madeRow(ctx, slug);
     if (row?.status !== "making" || (row.retryAt ?? 0) > Date.now()) return;
-    await ctx.db.patch("madeJobs", row._id, { retryAt: Date.now() + RETRY_MS });
-    await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug });
+    const now = Date.now();
+    await ctx.db.patch("madeJobs", row._id, { retryAt: now + RETRY_MS });
+    await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug, at: now });
   },
 });
 
