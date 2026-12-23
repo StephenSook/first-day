@@ -1,6 +1,16 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { garden } from "../jobs/garden";
 import { start } from "./start";
+
+/**
+ * Where something sits on the page, not on the screen. The glide back to the top after the last
+ * step can still be moving when the film starts, which moves everything on the screen at once.
+ */
+const onPage = (thing: Locator) =>
+  thing.evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect();
+    return { y: top + scrollY, height };
+  });
 
 /** Clips play ten times faster, so a step is over in about a second. */
 const hurry = (page: Page) =>
@@ -169,16 +179,16 @@ for (const [size, said] of [
     const theirs = page.locator(".film-words").filter({ hasText: said.slice(0, 24) });
     await expect(theirs).toBeVisible({ timeout: 20_000 });
     const picture = page.locator(".row-scene .picture");
-    const [words, frame] = [await theirs.boundingBox(), await picture.boundingBox()];
+    const [words, frame] = [await onPage(theirs), await onPage(picture)];
     // His head starts about a tenth of the way down the picture.
-    expect(words!.y + words!.height).toBeLessThanOrEqual(frame!.y + frame!.height * 0.08);
+    expect(words.y + words.height).toBeLessThanOrEqual(frame.y + frame.height * 0.08);
 
     // A later step's caption (clips run fast here, so any later one).
     await expect(page.locator(".film-words")).not.toContainText(said.slice(0, 24), {
       timeout: 20_000,
     });
     await expect(page.locator(".film-words")).toBeVisible();
-    expect((await picture.boundingBox())!.y).toBeCloseTo(frame!.y, 0);
+    expect((await onPage(picture)).y).toBeCloseTo(frame.y, 0);
   });
 }
 
