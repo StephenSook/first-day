@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bread } from "../jobs/bread";
 import { fence } from "../jobs/fence";
@@ -10,7 +11,9 @@ import type { Visit } from "./useVisit";
 const { get, erased, write, media, texting, ask, spoken, made } = vi.hoisted(() => ({
   /** The job of their own: whether the door is open, how it is coming, and the job itself. */
   made: {
-    door: vi.fn<(now: number) => { open: boolean; again: number | null } | undefined>(),
+    door: vi.fn<
+      (now: number) => { open: boolean; again: number | null; next: number | null } | undefined
+    >(),
     status: vi.fn<(token: string) => unknown>(),
     job: vi.fn<(slug: string) => unknown>(),
   },
@@ -74,7 +77,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
 
 beforeEach(() => {
-  made.door.mockReturnValue({ open: false, again: null });
+  made.door.mockReturnValue({ open: false, again: null, next: null });
   made.status.mockReturnValue(null);
   get.mockReturnValue(null);
   erased.mockReturnValue(false);
@@ -650,28 +653,73 @@ describe("a job of their own", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
-  test("says when the door opens again, today or tomorrow, from the page's own minute", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 11, 23, 13, 20, 30));
-    const minute = new Date(2026, 11, 23, 13, 20).getTime();
-    const at = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    const later = new Date(2026, 11, 23, 15, 40);
-    made.door.mockReturnValue({ open: false, again: later.getTime() });
-    const page = render(<App />);
-    expect(made.door).toHaveBeenCalledWith(minute);
+  describe("when it is shut for the day", () => {
     const shut = "He can't learn a new job right now.";
-    expect(screen.getByText(`${shut} Try again after ${at(later)}.`)).toBeTruthy();
-    const morning = new Date(2026, 11, 24, 9, 5);
-    made.door.mockReturnValue({ open: false, again: morning.getTime() });
-    page.rerender(<App />);
-    expect(screen.getByText(`${shut} Try again tomorrow after ${at(morning)}.`)).toBeTruthy();
-    // At the next minute it asks again with the new time, and an open door takes a job.
-    made.door.mockReturnValue({ open: true, again: null });
-    act(() => vi.advanceTimersByTime(60 * 1000));
-    expect(made.door).toHaveBeenLastCalledWith(minute + 60 * 1000);
-    expect(screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.").disabled).toBe(
-      false,
-    );
+    const at = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const box = () => screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.");
+    const shutUntil = (date: Date) => ({
+      open: false,
+      again: date.getTime(),
+      next: date.getTime(),
+    });
+    const fakeClock = () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 11, 23, 13, 20, 30));
+    };
+
+    test("says when it opens, and asks again then with the page's own minute", () => {
+      fakeClock();
+      const later = new Date(2026, 11, 23, 15, 40);
+      made.door.mockReturnValue(shutUntil(later));
+      render(<App />);
+      expect(made.door).toHaveBeenCalledWith(new Date(2026, 11, 23, 13, 20).getTime());
+      expect(screen.getByText(`${shut} Try again after ${at(later)}.`)).toBeTruthy();
+      expect(box().disabled).toBe(true);
+      // Nothing is asked again before that time.
+      act(() => vi.advanceTimersByTime(later.getTime() - Date.now() - 2000));
+      expect(made.door).not.toHaveBeenCalledWith(later.getTime());
+      made.door.mockReturnValue({ open: true, again: null, next: null });
+      act(() => vi.advanceTimersByTime(4000));
+      expect(made.door).toHaveBeenLastCalledWith(later.getTime());
+      expect(box().disabled).toBe(false);
+    });
+
+    test("names tomorrow, or the day, when it opens after today", () => {
+      fakeClock();
+      const morning = new Date(2026, 11, 24, 9, 5);
+      made.door.mockReturnValue(shutUntil(morning));
+      const page = render(<App />);
+      expect(screen.getByText(`${shut} Try again tomorrow after ${at(morning)}.`)).toBeTruthy();
+      const monday = new Date(2026, 11, 28, 0, 5);
+      made.door.mockReturnValue(shutUntil(monday));
+      page.rerender(<App />);
+      const day = monday.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+      expect(screen.getByText(`${shut} Try again ${day}, after ${at(monday)}.`)).toBeTruthy();
+    });
+
+    test("keeps the last answer on screen while a newer one loads", () => {
+      const later = new Date(Date.now() + 60 * 60 * 1000);
+      made.door.mockReturnValue(shutUntil(later));
+      const page = render(<App />);
+      made.door.mockReturnValue(undefined);
+      page.rerender(<App />);
+      expect(box().disabled).toBe(true);
+      expect(screen.getByText(new RegExp(`^${shut} Try again`))).toBeTruthy();
+    });
+
+    test("shows what the door says now over an older refusal", async () => {
+      made.door.mockReturnValue({ open: true, again: null, next: null });
+      const page = render(<App />);
+      fireEvent.change(box(), { target: { value: "fixing bikes" } });
+      write.mockRejectedValueOnce(new ConvexError("He can't learn a new job today."));
+      await act(async () => fireEvent.click(button("Teach him")));
+      expect(screen.getByText("He can't learn a new job today.")).toBeTruthy();
+      const later = new Date(Date.now() + 60 * 60 * 1000);
+      made.door.mockReturnValue(shutUntil(later));
+      page.rerender(<App />);
+      expect(screen.queryByText("He can't learn a new job today.")).toBeNull();
+      expect(screen.getByText(new RegExp(`^${shut} Try again`))).toBeTruthy();
+    });
   });
 
   test("holds its place while the backend answers, and sends nothing until it has", async () => {
@@ -688,7 +736,7 @@ describe("a job of their own", () => {
     await act(async () => fireEvent.click(button("Teach him")));
     expect(write).not.toHaveBeenCalled();
     // The same box, with the same words, once the door is open.
-    made.door.mockReturnValue({ open: true, again: null });
+    made.door.mockReturnValue({ open: true, again: null, next: null });
     made.status.mockReturnValue(null);
     page.rerender(<App />);
     expect(screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.")).toBe(box);
@@ -698,7 +746,7 @@ describe("a job of their own", () => {
   });
 
   test("is asked for in a few words, with the visit's key", async () => {
-    made.door.mockReturnValue({ open: true, again: null });
+    made.door.mockReturnValue({ open: true, again: null, next: null });
     render(<App />);
     expect(screen.getByText(/goes to AssemblyAI's LLM Gateway to write his steps/)).toBeTruthy();
     const box = screen.getByLabelText("Their job isn't here? Type it.");

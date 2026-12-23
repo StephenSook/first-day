@@ -53,12 +53,16 @@ const QUIET_MS = 5 * 60 * 1000;
  * read changes nothing, and it never opens a door the usual number keeps shut.
  */
 function perDay(now: number) {
+  const n = usual();
+  const more = moreDays();
+  return n && more && more.from <= now && now < more.until ? more.n : n;
+}
+
+/** The usual number a day (HEDRA_MADE_PER_DAY), or 0 when it is unset or a key is missing. */
+function usual() {
   const raw = process.env.HEDRA_MADE_PER_DAY?.trim() ?? "";
   const n = /^\d+$/.test(raw) ? Number(raw) : 0;
-  if (!n || !process.env.HEDRA_API_KEY?.trim() || !process.env.ASSEMBLYAI_API_KEY?.trim()) return 0;
-  const more = moreDays();
-  if (!more) return n;
-  return more.from <= now && now < more.until ? more.n : n;
+  return n && process.env.HEDRA_API_KEY?.trim() && process.env.ASSEMBLYAI_API_KEY?.trim() ? n : 0;
 }
 
 /** The days set aside for more (HEDRA_MADE_PER_DAY_MORE), or null when it cannot be read. */
@@ -79,17 +83,20 @@ function utc(text: string) {
     : NaN;
 }
 
-type Door = { open: boolean; again: number | null };
-const SHUT: Door = { open: false, again: null };
+type Door = { open: boolean; again: number | null; next: number | null };
+const SHUT: Door = { open: false, again: null, next: null };
 
 /**
  * Whether a new made job fits the number a day and the cap at `now`, holding every one not yet
- * made. When the number a day is all that keeps it out, `again` is the first minute a place frees
- * up (an old job leaves the day, or the days set aside for more begin). The cap and missing keys
- * give no time: nothing on a clock reopens those.
+ * made. When the number a day is all that keeps it out, `again` is the first whole minute at which
+ * one fits (an old job leaves the day, or the days set aside for more begin or end). The cap and
+ * missing keys give no time: nothing on a clock reopens those. `next` is the next time the answer
+ * can change with no new data: `again` when shut, the next edge of the days set aside for more
+ * when open (a place freeing up never shuts an open door), or null.
  */
 async function door(ctx: QueryCtx, now: number): Promise<Door> {
-  if (!perDay(now) && !moreDays()) return SHUT;
+  const usualN = usual();
+  if (!usualN) return SHUT;
   let held = 1;
   for (const status of ["writing", "making"] as const) {
     const rows = await ctx.db
@@ -99,33 +106,40 @@ async function door(ctx: QueryCtx, now: number): Promise<Door> {
     held += rows.length;
   }
   if (!(await capRoom(ctx, held * JOB_HOLD_USD))) return SHUT;
-  const most = Math.max(perDay(now), moreDays()?.n ?? 0);
+  const more = moreDays();
+  // The newest jobs of the day, as many as the largest number a day: when there are more, that
+  // many are still in the day at every later time, so the count is exact wherever it matters.
   const day = await ctx.db
     .query("madeJobs")
     .withIndex("by_at", (q) => q.gt("at", now - DAY))
-    .take(Math.max(50, most));
-  const fits = (t: number) => {
-    const n = perDay(t);
-    return n > 0 && day.filter(({ at }) => at > t - DAY).length < n;
-  };
-  if (fits(now)) return { open: true, again: null };
-  const more = moreDays();
-  const later = [...day.map(({ at }) => at + DAY), ...(more ? [more.from, more.until] : [])]
+    .order("desc")
+    .take(Math.max(usualN, more?.n ?? 0));
+  const fits = (t: number) => day.filter(({ at }) => at > t - DAY).length < perDay(t);
+  const edges = more ? [more.from, more.until].filter((t) => t > now) : [];
+  if (fits(now)) return { open: true, again: null, next: edges.length ? Math.min(...edges) : null };
+  // The answer changes only at these times, so the first whole minute that fits is one of them,
+  // rounded up; each is checked after rounding, since the days set aside for more can end first.
+  const minutes = [...day.map(({ at }) => at + DAY), ...edges]
     .filter((t) => t > now)
+    .map((t) => Math.ceil(t / MINUTE) * MINUTE)
     .sort((a, b) => a - b);
-  const at = later.find(fits);
-  return { open: false, again: at === undefined ? null : Math.ceil(at / MINUTE) * MINUTE };
+  const again = minutes.find(fits) ?? null;
+  return { open: false, again, next: again };
 }
 
 /**
  * Whether the first screen offers a job of their own, and when it will again. The page sends its
- * own clock, rounded to the minute: a query that read the clock itself would not run again as
+ * own clock and asks again at `next`: a query that read the clock itself would not run again as
  * time passed, so a door the day had reopened would stay shut on screen. Starting a job checks
  * again with the server's own time, so a wrong clock on the page changes only what it shows.
  */
 export const doorAt = query({
   args: { now: v.number() },
-  returns: v.object({ open: v.boolean(), again: v.union(v.number(), v.null()) }),
+  returns: v.object({
+    open: v.boolean(),
+    again: v.union(v.number(), v.null()),
+    next: v.union(v.number(), v.null()),
+  }),
   handler: (ctx, { now }) => (Number.isFinite(now) ? door(ctx, now) : SHUT),
 });
 

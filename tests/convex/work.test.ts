@@ -194,10 +194,13 @@ describe("the door to a job of their own", () => {
         }),
       );
 
+    const shutTill = (again: number) => ({ open: false, again, next: again });
+
     test("is open with no time when there is room", async () => {
       expect(await start().query(api.work.doorAt, { now: NOW })).toEqual({
         open: true,
         again: null,
+        next: null,
       });
     });
 
@@ -208,9 +211,13 @@ describe("the door to a job of their own", () => {
       await madeAt(t, first);
       await madeAt(t, NOW - 60 * 60 * 1000);
       const again = Math.ceil((first + DAY) / MINUTE) * MINUTE;
-      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({ open: false, again });
-      // The page's own minute changes the answer: at that minute the door is open.
-      expect(await t.query(api.work.doorAt, { now: again })).toEqual({ open: true, again: null });
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual(shutTill(again));
+      // The page's own time changes the answer: at that minute the door is open.
+      expect(await t.query(api.work.doorAt, { now: again })).toEqual({
+        open: true,
+        again: null,
+        next: null,
+      });
       // Starting a job reads the server's clock, not the page's.
       vi.setSystemTime(again - MINUTE);
       await expect(
@@ -227,10 +234,36 @@ describe("the door to a job of their own", () => {
       const t = start();
       await madeAt(t, NOW - 2 * 60 * 60 * 1000);
       await madeAt(t, NOW - 60 * 60 * 1000);
-      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({
-        open: false,
-        again: Date.UTC(2026, 11, 23, 18, 30, 0),
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual(
+        shutTill(Date.UTC(2026, 11, 23, 18, 30, 0)),
+      );
+      // Open during them, it asks again when they end, when the number may drop.
+      expect(await t.query(api.work.doorAt, { now: Date.UTC(2026, 11, 24, 12, 0, 0) })).toEqual({
+        open: true,
+        again: null,
+        next: Date.UTC(2026, 11, 25, 5, 0, 0),
       });
+    });
+
+    // Codex, PR 49: a place freed a moment before the days set aside for more end rounds up to
+    // their end, when the usual number is back and the door is shut again.
+    test("checks each minute after rounding up, past the end of the days set aside for more", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T12:00:00Z 2026-12-23T18:30:00Z");
+      const t = start();
+      for (const leaves of ["18:29:10", "18:30:00", "20:00:00", "21:00:00"])
+        await madeAt(t, Date.parse(`2026-12-23T${leaves}Z`) - DAY);
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual(
+        shutTill(Date.UTC(2026, 11, 23, 20, 0, 0)),
+      );
+    });
+
+    // Codex, PR 49: more of the day's jobs than were read made the oldest ones look like all of them.
+    test("counts from the newest jobs, however many the day holds", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      const t = start();
+      for (let i = 1; i <= 52; i += 1) await madeAt(t, NOW + i * MINUTE - DAY);
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual(shutTill(NOW + 51 * MINUTE));
     });
 
     test.each([
@@ -244,7 +277,11 @@ describe("the door to a job of their own", () => {
       await madeAt(t, NOW - 2 * 60 * 60 * 1000);
       await madeAt(t, NOW - 60 * 60 * 1000);
       vi.stubEnv(name, value);
-      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({ open: false, again: null });
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({
+        open: false,
+        again: null,
+        next: null,
+      });
     });
   });
 
