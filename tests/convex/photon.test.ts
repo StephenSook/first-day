@@ -325,6 +325,20 @@ test("a repeat ask returns the same code and line without changing the seat", as
   await checkRows(t);
 });
 
+test("a repeat ask with under a minute left gets a new code, never a promise of a minute", async () => {
+  const t = await start();
+  const first = await ask(t);
+  vi.advanceTimersByTime(29 * minute + 40_000);
+  const again = await ask(t, handle);
+  // Twenty seconds would read as "within 1 minute" and run out before a text could arrive.
+  expect(again).toEqual({ line, code: expect.stringMatching(/^\d{4}$/), minutes: 30 });
+  expect(again.code).not.toBe(first.code);
+  const held = await seats(t);
+  expect(held.map((s) => s.code).sort()).toEqual([first.code, again.code].sort());
+  expect(new Set(held.map((s) => s.assignmentId))).toEqual(new Set(["asg_1"]));
+  await checkRows(t);
+});
+
 function firstPage() {
   for (let i = 0; i < 100; i++) {
     const id = "other_" + i;

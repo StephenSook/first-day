@@ -50,7 +50,8 @@ export function messageTime(createdAt: unknown, timestamp: string | null) {
 declare const process: { env: Record<string, string | undefined> };
 
 const SEATS = 20;
-const HALF_HOUR = 30 * 60_000;
+const MINUTE = 60_000;
+const HALF_HOUR = 30 * MINUTE;
 const BUSY = "Texting is busy. Please try again later.";
 
 export function photonApi() {
@@ -153,7 +154,9 @@ export const claim = internalMutation({
     const open = live.filter((s) => !s.sent);
     // A create is still in progress. Only one action can bind the line.
     if (seats.some((s) => !s.assignmentId)) throw new ConvexError(BUSY);
-    const same = open.find((s) => s.filmKey === filmKey);
+    // The screen counts down in whole minutes, so a code with under a minute left is not offered
+    // again: it gets a new one, and the old one still works for the seconds it has.
+    const same = open.find((s) => s.filmKey === filmKey && s.expiresAt - now >= MINUTE);
     const code = same?.code ?? codes.find((c) => !live.some((s) => s.code === c));
     if (!code) throw new ConvexError(BUSY);
     if (same) {
@@ -164,7 +167,7 @@ export const claim = internalMutation({
         code,
         repeat: true,
         // Round down: the screen must never promise more time than the code has.
-        minutes: Math.max(1, Math.floor((same.expiresAt - now) / 60_000)),
+        minutes: Math.floor((same.expiresAt - now) / MINUTE),
       };
     }
 
