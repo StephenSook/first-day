@@ -125,20 +125,29 @@ test("a whole visit: five corrections, the film, the card and the link", async (
   expect(errors).toEqual([]);
 });
 
-test("two screens show the same moment", async ({ page, browser }) => {
+test("two screens show the same moment", async ({ page, browser, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await hurry(page);
   await start(page);
   await page.getByRole("button", { name: "Two screens" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img")).toHaveAttribute("src", /^data:image\/svg\+xml,/);
   await shot(page, "8-two-screens");
-  await page.getByRole("button", { name: "Close" }).click();
-  const keys = await page.evaluate(() => JSON.parse(localStorage.getItem("first-day")!));
+  // The second screen opens the very link the dialog hands out, not one the test builds.
+  await dialog.getByRole("button", { name: "Copy the link" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Link copied");
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(link).origin).toBe(new URL(page.url()).origin);
+  const token = /#with=([\w-]+)\./.exec(link)?.[1] ?? "";
+  expect(token).not.toBe("");
+  await dialog.getByRole("button", { name: "Close" }).click();
 
   const phone = await (await browser.newContext()).newPage();
   await hurry(phone);
-  await phone.goto(`/#with=${keys.token}.${keys.filmKey}`);
+  await phone.goto(link);
   await expect(phone.getByText(garden.steps[0].doing)).toBeVisible();
-  expect(phone.url()).not.toContain(keys.token);
+  expect(phone.url()).not.toContain(token);
   await phone.getByRole("button", { name: garden.steps[0].taps[0] }).click();
   await expect(page.getByLabel("His notebook")).toContainText(garden.steps[0].taps[0]);
   await expect(page.locator(".says")).toContainText(garden.steps[1].doing, { timeout: 15_000 });
