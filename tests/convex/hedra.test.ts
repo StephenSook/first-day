@@ -540,11 +540,12 @@ test.each([
 
 test("a download that is not a picture or a clip is retried, not stored", async () => {
   const { t, id } = await sent();
-  fetchMock
-    .mockResolvedValueOnce(complete("a"))
-    .mockResolvedValueOnce(
-      new Response("<html>Service busy</html>", { headers: { "content-type": "text/html" } }),
-    );
+  fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(
+    // As long as a real file, so the first bytes alone turn it away.
+    new Response("<html>Service busy</html>".padEnd(MIN_MEDIA_BYTES, " "), {
+      headers: { "content-type": "text/html" },
+    }),
+  );
   await t.action(hedra.poll, { id, tries: 0 });
   expect(await t.query(hedra.get, { id })).toMatchObject({ status: "sent" });
   expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toEqual([]);
