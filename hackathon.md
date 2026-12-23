@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 and claude-haiku-4-5 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T21:13:57Z
+- **Last updated:** 2026-12-23T23:28:01Z
 
 ## Partner evidence
 
@@ -156,3 +156,10 @@ for, the film link carries one line per step, and `/made` keeps counting a made 
 nightly erase. A typed job is one a day per caller. When the writer turns one down before anything
 reaches Hedra, Try another job names a new one in its place (`convex/visits.ts`, `convex/listen.ts`,
 `convex/hedra.ts`, `convex/work.ts`).
+
+### 2026-12-23 - live check on d292b03
+
+A second live typed job, fixing a bike chain, on a test visit erased after: all 21 were drawn 3.9
+minutes after the first was sent, and Hedra charged $2.77. The bike stands upright in 10 of the 11
+pictures; the other is his mistake on step one. axe found no WCAG A or AA problem on four live
+screens: the typed job form, practising, the ready card and the finale (`docs/second-typed-job.json`).

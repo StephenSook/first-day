@@ -1,0 +1,206 @@
+{
+  "what": "The second job typed into the live app (wary-mule-300), 2026-12-23, on a test visit that was played to the end and then erased with Erase all of it. Read from the hedraJobs table on prod after it was ready. Typed words: fixing a bike chain.",
+  "pictures": 11,
+  "clips": 10,
+  "charged_usd": 2.76585,
+  "minutes_first_send_to_last_done": 3.9,
+  "bike_upright_pictures": 10,
+  "bike_upright_note": "The bike stands upright in 10 of the 11 pictures. The other, 1-flip-wrong, is his mistake on step 1, which the family fixes with Keep the bike upright. Checked by looking at each picture.",
+  "axe": {
+    "tool": "@axe-core/playwright 4.14.1",
+    "tags": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"],
+    "screens": [
+      {
+        "screen": "typed job form",
+        "violations": 0,
+        "passes": 23
+      },
+      {
+        "screen": "practising",
+        "violations": 0,
+        "passes": 24
+      },
+      {
+        "screen": "ready card",
+        "violations": 0,
+        "passes": 16
+      },
+      {
+        "screen": "finale with the texting form",
+        "violations": 0,
+        "passes": 29
+      }
+    ]
+  },
+  "page_errors": 0,
+  "items": [
+    {
+      "item": "0-start",
+      "model": "nano-banana-3",
+      "estimate": 0.066622,
+      "cost": 0.066622,
+      "sentAt": 1798067923361,
+      "doneAt": 1798067939834
+    },
+    {
+      "item": "1-flip-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.068408,
+      "cost": 0.068408,
+      "sentAt": 1798067940477,
+      "doneAt": 1798067956929
+    },
+    {
+      "item": "1-flip-right",
+      "model": "nano-banana-3",
+      "estimate": 0.07012,
+      "cost": 0.07012,
+      "sentAt": 1798067957540,
+      "doneAt": 1798067973980
+    },
+    {
+      "item": "clip-1-flip-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798067958226,
+      "doneAt": 1798067969689
+    },
+    {
+      "item": "2-clean-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070075,
+      "cost": 0.070075,
+      "sentAt": 1798067974582,
+      "doneAt": 1798067991056
+    },
+    {
+      "item": "clip-1-flip-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798067975290,
+      "doneAt": 1798067986700
+    },
+    {
+      "item": "2-clean-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070085,
+      "cost": 0.070085,
+      "sentAt": 1798067991696,
+      "doneAt": 1798068008132
+    },
+    {
+      "item": "clip-2-clean-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798067992335,
+      "doneAt": 1798068003747
+    },
+    {
+      "item": "3-place-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070076,
+      "cost": 0.070076,
+      "sentAt": 1798068008775,
+      "doneAt": 1798068030447
+    },
+    {
+      "item": "clip-2-clean-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068009525,
+      "doneAt": 1798068021014
+    },
+    {
+      "item": "3-place-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070093,
+      "cost": 0.070093,
+      "sentAt": 1798068031052,
+      "doneAt": 1798068047549
+    },
+    {
+      "item": "clip-3-place-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068031801,
+      "doneAt": 1798068049344
+    },
+    {
+      "item": "4-tension-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070085,
+      "cost": 0.070085,
+      "sentAt": 1798068048155,
+      "doneAt": 1798068074953
+    },
+    {
+      "item": "clip-3-place-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068048944,
+      "doneAt": 1798068060424
+    },
+    {
+      "item": "4-tension-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070102,
+      "cost": 0.070102,
+      "sentAt": 1798068075631,
+      "doneAt": 1798068092082
+    },
+    {
+      "item": "clip-4-tension-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068076470,
+      "doneAt": 1798068087936
+    },
+    {
+      "item": "5-test-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070061,
+      "cost": 0.070061,
+      "sentAt": 1798068092723,
+      "doneAt": 1798068109255
+    },
+    {
+      "item": "clip-4-tension-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068093514,
+      "doneAt": 1798068110114
+    },
+    {
+      "item": "5-test-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070123,
+      "cost": 0.070123,
+      "sentAt": 1798068109909,
+      "doneAt": 1798068147167
+    },
+    {
+      "item": "clip-5-test-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068110550,
+      "doneAt": 1798068127183
+    },
+    {
+      "item": "clip-5-test-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1798068147904,
+      "doneAt": 1798068159375
+    }
+  ]
+}
