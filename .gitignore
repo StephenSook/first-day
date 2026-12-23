@@ -52,3 +52,6 @@ scripts/out/*
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Local film working files (captures, cuts, voice takes). The finished film is on YouTube.
+film/
