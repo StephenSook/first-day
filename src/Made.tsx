@@ -33,7 +33,7 @@ export function MadePage() {
           The one exception is a job a family types in on the first screen. Before that visit
           starts, AssemblyAI&apos;s LLM Gateway writes its five steps and Hedra draws them.{" "}
           <span style={asked ? undefined : { visibility: "hidden" }}>
-            So far {asked?.jobs ?? 0} asked for, {asked?.ready ?? 0} made,{" "}
+            So far {asked?.jobs ?? 0} asked for, {asked?.made ?? 0} made,{" "}
             {dollars(asked?.dollars ?? 0)} charged by Hedra.
           </span>
         </p>

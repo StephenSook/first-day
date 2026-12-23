@@ -14,6 +14,12 @@ export const MAX_ASK = 60;
 
 const STEPS = 5;
 
+/**
+ * The pictures and clips in a family's job (planFor in hedra.ts): a first picture, then for each
+ * step a wrong and a right picture and a wrong and a right clip.
+ */
+export const MADE_ITEMS = 1 + 4 * STEPS;
+
 /** Straight quotes, commas and hyphens, so made text reads like the rest of the app. */
 export function plainText(text: string) {
   return text

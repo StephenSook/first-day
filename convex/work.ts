@@ -15,7 +15,7 @@ import { callerGroup } from "./caller";
 import { capRoom, MAX_TRIES, planFor, POLL_MS, RETRY_MS } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
-import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
+import { askFrom, checkMade, MADE_ITEMS, Refused, writerRequest } from "./workSpec";
 import { failMade, hashOf, madeOf, madeRow, ownedBy, replaced, wasErased } from "./workStore";
 import { ERASED } from "./text";
 import { reportFailure } from "./report";
@@ -611,7 +611,7 @@ export const sweepFiles = internalMutation({
 /** Made jobs and what Hedra charged for them, for /made. No words, titles or links. */
 export const tally = query({
   args: {},
-  returns: v.object({ jobs: v.number(), ready: v.number(), dollars: v.number() }),
+  returns: v.object({ jobs: v.number(), made: v.number(), dollars: v.number() }),
   handler: async (ctx) => {
     // Erased jobs count: they were asked for and paid for.
     const rows = await ctx.db.query("madeJobs").take(500);
@@ -620,10 +620,17 @@ export const tally = query({
       .withIndex("by_name", (q) => q.gte("name", "made-").lt("name", "made."))
       .take(5000);
     const dollars = charged.reduce((sum, job) => sum + (job.cost ?? 0), 0);
-    return {
-      jobs: rows.length,
-      ready: rows.filter((row) => row.status === "ready").length,
-      dollars: Math.round(dollars * 100) / 100,
-    };
+    // Erasing keeps each Hedra row's name and status, so a job whose every picture and clip came
+    // back still counts as made after the family erased it.
+    const back = new Map<string, number>();
+    for (const job of charged)
+      if (job.status === "done") {
+        const slug = job.name.slice(0, job.name.indexOf("/"));
+        back.set(slug, (back.get(slug) ?? 0) + 1);
+      }
+    const made = rows.filter(
+      (row) => row.status === "ready" || (back.get(row.slug) ?? 0) >= MADE_ITEMS,
+    ).length;
+    return { jobs: rows.length, made, dollars: Math.round(dollars * 100) / 100 };
   },
 });

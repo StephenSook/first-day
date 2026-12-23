@@ -6,7 +6,7 @@ import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
 import { POLL_MS, RETRY_MS } from "../../convex/hedra";
 import { KEEP_MADE_DAYS, MAX_MS, STALL_MS, WATCH_MS, WRITE_MS } from "../../convex/work";
-import { EXAMPLE } from "../../convex/workSpec";
+import { EXAMPLE, MADE_ITEMS } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
@@ -551,6 +551,34 @@ describe("a visit with their job", () => {
     expect(await three.query(api.work.status, { token: keys(5).token })).toBeNull();
     expect(await rowOf(three, gone)).toMatchObject({ status: "erased" });
     expect(theirs).not.toBe(other);
+  });
+});
+
+describe("the totals on how he was made", () => {
+  test("a job counts as made once all its pictures and clips came back, erased or not", async () => {
+    const t = start();
+    const erased = await asked(t, 1);
+    await madeAll(t, erased);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    const ready = await asked(t, 2);
+    const names = await madeAll(t, ready);
+    expect(names).toHaveLength(MADE_ITEMS);
+    const two = start();
+    const half = await asked(two, 3);
+    const planned = await madeAll(two, half);
+    // Erased with only some of its items back, it was asked for and charged, never made.
+    await two.run(async (ctx) => {
+      for (const name of planned.slice(5)) {
+        const row = await ctx.db
+          .query("hedraJobs")
+          .withIndex("by_name", (q) => q.eq("name", name))
+          .unique();
+        await ctx.db.delete("hedraJobs", row!._id);
+      }
+    });
+    await two.mutation(api.visits.erase, { token: keys(3).token });
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 2, made: 2, dollars: 2.1 });
+    expect(await two.query(api.work.tally, {})).toEqual({ jobs: 1, made: 0, dollars: 0.25 });
   });
 });
 
