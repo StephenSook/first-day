@@ -64,6 +64,7 @@ export default defineSchema({
       v.literal("making"),
       v.literal("ready"),
       v.literal("failed"),
+      v.literal("erased"),
     ),
     job: v.optional(v.string()),
     spec: v.optional(v.string()),

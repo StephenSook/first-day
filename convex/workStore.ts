@@ -25,6 +25,16 @@ export async function ownedBy(ctx: QueryCtx | MutationCtx, token: string) {
     .first();
 }
 
+/** Whether a family's job is still being made, so its pictures and clips may be sent. */
+export async function stillMaking(ctx: QueryCtx | MutationCtx, slug: string) {
+  return (await madeRow(ctx, slug))?.status === "making";
+}
+
+/** Whether a family's job is gone: erased, or never there. */
+export async function erasedMade(ctx: QueryCtx | MutationCtx, slug: string) {
+  return ((await madeRow(ctx, slug))?.status ?? "erased") === "erased";
+}
+
 /** The job and its picture plan, while a made job has them and has not failed. */
 export async function madeOf(ctx: QueryCtx | MutationCtx, slug: string) {
   if (!isMade(slug)) return null;

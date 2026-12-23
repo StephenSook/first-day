@@ -10,7 +10,7 @@ import {
 } from "./_generated/server";
 import type { LookSpec } from "./hedraSpecs";
 import { isMade } from "./workSpec";
-import { madeRow, specOf } from "./workStore";
+import { erasedMade, specOf, stillMaking } from "./workStore";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -184,6 +184,10 @@ export const reserve = internalMutation({
   handler: async (ctx, args) => {
     const existing = await byName(ctx, args.name);
     if (existing) return existing;
+    // A family's job that was erased or failed while this run waited is not paid for.
+    const slug = args.name.split("/")[0];
+    if (isMade(slug) && !(await stillMaking(ctx, slug)))
+      throw new ConvexError(`${slug} is not being made.`);
     const cap = capUsd();
     // No paid job is free, so a zero estimate would hold nothing for a real charge.
     if (!Number.isFinite(args.estimate) || args.estimate <= 0)
@@ -246,6 +250,8 @@ export const claim = internalMutation({
     const now = Date.now();
     if (row?.name !== name || row.status !== "reserved" || row.jobId) return null;
     if ((row.submittingUntil ?? 0) > now) return null;
+    const slug = name.split("/")[0];
+    if (isMade(slug) && !(await stillMaking(ctx, slug))) return null;
     const rows = await ctx.db.query("hedraJobs").collect();
     if (overCap(capUsd(), rows.map(held))) throw new ConvexError("over the Hedra cap");
     const lease = crypto.randomUUID();
@@ -389,7 +395,7 @@ export const finish = internalMutation({
     const failed = "error" in result;
     const slug = row.name.split("/")[0];
     // A family's job erased while this was in flight keeps the charge, never the file.
-    const gone = isMade(slug) && !(await madeRow(ctx, slug));
+    const gone = isMade(slug) && (await erasedMade(ctx, slug));
     if (gone && "storageId" in result) await ctx.storage.delete(result.storageId);
     await ctx.db.patch("hedraJobs", id, {
       ...(gone && "storageId" in result ? { assetId: result.assetId } : result),

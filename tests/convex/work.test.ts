@@ -287,7 +287,9 @@ describe("erasing", () => {
     const visit = keys(1);
     await t.mutation(api.visits.open, { ...visit, job: slug });
     await t.mutation(api.visits.erase, { token: visit.token });
-    expect(await rowOf(t, slug)).toBeNull();
+    const tombstone = await rowOf(t, slug);
+    expect(tombstone).toMatchObject({ status: "erased", owner: "", words: "" });
+    expect([tombstone?.job, tombstone?.spec]).toEqual([undefined, undefined]);
     expect(await t.query(api.hedra.media, { slug })).toBeNull();
     await t.run(async (ctx) => {
       expect(await ctx.db.system.query("_storage").collect()).toEqual([]);
@@ -306,8 +308,75 @@ describe("erasing", () => {
     const t = start();
     const slug = await asked(t);
     await t.mutation(api.visits.erase, { token: keys().token });
-    expect(await rowOf(t, slug)).toBeNull();
+    expect(await rowOf(t, slug)).toMatchObject({ status: "erased", owner: "" });
     expect(await t.query(api.work.status, { token: keys().token })).toBeNull();
+  });
+
+  test("erasing never frees a place in the day's number of jobs", async () => {
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
+    const t = start();
+    await asked(t, 1);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    expect(await t.query(api.work.open, {})).toBe(false);
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "fixing a bike" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+  });
+
+  test("an erase stops what is not sent yet, and nothing of the job is sent after it", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const reserved = (name: string) =>
+      t.run((ctx) =>
+        ctx.db.insert("hedraJobs", {
+          name,
+          model: "nano-banana-3",
+          input: '{"prompt":"words from the family"}',
+          estimate: 0.06,
+          idem: name,
+          status: "reserved",
+        }),
+      );
+    const waiting = await reserved(`${slug}/0-start`);
+    const older = await reserved(`${slug}/0-start-old-1`);
+    await t.mutation(api.visits.erase, { token: keys().token });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", waiting)).toMatchObject({
+        status: "failed",
+        error: "Erased before it was sent.",
+        input: "{}",
+        estimate: 0.06,
+      });
+      expect(await ctx.db.get("hedraJobs", older)).toMatchObject({ input: "{}" });
+    });
+    expect(
+      await t.mutation(internal.hedra.claim, { id: waiting, name: `${slug}/0-start` }),
+    ).toBeNull();
+    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
+  });
+
+  test("a stalled job sends nothing more", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", {
+        name: `${slug}/0-start`,
+        model: "nano-banana-3",
+        input: "{}",
+        estimate: 0.06,
+        idem: "x",
+        status: "reserved",
+      }),
+    );
+    await t.mutation(internal.work.stall, { slug });
+    expect(await t.mutation(internal.hedra.claim, { id, name: `${slug}/0-start` })).toBeNull();
+    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
   });
 
   test("a file that lands after the job was erased is not kept", async () => {

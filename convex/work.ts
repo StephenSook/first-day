@@ -124,7 +124,7 @@ export const status = query({
   handler: async (ctx, { token }) => {
     if (!KEY.test(token)) return null;
     const row = await ownedBy(ctx, token);
-    if (!row) return null;
+    if (!row || row.status === "erased") return null;
     const title = row.job ? (JSON.parse(row.job) as Job).title : undefined;
     const names = row.spec ? planFor(JSON.parse(row.spec) as LookSpec).map(({ name }) => name) : [];
     let done = 0;
@@ -170,7 +170,8 @@ export const failed = internalMutation({
   args: { slug: v.string(), reason: v.string() },
   handler: async (ctx, { slug, reason }) => {
     const row = await madeRow(ctx, slug);
-    if (!row || row.status === "ready" || row.status === "failed") return;
+    if (!row || row.status === "ready" || row.status === "failed" || row.status === "erased")
+      return;
     await ctx.db.patch("madeJobs", row._id, { status: "failed", reason, words: "" });
   },
 });
@@ -253,21 +254,41 @@ export const settle = internalMutation({
 
 /**
  * Erases a made job: its steps, its pictures and clips, and the prompts that carried its words to
- * Hedra. Each Hedra row keeps its name, model and price, so the cap still counts what was charged.
+ * Hedra, on every Hedra row under its name. A row not sent yet never will be. Each row keeps its
+ * name, model and price, so the cap still counts what was held or charged. The job's own row
+ * stays as an empty tombstone until the nightly sweep, so erasing never frees a place in the
+ * day's number of jobs.
  */
 async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
-  if (row.spec) {
-    for (const { name } of planFor(JSON.parse(row.spec) as LookSpec)) {
-      const job = await ctx.db
-        .query("hedraJobs")
-        .withIndex("by_name", (q) => q.eq("name", name))
-        .unique();
-      if (!job) continue;
-      if (job.storageId) await ctx.storage.delete(job.storageId);
-      await ctx.db.patch("hedraJobs", job._id, { input: "{}", storageId: undefined });
-    }
+  const rows = await ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.gte("name", `${row.slug}/`).lt("name", `${row.slug}0`))
+    .collect();
+  for (const job of rows) {
+    if (job.storageId) await ctx.storage.delete(job.storageId);
+    const unsent = job.status === "reserved" && !job.jobId;
+    await ctx.db.patch("hedraJobs", job._id, {
+      input: "{}",
+      storageId: undefined,
+      ...(unsent
+        ? {
+            status: "failed" as const,
+            error: "Erased before it was sent.",
+            doneAt: Date.now(),
+            submittingUntil: undefined,
+            lease: undefined,
+          }
+        : {}),
+    });
   }
-  await ctx.db.delete("madeJobs", row._id);
+  await ctx.db.patch("madeJobs", row._id, {
+    status: "erased",
+    owner: "",
+    words: "",
+    job: undefined,
+    spec: undefined,
+    reason: undefined,
+  });
 }
 
 /** Erases the job a visit key asked for, with everything made for it. */
@@ -289,7 +310,9 @@ export async function sweepMade(ctx: MutationCtx, keepDays: number) {
       .withIndex("by_job", (q) => q.eq("job", row.slug))
       .first();
     if (used) continue;
-    await forget(ctx, row);
+    // Out of the day's count by now, so the tombstone goes too.
+    if (row.status !== "erased") await forget(ctx, row);
+    await ctx.db.delete("madeJobs", row._id);
     gone++;
   }
   // Only a full batch of erasures asks for another run, so rows still in use never loop it.
@@ -301,6 +324,7 @@ export const tally = query({
   args: {},
   returns: v.object({ jobs: v.number(), ready: v.number(), dollars: v.number() }),
   handler: async (ctx) => {
+    // Erased jobs count: they were asked for and paid for.
     const rows = await ctx.db.query("madeJobs").take(500);
     const charged = await ctx.db
       .query("hedraJobs")
