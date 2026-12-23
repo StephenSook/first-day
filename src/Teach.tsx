@@ -126,17 +126,20 @@ export function Teach({ token, onPick }: Props) {
             ? "He can't learn that one. Try a job done with the hands."
             : "He couldn't learn it today."}
         </p>
-        <button
-          type="button"
-          className="quiet"
-          onClick={() => {
-            setWords("");
-            setTrouble(undefined);
-            setReplacing(status.slug);
-          }}
-        >
-          Try another job
-        </button>
+        {/* Only the backend knows whether the visit can name another job in this one's place. */}
+        {status.retry && (
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              setWords("");
+              setTrouble(undefined);
+              setReplacing(status.slug);
+            }}
+          >
+            Try another job
+          </button>
+        )}
       </section>
     );
 

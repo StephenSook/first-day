@@ -350,6 +350,7 @@ describe("writing the steps", () => {
       done: 0,
       total: 21,
       reason: undefined,
+      retry: false,
     });
   });
 
@@ -437,6 +438,10 @@ describe("a job the writer turned down", () => {
     const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
     await turnDown(t, first, reply);
     expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      slug: first,
+      retry: true,
+    });
     // It still holds the day's one place, so no other visit takes it.
     expect(await t.query(api.work.open, {})).toBe(false);
     // The same visit names another, from the same group of callers, and it starts.
@@ -476,10 +481,27 @@ describe("a job the writer turned down", () => {
       expect(await rowOf(t, slug)).toMatchObject({ status: "writing", asks: named });
     }
     await turnDown(t, slug);
+    // The door is open, so the visit's own count is what refuses it, and the screen knows.
+    expect(await t.query(api.work.open, {})).toBe(true);
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      retry: false,
+    });
     await expect(
       t.mutation(api.work.start, { token: keys().token, words: "one more" }),
     ).rejects.toThrow("He can't learn a new job today.");
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed" });
+  });
+
+  test("named on a later day is a new job of the day for the group of callers", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    // A visit kept from an earlier day uses the home's one job of the new day.
+    await t.mutation(api.work.start, { token: keys(1).token, words: "laying bricks" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
   });
 
   test("stays when the cap leaves no room for the next one", async () => {
@@ -497,9 +519,43 @@ describe("a job the writer turned down", () => {
     const t = start();
     const slug = await asked(t);
     await t.mutation(internal.work.failed, { slug, reason: "busy" });
-    const again = from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" });
-    expect(await again).toBe(slug);
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      status: "failed",
+      retry: false,
+    });
+    await expect(
+      from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a failed job with written steps is never named over, even with no advancedAt", async () => {
+    // Rows from before advancedAt existed could reach Hedra without it.
+    const t = start();
+    const slug = await asked(t);
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("madeJobs")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique();
+      await ctx.db.patch("madeJobs", row!._id, {
+        status: "failed",
+        reason: "busy",
+        advancedAt: undefined,
+      });
+    });
+    await expect(
+      from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("counts on /made as each job the visit named", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first);
+    await t.mutation(api.work.start, { token: keys().token, words: "laying bricks" });
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 2, made: 0, dollars: 0 });
   });
 });
 
