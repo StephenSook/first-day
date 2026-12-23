@@ -193,9 +193,10 @@ Rules:
 - fits: false if the text is not a hands-on job one man could show in five steps in one place, or if it involves weapons, violence, people's bodies, medicine, animals being hurt, alcohol, drugs, or anything unkind. Then fill the other fields with empty strings and an empty steps list.
 - title: "How to ..." in at most 8 words. task: what he is doing, lower case, finishing "while he ...", for example "plants a flower".
 - place: one fixed place with only the few things the job needs, then "Fixed wide camera, daylight." At most 60 words. Every picture is drawn from it, so name only what stays the same in all of them: never how a thing is placed, turned, filled, cut or finished, because the steps change that.
-- start: him in that place before the first step, smiling, with the things the job needs in view, before anything has been done to them.
+- start: him in that place before the first step, smiling, with the things the job needs in view, before anything has been done to them. Say plainly how the biggest thing in the job sits or stands, because every later picture keeps it that way.
 - Five steps, in the order the job is done. key: the step number, a hyphen and one lower-case word, like "1-dig".
 - Each mistake is a big, silly, harmless mix-up a child would spot: the tool upside down, the wrong object, far too much, the wrong place. Never dangerous, never gross, never mean. He is the clumsy one; nobody else is ever wrong.
+- Each picture is drawn from the one before it, so a step changes only what is in his hands or a small thing he moves. Never turn over, stand up, lay down or carry away the biggest thing in the job, in a wrong picture or a right one.
 - wrong and right: what one picture shows, in plain words a painter can draw: positions, objects, colours. No text, signs or other people in any picture.
 - wrongMove: what he does in five seconds to make the mistake, ending "Then he stops and looks at the viewer." rightMove: what he does in five seconds to put it right.
 - doing: what he says while he gets it wrong, a short question, at most 10 words. learned: what he says once he has it right, at most 8 words.
