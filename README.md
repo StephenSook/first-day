@@ -47,16 +47,17 @@ npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 
 ## How it works
 
-| What you see                                             | Where it is                                                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                                   |
-| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                                        |
-| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                         |
-| His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                                  |
-| Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged       |
-| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once |
+| What you see                                             | Where it is                                                                                                          |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                                                     |
+| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                                                          |
+| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                                           |
+| His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                                                    |
+| Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged                         |
+| A job the family types, like Dad's own                   | `convex/work.ts` asks AssemblyAI's LLM Gateway for five steps; `convex/hedra.ts` has Hedra draw them while they wait |
+| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once                   |
 
-For new jobs, the backend can make pictures and clips with Hedra under a spending cap
+For a job a family types, the backend makes its pictures and clips with Hedra under a spending cap
 (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it
 limits what the backend holds back, not Hedra's bill.
 
@@ -69,6 +70,8 @@ limits what the backend holds back, not Hedra's bill.
 - Of an erased visit it keeps only a one-way hash of each of its two keys and when it was erased,
   for about 400 days. For that time an old link or an open screen can't start a visit under those
   keys, so a film link sent earlier can't show a newer visit.
+- A job you type, with its steps, pictures and clips, goes with the visit that used it, or after
+  about 30 days if no visit did.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - To text you the film, it keeps a keyed hash of your phone number, never the number, until Photon
   frees the line. It never keeps what a text says. Photon keeps its own record of the number.

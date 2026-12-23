@@ -2,7 +2,7 @@
 
 - **Project:** First Day
 - **Event:** Build Break
-- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a sunflower, baking bread or painting a fence. Dad tells him how it's really done, and at the end the family gets a short film to send and a card to print, in Dad's words.
+- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a sunflower, baking bread or painting a fence. Or the family types in Dad's own job. Dad tells him how it's really done, and at the end the family gets a short film to send and a card to print, in Dad's words.
 - **Live app:** https://wary-mule-300.convex.site
 - **Repo:** https://github.com/StephenSook/first-day
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
@@ -11,15 +11,15 @@
 - **Partner stack:** convex, assemblyai, hedra, sentry, photon
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
-- **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra)
+- **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-22T22:01:11Z
+- **Last updated:** 2026-12-23T02:25:14Z
 
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
-- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), and his recorded voice (`scripts/make-voice.mjs`)
-- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`)
+- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
+- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
 - **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Photon:** the film link texted back on Photon's shared iMessage line. The family texts a 4-digit
   code from the last screen, and the reply goes once to that conversation. The backend keeps a keyed
@@ -29,6 +29,14 @@
 ## Log
 
 Newest first.
+
+### 2026-12-22 - a job the family types
+
+A family can type their parent's own job. The LLM Gateway writes his five steps, and Hedra draws
+them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
+typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
+were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
+A Hedra picture made the day before was gone, so a job starts from words.
 
 ### 2026-12-22 - a first-time walk
 
@@ -97,11 +105,6 @@ when they ask part way. Browser tests that fail without their fix cover the note
 newest note, turning the phone, Escape, Stop listening, error messages, the answer box and less
 motion.
 
-### 2026-12-21 - c714651 to c2ea1e7
-
-The text check also fails on words that tell somebody they were not understood, such as "say that
-again" or "wrong answer": he is always the clumsy one (`scripts/check-text.mjs`).
-
 ### 2026-12-21 - 30b569c to a187f7c
 
 The job cards land one after another, and the picked card grows into the scene (`src/entrance.ts`).
@@ -142,12 +145,6 @@ on the job it started with and refuses a job it does not know (`jobs/index.ts`, 
 `src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. The
 AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`).
 
-### 2026-12-21 - 97f9d7b
-
-Words that fail to send now have a test: the browser test refuses one send the way the server would,
-then checks the words are back in the box and the next try lands in his notebook
-(`e2e/trouble.spec.ts`). The page has a main region (`src/App.tsx`); Lighthouse accessibility was 98 before this, on phone and laptop. Backend tests moved to `tests/convex`.
-
 ### 2026-12-21 - 9bde713
 
 Put it online: public repo, Convex production deployment `wary-mule-300` with the site on Convex
@@ -165,14 +162,6 @@ it early, a clip that won't load becomes a picture so the visit goes on, an answ
 next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
 `src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
 `e2e/trouble.spec.ts`, `tests/convex/visits.test.ts`).
-
-### 2026-12-21 - 2e951df
-
-Tied the microphone to a real, unfinished visit and gave every group of callers its own limits, so
-callers from one address can't use up what everybody shares (`convex/speech.ts`, `convex/caller.ts`,
-`convex/limits.ts`).
-Added automatic checks, a deploy script and a check of the live site (`.github/workflows/ci.yml`,
-`scripts/deploy.sh`, `e2e-live/smoke.spec.ts`).
 
 ### 2026-12-21 - 5b52161
 
