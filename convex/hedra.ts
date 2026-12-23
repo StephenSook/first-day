@@ -20,7 +20,9 @@ const API = "https://api.hedra.com/v3";
 export const POLL_MS = 5000;
 /** How soon a family's job tries again after a busy moment at Hedra. */
 export const RETRY_MS = 30000;
-export const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
+/** How long a sent job is polled before it counts as timed out. */
+const LIMIT_MS = 25 * 60 * 1000;
+export const MAX_TRIES = LIMIT_MS / POLL_MS;
 /** How a lasting answer to an estimate starts, so advance can end a family's job on it. */
 export const UNPRICED = "Hedra will not price this item:";
 const TIMED_OUT = "Hedra job timed out after 25 minutes.";
@@ -354,12 +356,12 @@ export const make = internalAction({
         const status = cause instanceof HedraHttpError ? cause.status : undefined;
         await reportFailure(ctx, "hedra estimate", status);
         // An answer about the request itself is the same next time: a bad key, no money left, a
-        // refused input, a price we cannot read. Nothing is held yet, so ending here strands
-        // nothing. A busy or slow Hedra (a timeout, 408, 429, 5xx) is tried again.
+        // refused input, a price we cannot read. Nothing is held for this item yet. A busy or
+        // slow Hedra (a timeout, 408, 425, 429, 5xx) is tried again.
         const lasting =
           status === undefined
             ? cause instanceof ConvexError
-            : status < 500 && ![408, 429].includes(status);
+            : status < 500 && ![408, 425, 429].includes(status);
         if (lasting)
           throw new ConvexError(`${UNPRICED} ${String((cause as ConvexError<string>).data)}`);
         throw cause;
@@ -474,38 +476,54 @@ const failedStatuses = new Set(["FAILED", "CANCELLED", "CANCELED", "EXPIRED", "E
  * note is old: its chain of polls died.
  */
 export const repoll = internalMutation({
-  args: { id: v.id("hedraJobs"), tries: v.number(), status: v.optional(v.number()) },
-  handler: async (ctx, { id, tries, status }) => {
+  args: {
+    id: v.id("hedraJobs"),
+    tries: v.number(),
+    status: v.optional(v.number()),
+    chain: v.optional(v.number()),
+  },
+  handler: async (ctx, { id, tries, status, chain }) => {
     const row = await ctx.db.get("hedraJobs", id);
-    if (row?.status !== "sent") return;
+    // A chain that a restart replaced stops here.
+    if (row?.status !== "sent" || row.pollChain !== chain) return;
     const now = Date.now();
     if (now - (row.polledAt ?? 0) >= 30000) await ctx.db.patch("hedraJobs", id, { polledAt: now });
     await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, {
       id,
       tries,
       ...(status === undefined ? {} : { status }),
+      ...(chain === undefined ? {} : { chain }),
     });
   },
 });
 
 /**
- * Checks a sent job once, every POLL_MS, for 25 minutes. `status` is the last HTTP status Hedra
- * answered with, so a job that ends at 25 minutes says why. A scheduled action runs at most once
- * and is never retried, so every failure here schedules the next try.
+ * Checks a sent job once, every POLL_MS, for 25 minutes from when it was sent (or 300 tries,
+ * for a row with no sentAt). `status` is the last HTTP error status Hedra answered with, so a
+ * job that ends at 25 minutes says why. `chain` is the chain of polls this one belongs to. A
+ * scheduled action runs at most once and is never retried, so every failure here schedules the
+ * next try.
  */
 export const poll = internalAction({
-  args: { id: v.id("hedraJobs"), tries: v.number(), status: v.optional(v.number()) },
-  handler: async (ctx, { id, tries, status }): Promise<void> => {
+  args: {
+    id: v.id("hedraJobs"),
+    tries: v.number(),
+    status: v.optional(v.number()),
+    chain: v.optional(v.number()),
+  },
+  handler: async (ctx, { id, tries, status, chain }): Promise<void> => {
     let last = status;
     let again: boolean;
+    const seen: { sentAt?: number } = {};
     try {
-      again = await checkOnce(ctx, id);
+      again = await checkOnce(ctx, id, chain, seen);
     } catch (cause) {
       if (cause instanceof HedraHttpError) last = cause.status;
       again = true;
     }
     if (!again) return;
-    if (tries >= MAX_TRIES) {
+    const late = seen.sentAt !== undefined && Date.now() - seen.sentAt >= LIMIT_MS;
+    if (tries >= MAX_TRIES || late) {
       await reportFailure(ctx, "hedra job", last);
       await ctx.runMutation(internal.hedra.finish, {
         id,
@@ -518,14 +536,21 @@ export const poll = internalAction({
       id,
       tries: tries + 1,
       ...(last === undefined ? {} : { status: last }),
+      ...(chain === undefined ? {} : { chain }),
     });
   },
 });
 
 /** One look at a sent job. True when it should be looked at again. */
-async function checkOnce(ctx: ActionCtx, id: Id<"hedraJobs">): Promise<boolean> {
+async function checkOnce(
+  ctx: ActionCtx,
+  id: Id<"hedraJobs">,
+  chain: number | undefined,
+  seen: { sentAt?: number },
+): Promise<boolean> {
   const row = await ctx.runQuery(internal.hedra.get, { id });
-  if (row?.status !== "sent" || !row.jobId) return false;
+  if (row?.status !== "sent" || !row.jobId || row.pollChain !== chain) return false;
+  seen.sentAt = row.sentAt;
   const reply = await request(apiKey(), `/jobs/${encodeURIComponent(row.jobId)}`);
   const output = reply.outputs?.[0];
   // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
@@ -628,9 +653,14 @@ export const advance = internalAction({
         // answer, so the job ends and the screen says so. A refused send already ended it in
         // submitError. A bad key at the send is retried: the send keeps its hold until the key
         // is fixed, so ending the job here would strand that hold.
+        if (text.startsWith(UNPRICED)) {
+          // A second sender that work.stall started may have reserved this item meanwhile. It
+          // owns the item now, and its own answer decides.
+          if (await ctx.runMutation(internal.hedra.unpriced, { slug, name: item.name })) return;
+          continue;
+        }
         if (
           text.includes("over the Hedra cap") ||
-          text.startsWith(UNPRICED) ||
           text.includes("HEDRA_API_KEY is not set") ||
           text.includes("HEDRA_CAP_USD")
         ) {
@@ -641,6 +671,19 @@ export const advance = internalAction({
       }
     }
     if (retry) await ctx.runMutation(internal.work.retryLater, { slug });
+  },
+});
+
+/**
+ * Ends a family's job on an estimate Hedra will not give, and says whether it did. It does not
+ * when another run reserved the same item meanwhile.
+ */
+export const unpriced = internalMutation({
+  args: { slug: v.string(), name: v.string() },
+  handler: async (ctx, { slug, name }) => {
+    if (await byName(ctx, name)) return false;
+    await failMade(ctx, slug);
+    return true;
   },
 });
 

@@ -753,7 +753,9 @@ describe("a job whose chain of steps broke", () => {
     await t.mutation(internal.work.stall, { slug });
     const polls = await scheduled(t, "hedra:poll");
     // It keeps its place in the 25 minutes, so a dead chain never gets a fresh 25.
-    expect(polls.map((job) => job.args[0])).toEqual([{ id, tries: (6 * 60 * 1000) / POLL_MS }]);
+    expect(polls.map((job) => job.args[0])).toEqual([
+      { id, tries: (6 * 60 * 1000) / POLL_MS, chain: 1 },
+    ]);
     await t.mutation(internal.work.stall, { slug });
     expect(await scheduled(t, "hedra:poll")).toHaveLength(1);
     expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
@@ -785,6 +787,8 @@ describe("a job whose chain of steps broke", () => {
     const now = Date.now();
     const kicked = (await scheduled(t, "hedra:advance")).filter((job) => job.scheduledTime >= now);
     expect(kicked).toHaveLength(1);
+    const watches = (await scheduled(t, "work:stall")).filter((job) => job.scheduledTime >= now);
+    expect(watches.map((job) => job.scheduledTime)).toEqual([now + WATCH_MS]);
     expect((await scheduled(t, "hedra:advance")).length).toBe(before + 1);
     expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
     expect((await scheduled(t, "work:stall")).map((job) => job.scheduledTime)).toContain(
@@ -802,19 +806,85 @@ describe("a job whose chain of steps broke", () => {
     expect((await scheduled(t, "hedra:advance")).length).toBe(before);
   });
 
-  test("a write that never answered ends the job in minutes, not half an hour", async () => {
+  test("a write that began and never answered ends the job in minutes, not half an hour", async () => {
     const t = start();
     const slug = await t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" });
     expect((await scheduled(t, "work:stall")).map((job) => job.scheduledTime)).toEqual([
       Date.now() + WATCH_MS,
     ]);
-    vi.setSystemTime(Date.now() + WRITE_MS - 1000);
+    // The writer's action began a minute late, and its answer never came.
+    vi.setSystemTime(Date.now() + 60000);
+    await t.mutation(internal.work.begin, { slug });
+    const began = (await rowOf(t, slug))!.writeAt!;
+    vi.setSystemTime(began + WRITE_MS - 1000);
     await t.mutation(internal.work.stall, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "writing" });
-    vi.setSystemTime(Date.now() + 1000);
+    vi.setSystemTime(began + WRITE_MS);
     await t.mutation(internal.work.stall, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
     expect(WRITE_MS).toBeLessThan(STALL_MS);
+  });
+
+  test("a write still waiting to begin is not ended before STALL_MS", async () => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" });
+    const at = (await rowOf(t, slug))!.at;
+    vi.setSystemTime(at + STALL_MS - 1000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "writing" });
+    vi.setSystemTime(at + STALL_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a sender that died after taking its lease does not stop the restart", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const now = Date.now() + 3 * 60 * 1000;
+    vi.setSystemTime(now);
+    await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { lease: "dead", submittingUntil: now - 1000 }),
+      ),
+    );
+    await t.mutation(internal.work.stall, { slug });
+    const kicked = (await scheduled(t, "hedra:advance")).filter((job) => job.scheduledTime >= now);
+    expect(kicked).toHaveLength(1);
+  });
+
+  test("a sender still holding its lease is left to finish", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const now = Date.now() + 3 * 60 * 1000;
+    vi.setSystemTime(now);
+    await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { lease: "live", submittingUntil: now + 30000 }),
+      ),
+    );
+    await t.mutation(internal.work.stall, { slug });
+    const kicked = (await scheduled(t, "hedra:advance")).filter((job) => job.scheduledTime >= now);
+    expect(kicked).toHaveLength(0);
+  });
+
+  test("a restart without a send time starts the 25 minutes once, not each time", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { status: "sent", jobId: "j" })),
+    );
+    const first = Date.now() + 3 * 60 * 1000;
+    vi.setSystemTime(first);
+    await t.mutation(internal.work.stall, { slug });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", id)).toMatchObject({ sentAt: first, pollChain: 1 });
+    });
+    vi.setSystemTime(first + 6 * 60 * 1000);
+    await t.mutation(internal.work.stall, { slug });
+    const polls = (await scheduled(t, "hedra:poll")).map((job) => job.args[0]);
+    expect(polls).toContainEqual({ id, tries: (6 * 60 * 1000) / POLL_MS, chain: 2 });
   });
 });
 
@@ -867,6 +937,18 @@ describe("an answer that will be the same next time", () => {
     const slug = await asked(t, 1, Response.json({ choices: [] }));
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
     expect(await reports(t)).toEqual([{ step: "assemblyai reply" }]);
+  });
+
+  test("a second sender's refused estimate leaves an item the first one reserved alone", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const name = `${slug}/0-start`;
+    await t.run((ctx) => ctx.db.insert("hedraJobs", item(name, { status: "sent", jobId: "j" })));
+    expect(await t.mutation(internal.hedra.unpriced, { slug, name })).toBe(false);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    const other = `${slug}/1-dig-wrong`;
+    expect(await t.mutation(internal.hedra.unpriced, { slug, name: other })).toBe(true);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
   });
 
   test("a job that is not a job tells Sentry nothing", async () => {

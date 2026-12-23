@@ -32,6 +32,8 @@ export default defineSchema({
     sentAt: v.optional(v.number()),
     /** When a poll of a sent job last noted it was alive, so a chain that died can be restarted. */
     polledAt: v.optional(v.number()),
+    /** Which chain of polls owns the job. A restart starts the next, and the old one stops. */
+    pollChain: v.optional(v.number()),
     doneAt: v.optional(v.number()),
   }).index("by_name", ["name"]),
 
@@ -73,6 +75,8 @@ export default defineSchema({
     reason: v.optional(v.string()),
     /** When the one pending retry of a busy moment at Hedra runs. */
     retryAt: v.optional(v.number()),
+    /** When the writer's action began, so one that died is told from one still queued. */
+    writeAt: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

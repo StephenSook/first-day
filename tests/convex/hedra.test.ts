@@ -855,6 +855,29 @@ test("a job Hedra says failed tells Sentry", async () => {
   expect(reports).toEqual([{ step: "hedra job" }]);
 });
 
+test("a late poll from a chain a restart replaced stops, and the new chain goes on", async () => {
+  const { t, id } = await sent();
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { pollChain: 1 }));
+  fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
+  await t.action(hedra.poll, { id, tries: 3 });
+  const polls = async () =>
+    (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+      .filter((job) => job.name === "hedra:poll")
+      .map((job) => job.args[0]);
+  expect(await polls()).toEqual([]);
+  expect(fetchMock).not.toHaveBeenCalled();
+  await t.action(hedra.poll, { id, tries: 3, chain: 1 });
+  expect(await polls()).toEqual([{ id, tries: 4, chain: 1 }]);
+});
+
+test("a job still running 25 minutes after it was sent times out, however few the tries", async () => {
+  const { t, id } = await sent();
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { sentAt: Date.now() - 26 * 60 * 1000 }));
+  fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
+  await expect(t.action(hedra.poll, { id, tries: 40 })).rejects.toThrow("25 minutes");
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "failed" });
+});
+
 test("a poll notes it is alive at most every 30 seconds", async () => {
   const { t, id } = await sent();
   fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));

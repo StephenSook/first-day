@@ -39,8 +39,9 @@ export const STALL_MS = 30 * 60 * 1000;
 export const MAX_MS = 90 * 60 * 1000;
 /** How often a family's job is looked at while it is written and drawn (stall). */
 export const WATCH_MS = 2 * 60 * 1000;
-/** The writer answers within 90 seconds or not at all, so a job still writing after this ends. */
-export const WRITE_MS = 10 * 60 * 1000;
+/** The writer answers within 90 seconds of starting, so a job still writing this long after its
+ * write began ends. One whose write never began is given until STALL_MS. */
+export const WRITE_MS = 5 * 60 * 1000;
 /** A poll notes it is alive every 30 seconds, and a download takes under 2.5 minutes. */
 const QUIET_MS = 5 * 60 * 1000;
 
@@ -201,7 +202,12 @@ export const stall = internalMutation({
     const row = await madeRow(ctx, slug);
     const now = Date.now();
     const watch = () => ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });
-    if (row?.status === "writing" && now < row.at + WRITE_MS) return void (await watch());
+    if (
+      row?.status === "writing" &&
+      now < row.at + STALL_MS &&
+      (row.writeAt === undefined || now < row.writeAt + WRITE_MS)
+    )
+      return void (await watch());
     if (row?.status !== "making") return void (await failMade(ctx, slug));
     if (now >= row.at + MAX_MS) return void (await failMade(ctx, slug));
     const items = await ctx.db
@@ -210,14 +216,18 @@ export const stall = internalMutation({
       .collect();
     let out = false;
     for (const job of items) {
-      if (job.status === "reserved" && job.lease !== undefined) out = true;
+      // A sender holds its lease for 60 seconds. One that died lets the next run take over.
+      if (job.status === "reserved" && (job.submittingUntil ?? 0) > now) out = true;
       if (job.status !== "sent") continue;
       out = true;
-      // Its chain of polls died. It keeps its place in the 25 minutes.
+      // Its chain of polls died. The new chain keeps its place in the 25 minutes, and the old one
+      // stops at its next step if it was only late.
       if (job.jobId && now - (job.polledAt ?? job.sentAt ?? 0) > QUIET_MS) {
-        await ctx.db.patch("hedraJobs", job._id, { polledAt: now });
-        const tries = Math.min(MAX_TRIES, Math.floor((now - (job.sentAt ?? now)) / POLL_MS));
-        await ctx.scheduler.runAfter(0, internal.hedra.poll, { id: job._id, tries });
+        const sentAt = job.sentAt ?? now;
+        const chain = (job.pollChain ?? 0) + 1;
+        await ctx.db.patch("hedraJobs", job._id, { polledAt: now, sentAt, pollChain: chain });
+        const tries = Math.min(MAX_TRIES, Math.floor((now - sentAt) / POLL_MS));
+        await ctx.scheduler.runAfter(0, internal.hedra.poll, { id: job._id, tries, chain });
       }
     }
     // Nothing is out and no retry is due, so the step that sends the next item died. Two at
@@ -247,11 +257,22 @@ export const retryLater = internalMutation({
   },
 });
 
+/** The writer's action has begun: its 90 seconds start now (stall). */
+export const begin = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "writing") return null;
+    if (row.writeAt === undefined) await ctx.db.patch("madeJobs", row._id, { writeAt: Date.now() });
+    return row;
+  },
+});
+
 /** Asks AssemblyAI's LLM Gateway for the five steps, then starts the pictures. */
 export const write = internalAction({
   args: { slug: v.string() },
   handler: async (ctx, { slug }): Promise<void> => {
-    const row = await ctx.runQuery(internal.work.row, { slug });
+    const row = await ctx.runMutation(internal.work.begin, { slug });
     if (row?.status !== "writing") return;
     const fail = (reason: string) => ctx.runMutation(internal.work.failed, { slug, reason });
     const key = process.env.ASSEMBLYAI_API_KEY?.trim();
