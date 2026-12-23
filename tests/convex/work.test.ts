@@ -575,6 +575,35 @@ describe("the totals on how he was made", () => {
     expect(await t.query(api.work.tally, {})).toEqual({ jobs: 2, made: 2, dollars: 2.1 });
     expect(await two.query(api.work.tally, {})).toEqual({ jobs: 1, made: 0, dollars: 0.25 });
   });
+
+  test("a redone item's first try and a name with no slash never make up a missing item", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const [missing, ...kept] = await madeAll(t, slug);
+    const extra = (name: string) =>
+      t.run(async (ctx) => {
+        await ctx.db.insert("hedraJobs", {
+          name,
+          model: "nano-banana-3",
+          input: "{}",
+          estimate: 0.05,
+          cost: 0.05,
+          idem: name,
+          status: "done",
+        });
+      });
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("hedraJobs")
+        .withIndex("by_name", (q) => q.eq("name", missing))
+        .unique();
+      await ctx.db.delete("hedraJobs", row!._id);
+    });
+    await extra(`${kept[0]}-old-1`);
+    await extra(`${slug}x`);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    expect(await t.query(api.work.tally, {})).toMatchObject({ jobs: 1, made: 0 });
+  });
 });
 
 describe("erasing", () => {

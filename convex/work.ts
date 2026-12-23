@@ -583,13 +583,15 @@ export const tally = query({
       .take(5000);
     const dollars = charged.reduce((sum, job) => sum + (job.cost ?? 0), 0);
     // Erasing keeps each Hedra row's name and status, so a job whose every picture and clip came
-    // back still counts as made after the family erased it.
+    // back still counts as made after the family erased it. Only the plan's own items count: a
+    // redone item's first try is kept as "<name>-old-N", and every plan name has a slash.
     const back = new Map<string, number>();
-    for (const job of charged)
-      if (job.status === "done") {
-        const slug = job.name.slice(0, job.name.indexOf("/"));
-        back.set(slug, (back.get(slug) ?? 0) + 1);
-      }
+    for (const { name, status } of charged) {
+      const cut = name.indexOf("/");
+      if (status !== "done" || cut < 0 || /-old-\d+$/.test(name)) continue;
+      const slug = name.slice(0, cut);
+      back.set(slug, (back.get(slug) ?? 0) + 1);
+    }
     const made = rows.filter(
       (row) => row.status === "ready" || (back.get(row.slug) ?? 0) >= MADE_ITEMS,
     ).length;
