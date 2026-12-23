@@ -93,6 +93,17 @@ describe("the request to the writer", () => {
     expect(system).toMatch(/before anything has been done to them/);
     expect(EXAMPLE.place).not.toMatch(/upside|planted|painted|baked|filled|cut/i);
   });
+
+  // The start picture is drawn from words alone, so a bike whose position the words left open
+  // came out however the picture model liked, and later pictures copied it. The writer now says
+  // how the biggest thing stands, and keeps it that way (writer runs, 2026-12-23).
+  test("pins how the biggest thing stands, and never moves it between pictures", () => {
+    const system = String(writerRequest("fixing a bike chain").messages[0].content);
+    expect(system).toMatch(/Say plainly how the biggest thing in the job sits or stands/);
+    expect(system).toMatch(
+      /Never turn over, stand up, lay down or carry away the biggest thing in the job/,
+    );
+  });
 });
 
 describe("checking a written job", () => {

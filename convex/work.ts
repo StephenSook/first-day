@@ -23,7 +23,8 @@ import { reportFailure } from "./report";
 declare const process: { env: Record<string, string | undefined> };
 
 const KEY = /^[A-Za-z0-9_-]{22,64}$/;
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
 
 /**
@@ -51,15 +52,25 @@ const QUIET_MS = 5 * 60 * 1000;
  * number from the first time until the second, for days when more people try it. One it cannot
  * read changes nothing, and it never opens a door the usual number keeps shut.
  */
-function perDay() {
+function perDay(now: number) {
+  const n = usual();
+  const more = moreDays();
+  return n && more && more.from <= now && now < more.until ? more.n : n;
+}
+
+/** The usual number a day (HEDRA_MADE_PER_DAY), or 0 when it is unset or a key is missing. */
+function usual() {
   const raw = process.env.HEDRA_MADE_PER_DAY?.trim() ?? "";
   const n = /^\d+$/.test(raw) ? Number(raw) : 0;
-  if (!n || !process.env.HEDRA_API_KEY?.trim() || !process.env.ASSEMBLYAI_API_KEY?.trim()) return 0;
+  return n && process.env.HEDRA_API_KEY?.trim() && process.env.ASSEMBLYAI_API_KEY?.trim() ? n : 0;
+}
+
+/** The days set aside for more (HEDRA_MADE_PER_DAY_MORE), or null when it cannot be read. */
+function moreDays() {
   const more = /^(\d{1,2}) (\S+) (\S+)$/.exec(process.env.HEDRA_MADE_PER_DAY_MORE?.trim() ?? "");
-  if (!more) return n;
+  if (!more) return null;
   const [from, until] = [utc(more[2]), utc(more[3])];
-  const now = Date.now();
-  return from < until && from <= now && now < until ? Number(more[1]) : n;
+  return from < until ? { n: Number(more[1]), from, until } : null;
 }
 
 /** A time written in full in UTC, such as 2026-12-28T05:00:00Z, or NaN for anything else.
@@ -72,31 +83,73 @@ function utc(text: string) {
     : NaN;
 }
 
-/** Whether a new made job fits today's number and the cap, holding every one not yet made. */
-async function roomFor(ctx: QueryCtx) {
-  const limit = perDay();
-  if (!limit) return false;
-  const today = await ctx.db
-    .query("madeJobs")
-    .withIndex("by_at", (q) => q.gt("at", Date.now() - DAY))
-    .take(limit);
-  if (today.length >= limit) return false;
-  let open = 1;
+type Door = { open: boolean; again: number | null; next: number | null };
+const SHUT: Door = { open: false, again: null, next: null };
+
+/**
+ * Whether a new made job fits the number a day and the cap at `now`, holding every one not yet
+ * made. When the number a day is all that keeps it out, `again` is the first whole minute at which
+ * one fits (an old job leaves the day, or the days set aside for more begin or end). The cap and
+ * missing keys give no time: nothing on a clock reopens those. `next` is the next time the answer
+ * can change with no new data: `again` when shut, the next edge of the days set aside for more
+ * when open (a place freeing up never shuts an open door), or null.
+ */
+async function door(ctx: QueryCtx, now: number): Promise<Door> {
+  const usualN = usual();
+  if (!usualN) return SHUT;
+  let held = 1;
   for (const status of ["writing", "making"] as const) {
     const rows = await ctx.db
       .query("madeJobs")
       .withIndex("by_status", (q) => q.eq("status", status))
       .take(50);
-    open += rows.length;
+    held += rows.length;
   }
-  return capRoom(ctx, open * JOB_HOLD_USD);
+  if (!(await capRoom(ctx, held * JOB_HOLD_USD))) return SHUT;
+  const more = moreDays();
+  // The newest jobs of the day, as many as the largest number a day: when there are more, that
+  // many are still in the day at every later time, so the count is exact wherever it matters.
+  const day = await ctx.db
+    .query("madeJobs")
+    .withIndex("by_at", (q) => q.gt("at", now - DAY))
+    .order("desc")
+    .take(Math.max(usualN, more?.n ?? 0));
+  const fits = (t: number) => day.filter(({ at }) => at > t - DAY).length < perDay(t);
+  // The page asks in whole minutes, so every time handed back is rounded up to one: an edge at
+  // 18:30:30 asked about at 18:30 would still look ahead, and the page would never ask again.
+  const up = (t: number) => Math.ceil(t / MINUTE) * MINUTE;
+  const edges = more ? [more.from, more.until].map(up).filter((t) => t > now) : [];
+  if (fits(now)) return { open: true, again: null, next: edges.length ? Math.min(...edges) : null };
+  // The answer changes only at these times, so the first whole minute that fits is one of them,
+  // rounded up; each is checked after rounding, since the days set aside for more can end first.
+  const minutes = [...day.map(({ at }) => up(at + DAY)), ...edges]
+    .filter((t) => t > now)
+    .sort((a, b) => a - b);
+  const again = minutes.find(fits) ?? null;
+  return { open: false, again, next: again };
 }
 
-/** Whether the first screen offers a job of their own. */
+/**
+ * Whether the first screen offers a job of their own, and when it will again. The page sends its
+ * own clock and asks again at `next`: a query that read the clock itself would not run again as
+ * time passed, so a door the day had reopened would stay shut on screen. Starting a job checks
+ * again with the server's own time, so a wrong clock on the page changes only what it shows.
+ */
+export const doorAt = query({
+  args: { now: v.number() },
+  returns: v.object({
+    open: v.boolean(),
+    again: v.union(v.number(), v.null()),
+    next: v.union(v.number(), v.null()),
+  }),
+  handler: (ctx, { now }) => (Number.isFinite(now) ? door(ctx, now) : SHUT),
+});
+
+/** Whether the first screen offers a job of their own, for pages loaded before doorAt. */
 export const open = query({
   args: {},
   returns: v.boolean(),
-  handler: (ctx) => roomFor(ctx),
+  handler: async (ctx) => (await door(ctx, Date.now())).open,
 });
 
 /**
@@ -114,7 +167,8 @@ export const start = mutation({
     if (mine) return mine.slug;
     const ask = askFrom(words);
     if (!ask) throw new ConvexError("Name the job in a few words, like fixing a bike.");
-    if (!(await roomFor(ctx))) throw new ConvexError("He can't learn a new job today.");
+    if (!(await door(ctx, Date.now())).open)
+      throw new ConvexError("He can't learn a new job today.");
     await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const random = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 64]);
