@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 and claude-haiku-4-5 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T06:59:24Z
+- **Last updated:** 2026-12-23T21:13:57Z
 
 ## Partner evidence
 
@@ -147,11 +147,12 @@ On short phones the short answers sit above the notebook sheet (`src/Tell.tsx`).
 box is shut for the day it says when it opens again, and the writer says how the biggest thing in a
 typed job stands, so every picture keeps it that way (`convex/work.ts`, `convex/workSpec.ts`).
 
-### 2026-12-23 - cac6eaf to 27feb3e
+### 2026-12-23 - cac6eaf to 57fc75b
 
-Fixed from a whole-repo review by Codex, Grok and Claude, each with a test that fails without it: a
-sentence about another job changes nothing, a whole tap of the step always puts him right, a Hedra
-download is kept only when it is a whole picture or clip of the kind asked for, the film link
-carries one line per step, and `/made` keeps counting a made job after the nightly erase. A typed
-job is one a day per caller, and when the writer turns one down, Try another job names a new one in
-its place (`convex/visits.ts`, `convex/listen.ts`, `convex/hedra.ts`, `convex/work.ts`).
+Fixed from a whole-repo review and three review rounds by Codex, Grok and Claude, each with a test
+that fails without it: a screen still on another job changes nothing, a whole tap of the step always
+puts him right, a Hedra download is kept only when it is a whole picture or clip of the kind asked
+for, the film link carries one line per step, and `/made` keeps counting a made job after the
+nightly erase. A typed job is one a day per caller. When the writer turns one down before anything
+reaches Hedra, Try another job names a new one in its place (`convex/visits.ts`, `convex/listen.ts`,
+`convex/hedra.ts`, `convex/work.ts`).
