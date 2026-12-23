@@ -41,6 +41,7 @@ describe("what a family can ask for", () => {
     ["trimming the cat's claws", "trimming the cat's claws"],
     ["beating eggs for a cake", "beating eggs for a cake"],
     ["shooting weddings", "shooting weddings"],
+    ["shooting the children's portraits", "shooting the children's portraits"],
     ["blasting rock in a quarry", "blasting rock in a quarry"],
   ])("accepts %j", (words, ask) => expect(askFrom(words)).toBe(ask));
 
@@ -65,6 +66,8 @@ describe("what a family can ask for", () => {
     "hits his wife",
     "he beats his little sister",
     "making explosives",
+    "cut the man's throat",
+    "stabbing the child's face",
   ])("refuses %j", (words) => expect(askFrom(words)).toBeNull());
 });
 

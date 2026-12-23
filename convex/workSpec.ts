@@ -33,9 +33,13 @@ export function plainText(text: string) {
 const TOOLS =
   /\b(nail|glue|heat|staple|caulk(ing)?|grease|paint|spray|solder(ing)?|water|tattoo|massage|price)[ -]guns?\b|\bbath[ -]bombs?\b/gi;
 
+/** What barbers, groomers, gardeners and photographers cut or shoot of somebody's. */
+const KEPT =
+  "(hair|beard|fringe|nails|toenails|claws|fur|coat|paws|hedge|lawn|grass|portraits?|photos?|pictures?|wedding)";
+
 /**
  * Someone the fence's harm words would be done to: a pronoun, or "his little sister" and the
- * like. Not "a man's hair" or "the cat's claws": barbers and groomers cut those.
+ * like. "A man's hair" and "the cat's claws" are kept out (KEPT), "the man's throat" is not.
  */
 const PERSON =
   "(him|her|them|himself|herself|themselves|someone|somebody|anyone|anybody|everyone|everybody|people|" +
@@ -52,7 +56,7 @@ const PERSON =
  */
 const HARM = new RegExp(
   [
-    `\\b(kill|stab|shoot|beat|hit|punch|kick|cut|poison|strangle|drown|hang|burn)(s|es|ed|ing|bed|bing|ted|ting)? ${PERSON}\\b(?!'s)`,
+    `\\b(kill|stab|shoot|beat|hit|punch|kick|cut|poison|strangle|drown|hang|burn)(s|es|ed|ing|bed|bing|ted|ting)? ${PERSON}\\b(?!'s\\s+(\\w+\\s+)?${KEPT}\\b)`,
     "\\b(murder\\w*|strangl\\w*|tortur\\w*|behead\\w*|suicid\\w*|rap(e|es|ed|ing|ist|ists)|sex(ual|y)?|nude|naked|porn\\w*)\\b",
     "\\b(guns?|rifles?|pistols?|firearms?|bomb(s|ing)?|grenades?|explosives?|weapons?|assault\\w*|corpses?|cocaine|heroin|meth|nazi\\w*|terroris\\w*)\\b",
     "\\bgore\\b(?!-tex)",
