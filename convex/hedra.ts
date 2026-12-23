@@ -588,8 +588,10 @@ async function checkOnce(
   // A storage link may redirect, but only to another https address.
   if (!file.ok || (file.url && new URL(file.url).protocol !== "https:")) return true;
   const blob = await file.blob();
-  // A host can answer 200 with an error page. Only a real picture or clip is kept.
-  if (!isMediaFile(new Uint8Array(await blob.slice(0, 12).arrayBuffer()))) return true;
+  // A host can answer 200 with an error page, or a file cut short. Only a whole picture for a
+  // picture, and a whole clip for a clip, is kept.
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  if (blob.size < MIN_MEDIA_BYTES || !isMediaFile(head, row.name.includes("/clip-"))) return true;
   const storageId = await ctx.storage.store(blob);
   try {
     const priced = cost !== undefined;
@@ -603,16 +605,19 @@ async function checkOnce(
   return false;
 }
 
-/** Whether a download starts like a picture (PNG, JPEG, WebP) or a clip (MP4, WebM). */
-export function isMediaFile(head: Uint8Array) {
+/**
+ * The fewest bytes a download may have. The smallest picture Hedra made for this app is about
+ * 40 KB and the smallest clip about 370 KB (public/clips), so this only turns away a file cut short.
+ */
+export const MIN_MEDIA_BYTES = 4096;
+
+/** Whether a download starts like a picture (PNG, JPEG, WebP) or, for a clip, a video (MP4, WebM). */
+export function isMediaFile(head: Uint8Array, clip: boolean) {
   const at = (i: number, ...bytes: number[]) => bytes.every((b, j) => head[i + j] === b);
   const says = (i: number, text: string) => at(i, ...Array.from(text, (c) => c.charCodeAt(0)));
+  if (clip) return says(4, "ftyp") || at(0, 0x1a, 0x45, 0xdf, 0xa3);
   return (
-    at(0, 0x89, 0x50, 0x4e, 0x47) ||
-    at(0, 0xff, 0xd8, 0xff) ||
-    (says(0, "RIFF") && says(8, "WEBP")) ||
-    says(4, "ftyp") ||
-    at(0, 0x1a, 0x45, 0xdf, 0xa3)
+    at(0, 0x89, 0x50, 0x4e, 0x47) || at(0, 0xff, 0xd8, 0xff) || (says(0, "RIFF") && says(8, "WEBP"))
   );
 }
 

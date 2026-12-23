@@ -1,4 +1,6 @@
+import { statSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { MIN_MEDIA_BYTES } from "../convex/hedra";
 import { JOBS } from "../jobs";
 import { clipFile, pictureFile } from "./assets";
 import { LEDGER, dollars, isClip, isRedo, readLedger, shotsFor, totals } from "./ledger";
@@ -7,6 +9,12 @@ import { LEDGER, dollars, isClip, isRedo, readLedger, shotsFor, totals } from ".
 const onDisk = Object.keys(import.meta.glob("../public/clips/**/*.{webp,mp4}", { query: "?url" }))
   .map((path) => path.replace(/^\.\.\/public/, ""))
   .sort();
+
+test("every real picture and clip is far longer than the shortest download the backend keeps", () => {
+  expect(onDisk.length).toBeGreaterThanOrEqual(63);
+  for (const path of onDisk)
+    expect(statSync(`public${path}`).size).toBeGreaterThan(9 * MIN_MEDIA_BYTES);
+});
 
 describe("how he was made", () => {
   // Measured: the sum of the cost Hedra reported for each of its jobs (scripts/out/ledger.json).
