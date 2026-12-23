@@ -339,7 +339,25 @@ describe("erasing", () => {
       );
     const waiting = await reserved(`${slug}/0-start`);
     const older = await reserved(`${slug}/0-start-old-1`);
+    const sending = await reserved(`${slug}/1-dig-wrong`);
+    await t.run((ctx) =>
+      ctx.db.patch("hedraJobs", sending, { lease: "L", submittingUntil: Date.now() + 60000 }),
+    );
     await t.mutation(api.visits.erase, { token: keys().token });
+    // A claimed row may already be on Hedra: it stays held, and a late job id is still polled.
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", sending)).toMatchObject({
+        status: "reserved",
+        input: "{}",
+      });
+    });
+    await t.mutation(internal.hedra.sent, { id: sending, jobId: "late" });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", sending)).toMatchObject({
+        status: "sent",
+        jobId: "late",
+      });
+    });
     await t.run(async (ctx) => {
       expect(await ctx.db.get("hedraJobs", waiting)).toMatchObject({
         status: "failed",
@@ -352,7 +370,7 @@ describe("erasing", () => {
     expect(
       await t.mutation(internal.hedra.claim, { id: waiting, name: `${slug}/0-start` }),
     ).toBeNull();
-    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    const next = { name: `${slug}/1-dig-right`, model: "nano-banana-3", input: "{}" };
     await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
       "is not being made",
     );

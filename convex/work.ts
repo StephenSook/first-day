@@ -254,7 +254,7 @@ export const settle = internalMutation({
 
 /**
  * Erases a made job: its steps, its pictures and clips, and the prompts that carried its words to
- * Hedra, on every Hedra row under its name. A row not sent yet never will be. Each row keeps its
+ * Hedra, on every Hedra row under its name. A row never claimed is never sent. Each row keeps its
  * name, model and price, so the cap still counts what was held or charged. The job's own row
  * stays as an empty tombstone until the nightly sweep, so erasing never frees a place in the
  * day's number of jobs.
@@ -266,7 +266,10 @@ async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
     .collect();
   for (const job of rows) {
     if (job.storageId) await ctx.storage.delete(job.storageId);
-    const unsent = job.status === "reserved" && !job.jobId;
+    // Only a row no sender ever claimed is surely not on Hedra. A claimed one stays reserved, so
+    // a late reply is still polled and charged at its full hold; finish then drops the file.
+    const unsent =
+      job.status === "reserved" && !job.jobId && !job.lease && job.submittingUntil === undefined;
     await ctx.db.patch("hedraJobs", job._id, {
       input: "{}",
       storageId: undefined,
