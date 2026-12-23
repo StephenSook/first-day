@@ -7,6 +7,10 @@ card to print.
 
 Try it: https://wary-mule-300.convex.site
 
+Watch the demo film (1:50):
+
+[![First Day demo film: he gets it wrong, Dad puts him right.](docs/film-thumb.jpg)](https://youtu.be/Z7IODWYkHhM)
+
 ![He digs with the handle. Somebody types what is wrong, the words land in his notebook, and he turns the shovel over.](docs/first-visit.gif)
 
 One step of the garden job, recorded from this repo running on a laptop. The answer here was typed;
@@ -24,7 +28,7 @@ A first visit, step by step:
 3. He writes your words in his notebook, then does the step right.
 4. To see two screens at once, press Two screens and scan the code with a phone. Both screens show
    the same moment, and either one can answer.
-5. After the fifth step his short film plays, and the card shows every line in your words.
+5. After the fifth step his short film plays, and the card lists every fix you gave him.
 
 ## Run it
 
