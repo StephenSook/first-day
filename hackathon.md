@@ -8,12 +8,12 @@
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
 - **Convex deployment:** https://wary-mule-300.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl
+- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl, entire
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T04:19:36Z
+- **Last updated:** 2026-12-23T06:16:03Z
 
 ## Partner evidence
 
@@ -26,6 +26,7 @@
 - **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI, Photon and Hedra, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
 - **Revyl:** a whole visit on the live site, walked on Revyl's cloud Chrome, iPhone and Android phone (`.revyl/tests/first-day-garden-visit.yaml`, `docs/revyl-runs.md`)
+- **Entire:** this repo's Codex review sessions, imported as checkpoints to a private repo (`docs/entire-checkpoints.md`)
 
 ## Log
 
@@ -112,8 +113,7 @@ screen starts a new visit (`convex/visits.ts`). Tests: `tests/convex/visits.test
 
 ### 2026-12-22 - 4f94655
 
-AssemblyAI now cuts out the room before it reads the words, because a family sits back from the
-screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
+AssemblyAI now turns down room noise, such as a television (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
 the first words appeared after about 3 seconds and the sentence was written down after about 6.3
 seconds (`e2e-live/talk.spec.ts`).
 
@@ -167,8 +167,7 @@ Hedra pictures expire in a day, so a job starts from words.
 ### 2026-12-23 - a16403d to 4fa762d
 
 A typed job restarts a Hedra step that stopped, ends at once on an answer that repeats, and tells
-Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`). Pages no longer jump as they load
-(`src/Teach.tsx`, `src/Made.tsx`).
+Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`).
 
 ### 2026-12-23 - 264cb65
 
