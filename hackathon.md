@@ -166,7 +166,7 @@ typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike 
 were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
 Hedra pictures expire in a day, so a job starts from words.
 
-### 2026-12-23 - a16403d to e6574c3
+### 2026-12-23 - a16403d to 4fa762d
 
 A typed job restarts a Hedra step that stopped, ends at once on an answer that repeats, and tells
 Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`). Pages no longer jump as they load
