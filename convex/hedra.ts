@@ -588,7 +588,8 @@ async function checkOnce(
   // A storage link may redirect, but only to another https address.
   if (!file.ok || (file.url && new URL(file.url).protocol !== "https:")) return true;
   const blob = await file.blob();
-  if (!blob.size) return true;
+  // A host can answer 200 with an error page. Only a real picture or clip is kept.
+  if (!isMediaFile(new Uint8Array(await blob.slice(0, 12).arrayBuffer()))) return true;
   const storageId = await ctx.storage.store(blob);
   try {
     const priced = cost !== undefined;
@@ -600,6 +601,19 @@ async function checkOnce(
     throw error;
   }
   return false;
+}
+
+/** Whether a download starts like a picture (PNG, JPEG, WebP) or a clip (MP4, WebM). */
+export function isMediaFile(head: Uint8Array) {
+  const at = (i: number, ...bytes: number[]) => bytes.every((b, j) => head[i + j] === b);
+  const says = (i: number, text: string) => at(i, ...Array.from(text, (c) => c.charCodeAt(0)));
+  return (
+    at(0, 0x89, 0x50, 0x4e, 0x47) ||
+    at(0, 0xff, 0xd8, 0xff) ||
+    (says(0, "RIFF") && says(8, "WEBP")) ||
+    says(4, "ftyp") ||
+    at(0, 0x1a, 0x45, 0xdf, 0xa3)
+  );
 }
 
 export const ready = internalQuery({

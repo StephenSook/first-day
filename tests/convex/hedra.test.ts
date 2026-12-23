@@ -2,7 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { internalMutation, internalQuery } from "../../convex/_generated/server";
-import { money, planFor } from "../../convex/hedra";
+import { isMediaFile, money, planFor } from "../../convex/hedra";
 import { specs, type LookSpec } from "../../convex/hedraSpecs";
 import schema from "../../convex/schema";
 import { JOBS } from "../../jobs";
@@ -31,6 +31,22 @@ test("spec keys match their slugs and backend plans cover every app picture and 
     }
   }
 });
+
+/** A download that starts like the PNG files Hedra sends. */
+const picture = () =>
+  new Response(
+    new Uint8Array([
+      0x89,
+      0x50,
+      0x4e,
+      0x47,
+      0x0d,
+      0x0a,
+      0x1a,
+      0x0a,
+      ...new TextEncoder().encode("picture"),
+    ]),
+  );
 
 const spec: LookSpec = {
   slug: "barber",
@@ -477,9 +493,7 @@ test("model and job ids stay in one path segment", async () => {
 test("poll stores the file, keeps the key on Hedra and advances once", async () => {
   const { t, id } = await sent();
   const timeout = vi.spyOn(AbortSignal, "timeout");
-  fetchMock
-    .mockResolvedValueOnce(complete("asset1"))
-    .mockResolvedValueOnce(new Response("picture"));
+  fetchMock.mockResolvedValueOnce(complete("asset1")).mockResolvedValueOnce(picture());
   await t.action(hedra.poll, { id, tries: 0 });
   const row = await t.query(hedra.get, { id });
   expect(row).toMatchObject({
@@ -488,8 +502,8 @@ test("poll stores the file, keeps the key on Hedra and advances once", async () 
     assetId: "asset1",
     doneAt: expect.any(Number),
   });
-  expect(await t.run(async (ctx) => (await ctx.storage.get(row!.storageId!))?.text())).toBe(
-    "picture",
+  expect(await t.run(async (ctx) => (await ctx.storage.get(row!.storageId!))?.text())).toMatch(
+    /PNG[\s\S]*picture$/,
   );
   await t.action(hedra.poll, { id, tries: 1 });
   await t.action(hedra.make, first);
@@ -523,16 +537,43 @@ test.each([
         outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
       }),
     )
-    .mockResolvedValueOnce(new Response("picture"));
+    .mockResolvedValueOnce(picture());
   await t.action(hedra.poll, { id, tries: 0 });
   const row = await t.query(hedra.get, { id });
   expect(row).toMatchObject({ status: "done", assetId: "a" });
   expect(row?.cost).toBe(cost);
 });
 
+test("a download that is not a picture or a clip is retried, not stored", async () => {
+  const { t, id } = await sent();
+  fetchMock
+    .mockResolvedValueOnce(complete("a"))
+    .mockResolvedValueOnce(
+      new Response("<html>Service busy</html>", { headers: { "content-type": "text/html" } }),
+    );
+  await t.action(hedra.poll, { id, tries: 0 });
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "sent" });
+  expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toEqual([]);
+});
+
+test("the files Hedra sends are known by their first bytes", () => {
+  const bytes = (...b: (number | string)[]) =>
+    new Uint8Array(
+      b.flatMap((x) => (typeof x === "string" ? [...x].map((c) => c.charCodeAt(0)) : [x])),
+    );
+  expect(isMediaFile(bytes(0x89, "PNG", 0x0d, 0x0a, 0x1a, 0x0a))).toBe(true);
+  expect(isMediaFile(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe(true);
+  expect(isMediaFile(bytes("RIFF", 0, 0, 0, 0, "WEBP"))).toBe(true);
+  expect(isMediaFile(bytes(0, 0, 0, 0x18, "ftypisom"))).toBe(true);
+  expect(isMediaFile(bytes(0x1a, 0x45, 0xdf, 0xa3))).toBe(true);
+  expect(isMediaFile(bytes("<html>"))).toBe(false);
+  expect(isMediaFile(bytes('{"error":'))).toBe(false);
+  expect(isMediaFile(bytes())).toBe(false);
+});
+
 test("a download that redirects off https is retried, not stored", async () => {
   const { t, id } = await sent();
-  const plain = new Response("picture");
+  const plain = picture();
   Object.defineProperty(plain, "url", { value: "http://storage.test/file" });
   fetchMock
     .mockResolvedValueOnce(
@@ -570,7 +611,7 @@ test.each([
           outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
         }),
       )
-      .mockResolvedValueOnce(new Response("picture"));
+      .mockResolvedValueOnce(picture());
     await t.action(hedra.poll, { id, tries: 0 });
     const row = await t.query(hedra.get, { id });
     expect(row).toMatchObject({ status: "done", assetId: "a" });
@@ -593,7 +634,7 @@ test("a finished job whose price never came stays held at 125%", async () => {
         outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
       }),
     )
-    .mockResolvedValueOnce(new Response("picture"));
+    .mockResolvedValueOnce(picture());
   await t.action(hedra.poll, { id, tries: 0 });
   expect(await t.query(hedra.get, { id })).toMatchObject({ status: "done" });
   await expect(
@@ -643,7 +684,7 @@ test.each(["charge", "finish", "lost finish reply"])(
       },
     });
     const { t, id } = await sent(client);
-    fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(new Response("file"));
+    fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(picture());
     await t.action(hedra.poll, { id, tries: 0 });
     expect(fail).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(failure === "charge" ? 1 : 2);
@@ -753,7 +794,7 @@ test("an early charge then an unreadable final price keeps the 125% hold", async
         outputs: [{ status: "COMPLETED", asset_id: "a", url: file }],
       }),
     )
-    .mockResolvedValueOnce(new Response("picture"));
+    .mockResolvedValueOnce(picture());
   await t.action(hedra.poll, { id, tries: 0 });
   await t.action(hedra.poll, { id, tries: 1 });
   expect(await t.query(hedra.get, { id })).toMatchObject({ status: "done", cost: 0.01 });
@@ -764,7 +805,7 @@ test("an early charge then an unreadable final price keeps the 125% hold", async
 
 test("a readable final price settles the job at its charge", async () => {
   const { t, id } = await sent();
-  fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(new Response("picture"));
+  fetchMock.mockResolvedValueOnce(complete("a")).mockResolvedValueOnce(picture());
   await t.action(hedra.poll, { id, tries: 0 });
   const row = await t.query(hedra.get, { id });
   expect(row).toMatchObject({ status: "done", cost: 0.75 });
@@ -951,7 +992,7 @@ test("one advance runs the full plan through scheduled polls and publishes it", 
   vi.stubEnv("HEDRA_CAP_USD", "10");
   const submissions = new Set<string>();
   fetchMock.mockImplementation(async (url, options) => {
-    if (url === file) return new Response("media");
+    if (url === file) return picture();
     if (String(url).endsWith("/estimate")) return Response.json({ estimated_cost: 0.5 });
     if (options?.method === "POST") {
       const { idempotency_key, input } = JSON.parse(String(options.body));
