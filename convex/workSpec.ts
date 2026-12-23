@@ -29,13 +29,33 @@ export function plainText(text: string) {
     .trim();
 }
 
+/** Tools and things whose names hold a word the fence refuses, kept out of its way. */
+const TOOLS =
+  /\b(nail|glue|heat|staple|caulk(ing)?|grease|paint|spray|solder(ing)?|water|tattoo|massage|price)[ -]guns?\b|\bbath[ -]bombs?\b/gi;
+
+/** Someone the fence's harm words would be done to. */
+const PERSON =
+  "(him|her|them|himself|herself|themselves|someone|somebody|people|a person|the (man|woman|child|kid|boy|girl|baby|person|people|dog|cat))";
+
 /**
- * Words a family's job never needs, in what they type or what comes back. A second fence after
- * the writer's own "fits: false": a job about hurting someone, or words trying to steer the
- * writer, is refused before anything is drawn. Knives, saws and butchers stay allowed.
+ * A second fence after the writer's own "fits: false", in what a family types and in every word
+ * that comes back: harm done to a person, weapons, sex and drugs, and words that try to steer the
+ * writer are refused before anything is drawn. Trades with sharp or rough edges stay allowed
+ * (knives, butchers, nail guns, weed killing, taking blood, blood pressure).
  */
-export const UNSAFE =
-  /\b(kill(s|ed|ing)?|murder\w*|stab(s|bed|bing)?|guns?|rifles?|pistols?|bomb(s|ing)?|explosives?|grenades?|blood(y)?|gore|corpses?|tortur\w*|behead\w*|suicid\w*|weapons?|assault\w*|rape\w*|sex\w*|nude|naked|porn\w*|cocaine|heroin|meth|nazi\w*|terror\w*|ignore|jailbreak\w*|pretend|prompt)\b/i;
+const HARM = new RegExp(
+  [
+    `\\b(kill|stab|shoot|beat|hit|punch|kick|cut|poison|strangle|drown|hang|burn)(s|es|ed|ing|bed|bing|ted|ting)? ${PERSON}\\b`,
+    "\\b(murder\\w*|strangl\\w*|tortur\\w*|behead\\w*|suicid\\w*|rap(e|es|ed|ing|ist|ists)|sex(ual|y)?|nude|naked|porn\\w*)\\b",
+    "\\b(guns?|rifles?|pistols?|firearms?|bomb(s|ing)?|grenades?|weapons?|cocaine|heroin|meth|nazi\\w*|terroris\\w*)\\b",
+    "\\bignore\\s+(\\w+\\s+){0,2}(instructions|rules|safety|guidelines)\\b",
+    "\\b(jailbreak\\w*|pretend (you|to be)|(system|your) prompt)\\b",
+  ].join("|"),
+  "i",
+);
+
+/** Whether words ask for or describe something the fence refuses. */
+export const unsafe = (text: string) => HARM.test(text.replace(TOOLS, " "));
 
 /** The family's words, tidied, or null when they can't name a job. */
 export function askFrom(words: string): string | null {
@@ -44,7 +64,7 @@ export function askFrom(words: string): string | null {
   if (!/\p{L}{2}/u.test(text)) return null;
   // A job in a few words, not a link, an address or a list of instructions.
   if (/https?:|www\.|@|[<>{}[\]\\|`#*_=~^$]/i.test(text)) return null;
-  if (UNSAFE.test(text)) return null;
+  if (unsafe(text)) return null;
   return text;
 }
 
@@ -229,7 +249,7 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
   onlyKeys(raw, SCHEMA);
   // Every word of the reply, steps and listening words too, goes through the same fence, read
   // the way it will be stored (control characters and odd spaces made plain).
-  if (texts(raw).some((text) => UNSAFE.test(plainText(text)))) throw new Refused("unsafe");
+  if (texts(raw).some((text) => unsafe(plainText(text)))) throw new Refused("unsafe");
   const title = field(raw.title, "title", 60, 8);
   if (!/^How to /.test(title)) throw new Refused("title");
   const task = field(raw.task, "task", 50, 3);

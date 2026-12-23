@@ -193,7 +193,9 @@ export const stall = internalMutation({
     if (row?.status !== "making") return void (await failMade(ctx, slug));
     // A slow Hedra is not a stuck one: while an item is out or one finished lately, it waits
     // longer, up to MAX_MS from the start.
-    if (Date.now() < row.at + MAX_MS && (await moving(ctx, slug)))
+    // A retry waiting on a busy Hedra counts as moving too.
+    const retrying = (row.retryAt ?? 0) > Date.now() - STALL_MS / 3;
+    if (Date.now() < row.at + MAX_MS && (retrying || (await moving(ctx, slug))))
       return void (await ctx.scheduler.runAfter(STALL_MS / 3, internal.work.stall, { slug }));
     await failMade(ctx, slug);
   },

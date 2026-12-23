@@ -656,7 +656,7 @@ describe("the fixes from review", () => {
   test("a reply about hurting someone is refused before anything is drawn", async () => {
     const t = start();
     const bad = JSON.parse(JSON.stringify(EXAMPLE));
-    bad.steps[2].wrong = "He stabs the soil with a knife until there is blood.";
+    bad.steps[2].wrong = "He stabs the man with a knife until he falls down.";
     const slug = await asked(t, 1, written(bad));
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "not a job" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -670,5 +670,15 @@ describe("the fixes from review", () => {
     });
     // So that key can still start a visit.
     await t.mutation(api.visits.open, { ...keys(9), job: "garden" });
+  });
+
+  test("a job waiting on a retry is not given up at 30 minutes", async () => {
+    const t = start();
+    const slug = await asked(t);
+    vi.setSystemTime(Date.now() + STALL_MS - 60000);
+    await t.mutation(internal.work.retryLater, { slug });
+    vi.setSystemTime(Date.now() + 60000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
   });
 });
