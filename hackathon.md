@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T02:32:17Z
+- **Last updated:** 2026-12-23T04:19:36Z
 
 ## Partner evidence
 
@@ -169,3 +169,7 @@ Hedra pictures expire in a day, so a job starts from words.
 A typed job restarts a Hedra step that stopped, ends at once on an answer that repeats, and tells
 Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`). Pages no longer jump as they load
 (`src/Teach.tsx`, `src/Made.tsx`).
+
+### 2026-12-23 - 264cb65
+
+Revyl ran a whole live visit on three cloud devices (`docs/revyl-runs.md`).
