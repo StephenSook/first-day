@@ -351,6 +351,23 @@ test("a repeat ask with under a minute left gets a new code, never a promise of 
   await checkRows(t);
 });
 
+test("a failed lookup on a last-minute ask keeps the line, and asking again gives the new code", async () => {
+  const t = await start();
+  await ask(t);
+  vi.advanceTimersByTime(29 * minute + 40_000);
+  getStatus = 500;
+  await expect(ask(t, handle)).rejects.toThrow();
+  // The line this handle already confirmed is still held for the new code, and nothing is released.
+  const [seat, ...more] = await seats(t);
+  expect(more).toEqual([]);
+  expect(seat).toMatchObject({ assignmentId: "asg_1", confirmed: true });
+  expect(await pending(t)).toEqual([]);
+  getStatus = 200;
+  vi.advanceTimersByTime(1000);
+  expect(await ask(t, handle)).toEqual({ line, code: seat.code, minutes: 29 });
+  await checkRows(t);
+});
+
 function firstPage() {
   for (let i = 0; i < 100; i++) {
     const id = "other_" + i;

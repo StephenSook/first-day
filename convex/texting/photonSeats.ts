@@ -187,6 +187,9 @@ export const claim = internalMutation({
       code,
       boundAt: live.length ? boundAt(live[0]) : now,
       expiresAt: now + HALF_HOUR,
+      // The retired seat already confirmed this line for this handle, so a failed lookup now
+      // keeps the new seat (and the line) instead of releasing both.
+      ...(retiring.some((s) => s.confirmed) ? { confirmed: true } : {}),
     });
     // Transfer a still-held line before retiring old seats in the same transaction.
     for (const seat of seats)
