@@ -1528,12 +1528,16 @@
   },
   {
     "id": "partners",
-    "text": "- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl",
+    "text": "- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl, entire",
     "docs": ["hackathon.md"],
     "evidence": [
       {
         "file": ".revyl/config.yaml",
         "pattern": "app_id: fe4c401e-ffdb-466b-90cb-51c756390e5d"
+      },
+      {
+        "file": ".entire/settings.json",
+        "pattern": "\"repo\": \"StephenSook/first-day-checkpoints\""
       },
       {
         "file": "src/report.ts",
@@ -1589,6 +1593,33 @@
       {
         "file": "docs/revyl-runs.md",
         "pattern": "Revyl cloud Pixel 7, Android 14, Chrome"
+      }
+    ]
+  },
+  {
+    "id": "hack-entire",
+    "text": "this repo's Codex review sessions, imported as checkpoints to a private repo",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": ".entire/settings.json",
+        "pattern": "\"enabled\": true"
+      },
+      {
+        "file": ".entire/settings.json",
+        "pattern": "\"type\": \"git-refs\""
+      },
+      {
+        "file": ".codex/hooks.json",
+        "pattern": "exec entire hooks codex session-start"
+      },
+      {
+        "file": "docs/entire-checkpoints.md",
+        "pattern": "imported with\\s+`entire import codex`"
+      },
+      {
+        "file": "docs/entire-checkpoints.md",
+        "pattern": "\\| 01MAD3CYBH3ST33THM48JFZ7YG \\| The whole repo at 5b52161"
       }
     ]
   },
