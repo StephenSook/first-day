@@ -8,7 +8,7 @@
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
 - **Convex deployment:** https://wary-mule-300.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, photon, assemblyai, sentry, hedra
+- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
@@ -25,6 +25,7 @@
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
 - **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI, Photon and Hedra, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
+- **Revyl:** a whole visit on the live site, walked on Revyl's cloud Chrome, iPhone and Android phone (`.revyl/tests/first-day-garden-visit.yaml`, `docs/revyl-runs.md`)
 
 ## Log
 
@@ -37,7 +38,7 @@ components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
 
 ### 2026-12-21 - 438cdec
 
-Fixed what an outside review of the first commit found: the microphone lets go when somebody stops
+Fixed what an outside review found: the microphone lets go when somebody stops
 it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
 next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
 `src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
@@ -71,15 +72,14 @@ are floors in `tests/convex/listen.test.ts`. All sentences are model-written, no
 
 ### 2026-12-21 - a2497b5
 
-A How he was made page at `/made` shows each picture and clip the app uses: its model, what
-Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now in the repo. The
+A How he was made page at `/made` shows what Hedra charged for each picture and clip, from `scripts/out/ledger.json`, which is now in the repo. The
 totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
 `public/clips` to its job and checks that each clip starts on the picture before it. The front page
 links to it, and the ledger loads only on that page.
 
 ### 2026-12-21 - b54c120 to 800ad14
 
-The visit now plays like a game you work with your hands, and each effect has a browser test in
+The visit now plays like a game, and each effect has a browser test in
 `e2e/`. Buttons are keys that lift and press. Each clip fades into the next, so he never
 blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
 into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
@@ -135,8 +135,7 @@ doesn't (`src/main.tsx`, `src/report.ts`).
 
 ### 2026-12-22 - ee93175 to b7f5c23
 
-A family can have the film link texted to them: they text the code from the last screen to Photon's
-shared line, and the backend replies once in that conversation. Up to three films can wait on one
+A family can have the film link texted to them. Up to three films can wait on one
 number, each picked by its own code, so typing someone else's number can't send them a film. A
 release that fails is retried by the cron until Photon confirms it (`convex/texting/photonSeats.ts`,
 `convex/crons.ts`). When a call to AssemblyAI or Photon fails, the backend tells Sentry the step and
@@ -160,8 +159,7 @@ asks once (`src/EraseAll.tsx`). On a laptop the film's title no longer covers th
 
 ### 2026-12-22 - 560a2b2 to 69dc5f8
 
-A family can type their parent's own job. The LLM Gateway writes his five steps, and Hedra draws
-them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
+A family can type their parent's own job, and Hedra draws it while they wait (`src/Teach.tsx`). Only the browser that
 typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
 were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
 Hedra pictures expire in a day, so a job starts from words.

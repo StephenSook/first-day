@@ -1,0 +1,32 @@
+test:
+  metadata:
+    name: First Day garden visit
+    platform: web
+  build:
+    name: First Day
+  blocks:
+    # A family opens the live site and picks a job with one tap.
+    - type: validation
+      step_description: The page shows a list of jobs, including "How to plant a sunflower", "How to bake a loaf of bread" and "How to paint a fence".
+    - type: instructions
+      step_description: Tap the "How to plant a sunflower" job.
+    - type: validation
+      step_description: The beginner says "I start with the hole. Like this?" and buttons offer corrections such as "The shovel is upside down".
+    # Dad corrects each of the five mistakes with one tap. Nothing is typed, spoken or sent.
+    - type: instructions
+      step_description: Tap "The shovel is upside down", then wait until the beginner says "Now the flower goes in. Is that it?"
+    - type: instructions
+      step_description: Tap "Roots go in the ground", then wait until the beginner says "Then I cover it up. Enough?"
+    - type: instructions
+      step_description: Tap "That's far too much soil", then wait until the beginner says "It looks thirsty. Here?"
+    - type: instructions
+      step_description: Tap "Water the plant, not the gnome", then wait until the beginner says "And I keep the weather off it. Good?"
+    - type: instructions
+      step_description: Tap "Take the box off", then wait until the "Watch again" button appears.
+    # The finale: the film and Dad's card in his words.
+    - type: validation
+      step_description: A card titled "How to plant a sunflower" lists the corrections that were tapped, including "The shovel is upside down" and "Take the box off".
+    - type: instructions
+      step_description: Tap "Start again" at the top of the page.
+    - type: validation
+      step_description: The list of jobs is back, with "How to plant a sunflower" to pick.

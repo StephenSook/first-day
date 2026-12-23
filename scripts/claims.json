@@ -1528,9 +1528,13 @@
   },
   {
     "id": "partners",
-    "text": "- **Partner stack:** convex, photon, assemblyai, sentry, hedra",
+    "text": "- **Partner stack:** convex, photon, assemblyai, sentry, hedra, revyl",
     "docs": ["hackathon.md"],
     "evidence": [
+      {
+        "file": ".revyl/config.yaml",
+        "pattern": "app_id: fe4c401e-ffdb-466b-90cb-51c756390e5d"
+      },
       {
         "file": "src/report.ts",
         "pattern": "await import\\(\"\\./sentry\"\\)"
@@ -1558,6 +1562,48 @@
       {
         "file": "convex/texting/photonSeats.ts",
         "pattern": "import \\{ Photon \\} from \"@photon-ai/api/2026-07-01\";"
+      }
+    ]
+  },
+  {
+    "id": "revyl-visit",
+    "text": "a whole visit on the live site, walked on Revyl's cloud Chrome, iPhone and Android phone",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": ".revyl/config.yaml",
+        "pattern": "https://wary-mule-300\\.convex\\.site"
+      },
+      {
+        "file": ".revyl/tests/first-day-garden-visit.yaml",
+        "pattern": "name: First Day garden visit"
+      },
+      {
+        "file": ".revyl/tests/first-day-garden-visit.yaml",
+        "pattern": "Tap \"Take the box off\", then wait until the \"Watch again\" button appears\\."
+      },
+      {
+        "file": "docs/revyl-runs.md",
+        "pattern": "Revyl cloud iPhone 18 Pro Max, iOS 27\\.0, Safari"
+      },
+      {
+        "file": "docs/revyl-runs.md",
+        "pattern": "Revyl cloud Pixel 7, Android 14, Chrome"
+      }
+    ]
+  },
+  {
+    "id": "readme-revyl",
+    "text": "Revyl walks a whole visit on the live site on its cloud Chrome, iPhone and Android phone.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": ".revyl/tests/first-day-garden-visit.yaml",
+        "pattern": "Tap \"Start again\" at the top of the page\\."
+      },
+      {
+        "file": "docs/revyl-runs.md",
+        "pattern": "saved test run\\s+\\|\\s+passed, 11 of 11 steps"
       }
     ]
   },
