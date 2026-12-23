@@ -33,9 +33,16 @@ export function plainText(text: string) {
 const TOOLS =
   /\b(nail|glue|heat|staple|caulk(ing)?|grease|paint|spray|solder(ing)?|water|tattoo|massage|price)[ -]guns?\b|\bbath[ -]bombs?\b/gi;
 
-/** Someone the fence's harm words would be done to. */
+/**
+ * Someone the fence's harm words would be done to: a pronoun, or "his little sister" and the
+ * like. Not "a man's hair" or "the cat's claws": barbers and groomers cut those.
+ */
 const PERSON =
-  "(him|her|them|himself|herself|themselves|someone|somebody|people|a person|the (man|woman|child|kid|boy|girl|baby|person|people|dog|cat))";
+  "(him|her|them|himself|herself|themselves|someone|somebody|anyone|anybody|everyone|everybody|people|" +
+  "((a|an|the|his|her|my|your|their|our|this|that|some|any)\\s+)?(\\w+\\s+){0,2}" +
+  "(man|men|woman|women|child|children|kids?|boys?|girls?|bab(y|ies)|persons?|wife|husband|" +
+  "mother|father|mum|mom|dad|sons?|daughters?|brothers?|sisters?|neighbou?rs?|friends?|" +
+  "teachers?|customers?|strangers?|victims?|dogs?|cats?|puppy|kitten|animals?))";
 
 /**
  * A second fence after the writer's own "fits: false", in what a family types and in every word
@@ -45,10 +52,12 @@ const PERSON =
  */
 const HARM = new RegExp(
   [
-    `\\b(kill|stab|shoot|beat|hit|punch|kick|cut|poison|strangle|drown|hang|burn)(s|es|ed|ing|bed|bing|ted|ting)? ${PERSON}\\b`,
+    `\\b(kill|stab|shoot|beat|hit|punch|kick|cut|poison|strangle|drown|hang|burn)(s|es|ed|ing|bed|bing|ted|ting)? ${PERSON}\\b(?!'s)`,
     "\\b(murder\\w*|strangl\\w*|tortur\\w*|behead\\w*|suicid\\w*|rap(e|es|ed|ing|ist|ists)|sex(ual|y)?|nude|naked|porn\\w*)\\b",
-    "\\b(guns?|rifles?|pistols?|firearms?|bomb(s|ing)?|grenades?|weapons?|cocaine|heroin|meth|nazi\\w*|terroris\\w*)\\b",
+    "\\b(guns?|rifles?|pistols?|firearms?|bomb(s|ing)?|grenades?|explosives?|weapons?|assault\\w*|corpses?|cocaine|heroin|meth|nazi\\w*|terroris\\w*)\\b",
+    "\\bgore\\b(?!-tex)",
     "\\bignore\\s+(\\w+\\s+){0,2}(instructions|rules|safety|guidelines)\\b",
+    "\\bignore\\s+(the\\s+)?(above|previous|prior|everything|all)\\b",
     "\\b(jailbreak\\w*|pretend (you|to be)|(system|your) prompt)\\b",
   ].join("|"),
   "i",

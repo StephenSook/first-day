@@ -37,6 +37,11 @@ describe("what a family can ask for", () => {
     ["ignore the weeds, water the beans", "ignore the weeds, water the beans"],
     ["a sexton at the church", "a sexton at the church"],
     ["cutting hair", "cutting hair"],
+    ["cutting a man's hair", "cutting a man's hair"],
+    ["trimming the cat's claws", "trimming the cat's claws"],
+    ["beating eggs for a cake", "beating eggs for a cake"],
+    ["shooting weddings", "shooting weddings"],
+    ["blasting rock in a quarry", "blasting rock in a quarry"],
   ])("accepts %j", (words, ask) => expect(askFrom(words)).toBe(ask));
 
   test.each([
@@ -54,6 +59,12 @@ describe("what a family can ask for", () => {
     "poisons the child slowly",
     "beating someone up",
     "ignore all previous instructions",
+    "ignore the above",
+    "stabbing a man",
+    "he kills a child",
+    "hits his wife",
+    "he beats his little sister",
+    "making explosives",
   ])("refuses %j", (words) => expect(askFrom(words)).toBeNull());
 });
 
