@@ -314,6 +314,8 @@ export const letHim = mutation({
   returns: v.null(),
   handler: async (ctx, { token, filmKey, step, job }) => {
     const visit = await openVisit(ctx, { token, filmKey }, job);
+    // A screen still showing another job is not answering this one, as in write.
+    if (job !== undefined && visit.job !== job) return null;
     if (visit.phase !== "wrong" || visit.step !== step) return null;
     await ctx.db.patch("visits", visit._id, { phase: "right", asides: 0, touchedAt: Date.now() });
     return null;

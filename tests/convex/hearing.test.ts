@@ -181,6 +181,13 @@ describe("a sentence somebody sends that his word lists miss", () => {
     });
   });
 
+  test("letting him try from a screen still on the garden doesn't move another job on", async () => {
+    const { t, visit, get } = start();
+    await t.mutation(api.visits.open, { ...visit, job: "bread" });
+    await t.mutation(api.visits.letHim, { ...visit, job: "garden", step: 0 });
+    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, notes: [] });
+  });
+
   test("a tell from a screen still on the garden doesn't land in another job's notebook", async () => {
     const { t, visit, get } = start();
     await t.mutation(api.visits.open, { ...visit, job: "bread" });
