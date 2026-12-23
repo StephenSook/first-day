@@ -15,7 +15,7 @@ import type { Step } from "../jobs/types";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { reportFailure } from "./report";
-import { forgetOwnedBy, releaseOwnedBy } from "./work";
+import { forgetOwnedBy } from "./work";
 import { canPlay, jobOf, wasErased } from "./workStore";
 import { hearingRequest, landsOn, tidy, verdictOf } from "./listen";
 import { ERASED } from "./text";
@@ -378,8 +378,7 @@ export const film = query({
   },
 });
 
-/** Erases a visit. `ranOut` says nobody asked: it was only quiet for KEEP_DAYS. */
-async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">, ranOut = false) {
+async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
   const seats = await ctx.db
     .query("photonSeats")
     .withIndex("by_film", (q) => q.eq("filmKey", visit.filmKey))
@@ -397,10 +396,8 @@ async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">, ranOut = false
   const at = Date.now();
   for (const key of [visit.token, visit.filmKey])
     await ctx.db.insert("erased", { key: await hashOf(key), at });
-  // A job they asked him to learn goes with the visit that asked for it. A visit that only ran
-  // out of time leaves it to another visit still playing it, and the last one takes it along.
-  if (ranOut) await releaseOwnedBy(ctx, visit.token);
-  else await forgetOwnedBy(ctx, visit.token);
+  // A job they asked him to learn goes with the visit that asked for it.
+  await forgetOwnedBy(ctx, visit.token);
 }
 
 /** Erases the visit, the notebook, the film and the card straight away. */
@@ -432,7 +429,7 @@ export const sweep = internalMutation({
       .query("visits")
       .withIndex("by_touched", (q) => q.lt("touchedAt", Date.now() - KEEP_DAYS * DAY))
       .take(50);
-    for (const visit of old) await eraseVisit(ctx, visit, true);
+    for (const visit of old) await eraseVisit(ctx, visit);
     const stale = await ctx.db
       .query("erased")
       .withIndex("by_at", (q) => q.lt("at", Date.now() - REFUSE_DAYS * DAY))

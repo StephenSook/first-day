@@ -57,13 +57,6 @@ export default defineSchema({
     .index("by_touched", ["touchedAt"])
     .index("by_job", ["job"]),
 
-  // A later visit of the family that asked for a job, which may play it too. Start again
-  // begins a visit with new keys, so the job goes along. Only a hash of the new key is kept,
-  // and erasing the job deletes these rows.
-  madeKeys: defineTable({ slug: v.string(), owner: v.string() })
-    .index("by_owner", ["owner"])
-    .index("by_slug", ["slug"]),
-
   // A job a family asked for. owner is a hash of the visit key that asked, so erasing the visit
   // erases the job. words is blanked once the steps are written.
   madeJobs: defineTable({

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
@@ -18,7 +18,6 @@ import { filmLink, forget, joinLink, keepJob, loadKeys, newKeys, type Keys } fro
 import { Notebook } from "./Notebook";
 import { comeBack } from "./scene";
 import { EraseAll } from "./EraseAll";
-import { reportError } from "./report";
 import { SecondScreen } from "./SecondScreen";
 import { Stage } from "./Stage";
 import { Tell } from "./Tell";
@@ -54,7 +53,6 @@ export function App() {
 
 function VisitPage() {
   const [{ keys, job, resumed, joined }, setHeld] = useState(loadKeys);
-  const carry = useMutation(api.work.carry);
   // The visit on screen now. Only it can start over: a late answer from a visit already left
   // (after Start again or erasing) must not throw away the new one. Set at the moment of starting
   // over, so two answers arriving together start over once.
@@ -81,9 +79,6 @@ function VisitPage() {
         // saved for this browser until somebody here picks a job.
         const fresh = newKeys(gone);
         onScreen.current = fresh.token;
-        // A job of their own goes with them to the new visit, unless they erased it. Only the
-        // screen that started the visit hands it on, not one that joined through the link.
-        if (!gone && !joined) carry({ from, to: fresh.token }).catch(reportError);
         setHeld({ keys: fresh, resumed: false, joined: false });
       }}
     />

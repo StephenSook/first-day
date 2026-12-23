@@ -17,19 +17,13 @@ export const madeRow = (ctx: QueryCtx | MutationCtx, slug: string) =>
     .withIndex("by_slug", (q) => q.eq("slug", slug))
     .unique();
 
-/** The job the visit with this key asked for, or was handed by Start again, if any. */
+/** The job the visit with this key asked for, if any. */
 export async function ownedBy(ctx: QueryCtx | MutationCtx, token: string) {
   const owner = await hashOf(token);
-  const own = await ctx.db
+  return ctx.db
     .query("madeJobs")
     .withIndex("by_owner", (q) => q.eq("owner", owner))
     .first();
-  if (own) return own;
-  const handed = await ctx.db
-    .query("madeKeys")
-    .withIndex("by_owner", (q) => q.eq("owner", owner))
-    .first();
-  return handed ? madeRow(ctx, handed.slug) : null;
 }
 
 /** Whether a family's job is still being made, so its pictures and clips may be sent. */
