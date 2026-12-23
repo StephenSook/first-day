@@ -154,6 +154,20 @@ describe("what counts as a correction", () => {
     expect(landsOn(step, words)).toBe(expected === "match");
   });
 
+  // A family's own job gets its taps from the writer, and its word lists may not catch them. A tap
+  // is the step's own answer, so it always puts him right, even with the gateway down.
+  test("a step's own tap always counts, even when its words would read as chat", () => {
+    const step = {
+      ...garden.steps[0],
+      about: ["chain"],
+      taps: ["You used to oil it first", "Put the tea down and look"],
+    };
+    expect(landsOn(step, "You used to oil it first.")).toBe(true);
+    expect(landsOn(step, "put the tea down and look")).toBe(true);
+    // Only the whole tap counts. Part of it is still chat.
+    expect(landsOn(step, "You used to oil it")).toBe(false);
+  });
+
   // Written by two AI models that saw the pictures and never saw the rules. Not real families.
   // The garden's word lists were tuned on these, so this is a regression check, not a fair score.
   test("540 sentences the garden's words were tuned on", () => {
