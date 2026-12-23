@@ -10,7 +10,7 @@ import type { Visit } from "./useVisit";
 const { get, erased, write, media, texting, ask, spoken, made } = vi.hoisted(() => ({
   /** The job of their own: whether the door is open, how it is coming, and the job itself. */
   made: {
-    open: vi.fn<() => boolean | undefined>(),
+    door: vi.fn<(now: number) => { open: boolean; again: number | null } | undefined>(),
     status: vi.fn<(token: string) => unknown>(),
     job: vi.fn<(slug: string) => unknown>(),
   },
@@ -28,11 +28,11 @@ vi.mock("convex/react", async () => {
   return {
     useQuery: (
       query: Parameters<typeof getFunctionName>[0],
-      args: { token: string; slug: string } | "skip",
+      args: { token: string; slug: string; now: number } | "skip",
     ) => {
       if (args === "skip") return undefined;
       const name = getFunctionName(query);
-      if (name === "work:open") return made.open();
+      if (name === "work:doorAt") return made.door(args.now);
       if (name === "work:status") return made.status(args.token);
       if (name === "work:job") return made.job(args.slug);
       if (name === "hedra:media") return media(args.slug);
@@ -74,7 +74,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
 
 beforeEach(() => {
-  made.open.mockReturnValue(false);
+  made.door.mockReturnValue({ open: false, again: null });
   made.status.mockReturnValue(null);
   get.mockReturnValue(null);
   erased.mockReturnValue(false);
@@ -87,6 +87,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.resetAllMocks();
@@ -649,8 +650,32 @@ describe("a job of their own", () => {
     expect(write).not.toHaveBeenCalled();
   });
 
+  test("says when the door opens again, today or tomorrow, from the page's own minute", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 23, 13, 20, 30));
+    const minute = new Date(2026, 11, 23, 13, 20).getTime();
+    const at = (date: Date) => date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const later = new Date(2026, 11, 23, 15, 40);
+    made.door.mockReturnValue({ open: false, again: later.getTime() });
+    const page = render(<App />);
+    expect(made.door).toHaveBeenCalledWith(minute);
+    const shut = "He can't learn a new job right now.";
+    expect(screen.getByText(`${shut} Try again after ${at(later)}.`)).toBeTruthy();
+    const morning = new Date(2026, 11, 24, 9, 5);
+    made.door.mockReturnValue({ open: false, again: morning.getTime() });
+    page.rerender(<App />);
+    expect(screen.getByText(`${shut} Try again tomorrow after ${at(morning)}.`)).toBeTruthy();
+    // At the next minute it asks again with the new time, and an open door takes a job.
+    made.door.mockReturnValue({ open: true, again: null });
+    act(() => vi.advanceTimersByTime(60 * 1000));
+    expect(made.door).toHaveBeenLastCalledWith(minute + 60 * 1000);
+    expect(screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.").disabled).toBe(
+      false,
+    );
+  });
+
   test("holds its place while the backend answers, and sends nothing until it has", async () => {
-    made.open.mockReturnValue(undefined);
+    made.door.mockReturnValue(undefined);
     made.status.mockReturnValue(undefined);
     const page = render(<App />);
     const box = screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.");
@@ -663,7 +688,7 @@ describe("a job of their own", () => {
     await act(async () => fireEvent.click(button("Teach him")));
     expect(write).not.toHaveBeenCalled();
     // The same box, with the same words, once the door is open.
-    made.open.mockReturnValue(true);
+    made.door.mockReturnValue({ open: true, again: null });
     made.status.mockReturnValue(null);
     page.rerender(<App />);
     expect(screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.")).toBe(box);
@@ -673,7 +698,7 @@ describe("a job of their own", () => {
   });
 
   test("is asked for in a few words, with the visit's key", async () => {
-    made.open.mockReturnValue(true);
+    made.door.mockReturnValue({ open: true, again: null });
     render(<App />);
     expect(screen.getByText(/goes to AssemblyAI's LLM Gateway to write his steps/)).toBeTruthy();
     const box = screen.getByLabelText("Their job isn't here? Type it.");

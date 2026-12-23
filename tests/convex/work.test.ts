@@ -179,6 +179,75 @@ describe("the door to a job of their own", () => {
     });
   });
 
+  describe("when it opens again", () => {
+    const MINUTE = 60 * 1000;
+    const NOW = Date.UTC(2026, 11, 23, 18, 0, 0);
+    /** A finished job made at `at`, so only the number a day can shut the door. */
+    const madeAt = (t: T, at: number) =>
+      t.run((ctx) =>
+        ctx.db.insert("madeJobs", {
+          slug: `made-at-${at}`,
+          owner: "someone",
+          words: "fixing a bike",
+          status: "ready",
+          at,
+        }),
+      );
+
+    test("is open with no time when there is room", async () => {
+      expect(await start().query(api.work.doorAt, { now: NOW })).toEqual({
+        open: true,
+        again: null,
+      });
+    });
+
+    test("names the minute the oldest of the day's jobs leaves, and opens then", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      const t = start();
+      const first = NOW - 5 * 60 * 60 * 1000 + 12345;
+      await madeAt(t, first);
+      await madeAt(t, NOW - 60 * 60 * 1000);
+      const again = Math.ceil((first + DAY) / MINUTE) * MINUTE;
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({ open: false, again });
+      // The page's own minute changes the answer: at that minute the door is open.
+      expect(await t.query(api.work.doorAt, { now: again })).toEqual({ open: true, again: null });
+      // Starting a job reads the server's clock, not the page's.
+      vi.setSystemTime(again - MINUTE);
+      await expect(
+        t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+      ).rejects.toThrow("He can't learn a new job today.");
+      vi.setSystemTime(again);
+      expect(await t.query(api.work.open, {})).toBe(true);
+      await t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" });
+    });
+
+    test("names the start of the days set aside for more when that comes first", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T18:30:00Z 2026-12-25T05:00:00Z");
+      const t = start();
+      await madeAt(t, NOW - 2 * 60 * 60 * 1000);
+      await madeAt(t, NOW - 60 * 60 * 1000);
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({
+        open: false,
+        again: Date.UTC(2026, 11, 23, 18, 30, 0),
+      });
+    });
+
+    test.each([
+      ["the cap", "HEDRA_CAP_USD", "3"],
+      ["a missing key", "HEDRA_API_KEY", ""],
+      ["a zero a day", "HEDRA_MADE_PER_DAY", "0"],
+    ])("gives no time when %s shuts it, since no clock reopens that", async (_, name, value) => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T18:30:00Z 2026-12-25T05:00:00Z");
+      const t = start();
+      await madeAt(t, NOW - 2 * 60 * 60 * 1000);
+      await madeAt(t, NOW - 60 * 60 * 1000);
+      vi.stubEnv(name, value);
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({ open: false, again: null });
+    });
+  });
+
   test("gives one visit one job, refuses odd words, and limits one group of callers", async () => {
     const t = start();
     const first = await t.mutation(api.work.start, {
