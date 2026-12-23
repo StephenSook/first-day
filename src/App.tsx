@@ -432,6 +432,8 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
 }
 
 function About() {
+  // That line is there only while the backend takes a job of their own.
+  const typed = useQuery(api.work.open);
   return (
     <section className="about">
       <h2>For visits that have gone quiet</h2>
@@ -445,9 +447,10 @@ function About() {
         after the last change. At the end of a visit you can erase it at once.
       </p>
       <p>
-        The drawings were made with Hedra and his voice with AssemblyAI. Both are AI. A job you type
-        in goes to AssemblyAI's LLM Gateway to write his steps and to Hedra to draw them, and is
-        erased with the visit. <a href="/made">How he was made</a>
+        The drawings were made with Hedra and his voice with AssemblyAI. Both are AI.{" "}
+        {typed &&
+          "A job you type in goes to AssemblyAI's LLM Gateway to write his steps and to Hedra to draw them, and is erased with the visit. "}
+        <a href="/made">How he was made</a>
       </p>
     </section>
   );

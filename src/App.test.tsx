@@ -553,11 +553,13 @@ describe("a job of their own", () => {
   test("stays hidden while the door is shut", () => {
     render(<App />);
     expect(screen.queryByLabelText("Their job isn't here? Type it.")).toBeNull();
+    expect(screen.queryByText(/LLM Gateway/)).toBeNull();
   });
 
   test("is asked for in a few words, with the visit's key", async () => {
     made.open.mockReturnValue(true);
     render(<App />);
+    expect(screen.getByText(/goes to AssemblyAI's LLM Gateway to write his steps/)).toBeTruthy();
     const box = screen.getByLabelText("Their job isn't here? Type it.");
     fireEvent.change(box, { target: { value: "fixing bikes" } });
     await act(async () => fireEvent.click(button("Teach him")));
