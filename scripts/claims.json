@@ -313,12 +313,16 @@
   },
   {
     "id": "node-version",
-    "text": "You need Node 22.14 or later.",
+    "text": "You need Node 22.18 or later on Node 22, or Node 24 or 26.",
     "docs": ["README.md"],
     "evidence": [
       {
         "file": "package.json",
-        "pattern": "\"node\": \">=22\\.14\\.0\""
+        "pattern": "\"node\": \"\\^22\\.18\\.0 \\|\\| \\^24\\.0\\.0 \\|\\| >=26\\.0\\.0\""
+      },
+      {
+        "file": ".nvmrc",
+        "pattern": "^22\\.18\\.0\\n?$"
       }
     ]
   },
@@ -451,12 +455,12 @@
   },
   {
     "id": "browser-command",
-    "text": "npm run e2e     # a whole visit in a real browser, on a laptop and a phone",
+    "text": "npm run e2e                   # a whole visit in a real browser, on a laptop and then a phone",
     "docs": ["README.md"],
     "evidence": [
       {
         "file": "package.json",
-        "pattern": "\"e2e\": \"playwright test\""
+        "pattern": "\"e2e\": \"npm run e2e:laptop && npm run e2e:phone\""
       },
       {
         "file": "playwright.config.ts",
@@ -2344,7 +2348,7 @@
   },
   {
     "id": "failed-video",
-    "text": "a clip that won't load becomes a picture so the visit goes on",
+    "text": "a clip\nthat won't load becomes a picture",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -2463,7 +2467,7 @@
   },
   {
     "id": "scan-coverage",
-    "text": "The secret scan now covers every\ncommit, merges included, and fails if it covers too few",
+    "text": "The secret scan now covers every\ncommit, merges included",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -2490,7 +2494,7 @@
   },
   {
     "id": "live-visit-test",
-    "text": "a whole visit and erase (`e2e-live/smoke.spec.ts`)",
+    "text": "On the live site a whole visit and erase pass\n(`e2e-live/smoke.spec.ts`)",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -2509,7 +2513,7 @@
   },
   {
     "id": "live-talk-test",
-    "text": "talking on laptop and phone sizes\n(`e2e-live/talk.spec.ts`)",
+    "text": "in the talking test the first words showed after about 3 seconds\n(`e2e-live/talk.spec.ts`)",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -2531,25 +2535,6 @@
       {
         "file": "e2e-live/talk.spec.ts",
         "pattern": "expect\\(page\\.getByLabel\\(\"His notebook\"\\)\\)\\.toContainText\\(\"metal end\""
-      }
-    ]
-  },
-  {
-    "id": "talk-clock",
-    "text": "measured from pressing \"Yes, start listening\"",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "name:\\s+\"Yes,\\s+start\\s+listening\"\\s+\\}\\)\\.click\\(\\);\\s+const\\s+started\\s+=\\s+Date\\.now\\(\\);"
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "console\\.log\\(\"first words after ms\", Date\\.now\\(\\) - started\\)"
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "console\\.log\\(\"written down after ms\", Date\\.now\\(\\) - started\\)"
       }
     ]
   },
@@ -2577,64 +2562,6 @@
     ]
   },
   {
-    "id": "garden-first",
-    "text": "first screen offers all three, garden first",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "jobs/index.ts",
-        "pattern": "JOBS: readonly Job\\[\\] = \\[garden, bread, fence\\];"
-      },
-      {
-        "file": "src/Choose.tsx",
-        "pattern": "JOBS\\.map\\(\\(job, i\\)"
-      },
-      {
-        "file": "src/Choose.tsx",
-        "pattern": "onPick\\(job\\.slug\\)"
-      },
-      {
-        "file": "src/Choose.tsx",
-        "pattern": "\\{job\\.title\\}"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "if \\(visit\\.now === null \\|\\| job === null\\)\\s+return <Front token=\\{keys\\.token\\} onPick=\\{onPick\\}"
-      }
-    ]
-  },
-  {
-    "id": "bread-shortcut",
-    "text": "`?job=bread` skips it",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/keys.ts",
-        "pattern": "const job = query\\.get\\(\"job\"\\);"
-      },
-      {
-        "file": "src/keys.ts",
-        "pattern": "return isJob\\(job\\) \\? job : undefined;"
-      },
-      {
-        "file": "src/keys.ts",
-        "pattern": "keys: save\\(make\\(\\), asked\\), job: asked"
-      },
-      {
-        "file": "src/useVisit.ts",
-        "pattern": "const job = live\\?\\.job \\?\\? picked;"
-      },
-      {
-        "file": "src/useVisit.ts",
-        "pattern": "job \\? fresh\\(job\\) : null"
-      },
-      {
-        "file": "jobs/bread.ts",
-        "pattern": "slug: \"bread\""
-      }
-    ]
-  },
-  {
     "id": "job-fixed",
     "text": "The server keeps each visit\non the job it started with and refuses a job it does not know",
     "docs": ["hackathon.md"],
@@ -2654,45 +2581,6 @@
       {
         "file": "convex/visits.ts",
         "pattern": "ctx\\.db\\.insert\\(\"visits\",\\s+\\{\\s+\\.\\.\\.keys,\\s+job,"
-      }
-    ]
-  },
-  {
-    "id": "job-specific",
-    "text": "Each job has its own pictures, clips, voice lines and listening words.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/assets.ts",
-        "pattern": "/clips/\\$\\{job\\.slug\\}/\\$\\{name\\}\\.webp"
-      },
-      {
-        "file": "src/assets.ts",
-        "pattern": "/clips/\\$\\{job\\.slug\\}/\\$\\{name\\}\\.mp4"
-      },
-      {
-        "file": "src/Stage.tsx",
-        "pattern": "src=\\{clipFile\\(job, name\\)\\}"
-      },
-      {
-        "file": "src/Stage.tsx",
-        "pattern": "src=\\{pictureFile\\(job, clip\\)\\}"
-      },
-      {
-        "file": "src/assets.ts",
-        "pattern": "/voice/\\$\\{job\\.slug\\}/\\$\\{line\\}\\.mp3"
-      },
-      {
-        "file": "src/ears.ts",
-        "pattern": "job\\.steps\\.flatMap\\(\\(step\\) => step\\.about\\.filter\\("
-      },
-      {
-        "file": "convex/listen.ts",
-        "pattern": "step\\.about\\.some\\(\\(word\\)"
-      },
-      {
-        "file": "src/assets.test.ts",
-        "pattern": "expect\\(onDisk\\)\\.toEqual\\(\\[\\.\\.\\.new Set\\(wanted\\)\\]\\.sort\\(\\)\\)"
       }
     ]
   },
@@ -2905,72 +2793,6 @@
     ]
   },
   {
-    "id": "asset-cross-check",
-    "text": "matches every file in\n`public/clips` to its job and checks that each clip starts on the picture before it.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/ledger.test.ts",
-        "pattern": "import\\.meta\\.glob\\(\"\\.\\./public/clips/\\*\\*/\\*\\.\\{webp,mp4\\}\""
-      },
-      {
-        "file": "src/ledger.test.ts",
-        "pattern": "expect\\(shown\\)\\.toEqual\\(onDisk\\);"
-      },
-      {
-        "file": "scripts/make_clips.py",
-        "pattern": "a, b = \\(last, f\"\\{s\\}-wrong\"\\) if kind == \"wrong\" else \\(f\"\\{s\\}-wrong\", f\"\\{s\\}-right\"\\)"
-      },
-      {
-        "file": "scripts/make_clips.py",
-        "pattern": "\"start_image\": pics\\[a\\], \"end_image\": pics\\[b\\]"
-      },
-      {
-        "file": "scripts/make_clips.py",
-        "pattern": "last = f\"\\{s\\}-right\""
-      },
-      {
-        "file": "src/ledger.test.ts",
-        "pattern": "clip\\.start_image\\?\\.asset_id,\\s+clip\\.end_image\\?\\.asset_id,\\s+\\]\\)\\.toEqual\\(\\[job\\.slug,\\s+step\\.key,\\s+how,\\s+before,\\s+picture\\]\\);"
-      },
-      {
-        "file": "src/ledger.test.ts",
-        "pattern": "before = picture;"
-      }
-    ]
-  },
-  {
-    "id": "lazy-ledger",
-    "text": "The front page\nlinks to it, and the ledger loads only on that page.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "const MadePage = lazy\\(\\(\\) => import\\(\"\\./Made\"\\)"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "if \\(location\\.pathname\\.startsWith\\(\"/made\"\\)\\)"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<Choose\\s+onPick=\\{onPick\\}\\s+/>\\s+<Teach [^>]*/>\\s+<About\\s+/>"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<a href=\"/made\">How he was made</a>"
-      },
-      {
-        "file": "src/Made.tsx",
-        "pattern": "from \"\\./ledger\""
-      },
-      {
-        "file": "src/ledger.ts",
-        "pattern": "import\\.meta\\.glob\\(\"\\.\\./scripts/out/ledger\\.json\""
-      }
-    ]
-  },
-  {
     "id": "motion-tests",
     "text": "each effect has a browser test in `e2e/`.",
     "docs": ["hackathon.md"],
@@ -3003,7 +2825,7 @@
   },
   {
     "id": "button-motion",
-    "text": "Buttons are keys that lift and press.",
+    "text": "Buttons are keys that lift and press",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3022,7 +2844,7 @@
   },
   {
     "id": "fade",
-    "text": "Each clip fades into the next, so he never\nblinks out.",
+    "text": "each clip fades into the next",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3052,27 +2874,8 @@
     ]
   },
   {
-    "id": "idle",
-    "text": "While he waits to be told, the scene breathes.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/Stage.tsx",
-        "pattern": "const idle = waiting === clip && !still;"
-      },
-      {
-        "file": "src/Stage.tsx",
-        "pattern": "if \\(live && clip\\.endsWith\\(\"-wrong\"\\)\\) setWaiting\\(clip\\);"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "\\.stage\\[data-idle\\]\\s+\\.picture\\s+>\\s+video\\.on\\s+\\{\\s+animation:\\s+breathe"
-      }
-    ]
-  },
-  {
     "id": "answer-motion",
-    "text": "A correction flies from where it was said\ninto his notebook, the step gets a stamp and his learned line lands.",
+    "text": "a correction flies\nfrom where it was said into his notebook",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3098,83 +2901,6 @@
       {
         "file": "src/index.css",
         "pattern": "\\.says\\[data-line=\"learned\"\\]\\s+>\\s+\\*\\s+\\{\\s+animation:\\s+slam"
-      }
-    ]
-  },
-  {
-    "id": "phone-picture",
-    "text": "On a phone the picture is bigger",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/index.css",
-        "pattern": "@media \\(max-width: 60rem\\)"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "--h: max\\(var\\(--w\\) / 1\\.75, min\\(35svh, var\\(--w\\) / 1\\.32\\)\\);"
-      },
-      {
-        "file": "e2e/sheet.spec.ts",
-        "pattern": "if \\(phone\\(\\)\\) expect\\(picture\\.height / height\\)\\.toBeGreaterThan\\(0\\.34\\)"
-      }
-    ]
-  },
-  {
-    "id": "header-labels",
-    "text": "the header buttons show their names",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "<span>Two screens</span>"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<span>Start again</span>"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<span>\\{voice\\.quiet \\? \"Turn sound on\" : \"Turn sound off\"\\}</span>"
-      },
-      {
-        "file": "e2e/sheet.spec.ts",
-        "pattern": "expect\\(page\\.getByRole\\(\"button\", \\{ name \\}\\)\\.getByText\\(name\\)\\)\\.toBeVisible\\(\\)"
-      }
-    ]
-  },
-  {
-    "id": "phone-stamps",
-    "text": "his notebook is a sheet with five stamps that opens while he\nwrites.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "const done = job\\.steps\\.map\\("
-      },
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "<span\\s+className=\"stamps\"\\s+aria-hidden=\"true\">\\s+\\{done\\.map\\("
-      },
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "const open = byHand \\? pulled\\.open : writing && fits;"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "\\.notebook\\s+\\{\\s+--peek:\\s+3\\.75rem;\\s+position:\\s+fixed;"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "\\.notebook\\[data-open\\]\\s+\\{\\s+translate:\\s+0\\s+0;"
-      },
-      {
-        "file": "e2e/sheet.spec.ts",
-        "pattern": "expect\\(stamps\\)\\.toHaveCount\\(5\\)"
-      },
-      {
-        "file": "e2e/sheet.spec.ts",
-        "pattern": "expect\\(book\\)\\.toHaveAttribute\\(\"data-open\", \"\"\\)"
       }
     ]
   },
@@ -3227,7 +2953,7 @@
   },
   {
     "id": "job-entrance",
-    "text": "The job cards land one after another, and the picked card grows into the scene",
+    "text": "The picked job card grows into the scene",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3262,7 +2988,7 @@
   },
   {
     "id": "film-title",
-    "text": "At the end the film opens on the job's name",
+    "text": "the film\nopens on the job's name",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3280,44 +3006,6 @@
       {
         "file": "e2e/finale.spec.ts",
         "pattern": "expect\\(title\\)\\.toHaveText\\(garden\\.title"
-      }
-    ]
-  },
-  {
-    "id": "card-stamps",
-    "text": "the card's lines are stamped on in turn",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/Film.tsx",
-        "pattern": "job\\.steps\\.map\\(\\(\\{ key, fixed \\}, i\\)"
-      },
-      {
-        "file": "src/Film.tsx",
-        "pattern": "<li key=\\{key\\} style=\\{\\{ \"--i\": i \\}"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "\\.card li \\{[^}]*animation: press"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "animation-delay: calc\\(var\\(--t-title\\) \\+ var\\(--i, 0\\) \\* 120ms\\);"
-      }
-    ]
-  },
-  {
-    "id": "film-scroll",
-    "text": "the page\ncomes back up to show the film",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "if\\s+\\(phase\\s+!==\\s+\"done\"\\s+\\|\\|\\s+!scrollY\\)\\s+return;\\s+scrollTo\\(\\{\\s+top:\\s+0,\\s+behavior:\\s+glide\\(\\)\\s+\\}\\);"
-      },
-      {
-        "file": "e2e/finale.spec.ts",
-        "pattern": "expect\\.poll\\(\\(\\) => page\\.evaluate\\(\\(\\) => scrollY\\)\\)\\.toBe\\(0\\)"
       }
     ]
   },
@@ -3350,7 +3038,7 @@
   },
   {
     "id": "sheet-fits",
-    "text": "the notebook opens only\ninto the room under him, shuts if the phone turns and leaves too little, and shows the newest note",
+    "text": "the notebook opens only into the\nroom under him and shows the newest note",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3384,116 +3072,8 @@
     ]
   },
   {
-    "id": "stop-listening",
-    "text": "While it listens, the notebook's strip has Stop\nlistening",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "listening=\\{ears\\.state\\s+!==\\s+\"off\"\\}\\s+onStopListening=\\{ears\\.stop\\}"
-      },
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "\\{listening\\s+&&\\s+\\(\\s+<button"
-      },
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "onStopListening\\(\\);"
-      },
-      {
-        "file": "src/Notebook.tsx",
-        "pattern": "<span>Stop listening</span>"
-      }
-    ]
-  },
-  {
-    "id": "alerts",
-    "text": "error messages sit above the notebook",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/index.css",
-        "pattern": "\\.notebook \\{[^}]*position: fixed;[^}]*z-index: 10;"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "\\.trouble\\s+\\{\\s+z-index:\\s+11;\\s+bottom:\\s+4\\.75rem;"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "className=\"trouble\" role=\"alert\""
-      }
-    ]
-  },
-  {
-    "id": "busy",
-    "text": "the answer box takes no typing while he is busy",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "ready=\\{!right && !thinking\\}"
-      },
-      {
-        "file": "src/Tell.tsx",
-        "pattern": "readOnly=\\{!ready\\}"
-      }
-    ]
-  },
-  {
-    "id": "change-motion",
-    "text": "nothing moves for people who ask for less motion, even when they ask part way.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/calm.ts",
-        "pattern": "const CALM = \"\\(prefers-reduced-motion: reduce\\)\""
-      },
-      {
-        "file": "src/calm.ts",
-        "pattern": "query\\.addEventListener\\(\"change\", change\\)"
-      },
-      {
-        "file": "src/calm.ts",
-        "pattern": "useSyncExternalStore\\(calm\\.subscribe, calm\\.now\\)"
-      },
-      {
-        "file": "src/Stage.tsx",
-        "pattern": "const still = useCalm\\(\\) \\|\\| lost;"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "@media \\(prefers-reduced-motion: reduce\\) \\{[^}]*animation: none !important;\\s*transition: none !important;"
-      },
-      {
-        "file": "src/index.css",
-        "pattern": "--lift: 0rem !important;"
-      },
-      {
-        "file": "src/entrance.ts",
-        "pattern": "if \\(picked\\.age > 4000 \\|\\| calm\\.now\\(\\)\\) return;"
-      },
-      {
-        "file": "src/entrance.ts",
-        "pattern": "calm\\.subscribe\\(\\(\\) => calm\\.now\\(\\) && growing\\.cancel\\(\\)\\)"
-      },
-      {
-        "file": "src/fly.ts",
-        "pattern": "if \\(calm\\.now\\(\\)\\) return;"
-      },
-      {
-        "file": "src/fly.ts",
-        "pattern": "calm\\.now\\(\\) && flight\\.cancel\\(\\)"
-      },
-      {
-        "file": "src/Film.tsx",
-        "pattern": "const lead = useCalm\\(\\) \\? 0 : first;"
-      }
-    ]
-  },
-  {
     "id": "mobile-tests",
-    "text": "cover the notebook's room and newest note, turning the phone, Escape, Stop\nlistening, error messages, the answer box and less motion.",
+    "text": "Browser tests that fail without their fix cover each one.",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -3574,29 +3154,6 @@
     ]
   },
   {
-    "id": "nightly-erase",
-    "text": "a tab reopened after the 30-day erase",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "convex/crons.ts",
-        "pattern": "crons\\.daily\\(\"erase old visits\", \\{ hourUTC: 9, minuteUTC: 0 \\}, internal\\.visits\\.sweep, \\{\\}\\);"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "const KEEP_DAYS = 30;"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "q\\.lt\\(\"touchedAt\", Date\\.now\\(\\) - KEEP_DAYS \\* DAY\\)"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "for \\(const visit of old\\) await eraseVisit\\(ctx, visit\\);"
-      }
-    ]
-  },
-  {
     "id": "erasure-hashes",
     "text": "Erasing now keeps a one-way hash of each key and\nwhen, for about 400 days and nothing else",
     "docs": ["hackathon.md"],
@@ -3632,53 +3189,6 @@
       {
         "file": "convex/visits.ts",
         "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
-      }
-    ]
-  },
-  {
-    "id": "restart-erased",
-    "text": "the server refuses those keys, and the screen starts a new visit",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "if \\(error instanceof ConvexError && error\\.data === ERASED\\) return onGone\\(\\);"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "onErased: onGone"
-      },
-      {
-        "file": "src/useEars.ts",
-        "pattern": "error\\.data === ERASED\\) now\\.current\\.onErased\\(\\)"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "onGone=\\{\\(\\) => onStartAgain\\(keys\\.token, true\\)\\}"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "if \\(visit\\.missing && gone\\) onStartAgain\\(keys\\.token, true\\);"
-      },
-      {
-        "file": "src/keys.ts",
-        "pattern": "export const newKeys = \\(thisTabOnly = false\\) =>\\s+save\\(make\\(\\), undefined, false, thisTabOnly\\);"
-      },
-      {
-        "file": "src/keys.ts",
-        "pattern": "token: crypto\\.randomUUID\\(\\), filmKey: crypto\\.randomUUID\\(\\)"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
       }
     ]
   },
@@ -4197,27 +3707,8 @@
     ]
   },
   {
-    "id": "log-timing-method",
-    "text": "a time that includes\nthe recorded sentence itself.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "playwright.live.config.ts",
-        "pattern": "--use-file-for-fake-audio-capture="
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "const\\s+started\\s+=\\s+Date\\.now\\(\\);"
-      },
-      {
-        "file": "e2e-live/talk.spec.ts",
-        "pattern": "expect\\(page\\.getByLabel\\(\"His notebook\"\\)\\)\\.toContainText\\(\"metal end\".*\\n\\s*console\\.log\\(\"written down after ms\", Date\\.now\\(\\) - started\\)"
-      }
-    ]
-  },
-  {
     "id": "ledger-source",
-    "text": "from `scripts/out/ledger.json`, which is now in the repo.",
+    "text": "from `scripts/out/ledger.json`",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4489,29 +3980,6 @@
     ]
   },
   {
-    "id": "log-hedra-chooser",
-    "text": "The chooser waits until Convex has every picture and clip for that job (`src/Choose.tsx`).",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/Choose.tsx",
-        "pattern": "const job = usePlayable\\(item\\);\\s*if \\(!job\\) return null;"
-      },
-      {
-        "file": "src/assets.ts",
-        "pattern": "useQuery\\(api\\.hedra\\.media,"
-      },
-      {
-        "file": "convex/hedra.ts",
-        "pattern": "for \\(const \\{ name \\} of items\\)[\\s\\S]*?row\\?\\.status !== \"done\" \\|\\| !row\\.storageId\\) return null;"
-      },
-      {
-        "file": "convex/hedra.ts",
-        "pattern": "await ctx\\.storage\\.getUrl\\(row\\.storageId\\)"
-      }
-    ]
-  },
-  {
     "id": "sentry-build",
     "text": "**Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`)",
     "docs": ["hackathon.md"],
@@ -4646,7 +4114,7 @@
   },
   {
     "id": "hack-a11y",
-    "text": "The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the phone, after their animations settle",
+    "text": "Nine screens, from the job chooser to the film page, are checked against WCAG 2.2 A and AA with axe,\non the laptop and the phone, after their animations settle; the typed-job screens and the texting\nform are not",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4680,6 +4148,10 @@
       {
         "file": "e2e/a11y.spec.ts",
         "pattern": "expectAccessible\\(page, \"a film link that leads nowhere\"\\)"
+      },
+      {
+        "file": "e2e/a11y.spec.ts",
+        "pattern": "the job chooser, a visit, the two-screen panel, the microphone question, the finale,\\n// the film page, a waiting second screen, a film link that leads nowhere, and how he was made\\. The\\n// texting form is off in this local backend, so it is not scanned\\."
       }
     ]
   },
@@ -4700,7 +4172,7 @@
   },
   {
     "id": "hack-erased-early-join",
-    "text": "A browser holding the keys of an erased visit now starts a new one before he says anything, and a second screen that joins early waits for the first and keeps its visit through reloads",
+    "text": "A browser holding the keys of an erased visit now starts a new one before he\nsays anything",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4851,21 +4323,6 @@
     ]
   },
   {
-    "id": "hack-walk-title-edge",
-    "text": "On a laptop the film's title no longer covers the card's edge.",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/index.css",
-        "pattern": "under the card that overlaps the stage's right edge"
-      },
-      {
-        "file": "e2e/finale.spec.ts",
-        "pattern": "never covers the edge of the card"
-      }
-    ]
-  },
-  {
     "id": "typed-job-gateway",
     "text": "the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema",
     "docs": ["hackathon.md"],
@@ -4886,12 +4343,16 @@
   },
   {
     "id": "typed-job-hedra",
-    "text": "the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage",
+    "text": "the backend sends its 11 pictures and 10 clips to Hedra in turn, each once the pictures it starts from are back, under a dollar cap and a daily limit, and copies each file into Convex storage",
     "docs": ["hackathon.md"],
     "evidence": [
       {
         "file": "convex/hedra.ts",
-        "pattern": "One submission at a time"
+        "pattern": "return waiting \\? \\[\\] : \\[\\{ name, model, input: json \\}\\];"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "for \\(const item of items\\) \\{"
       },
       {
         "file": "convex/hedra.ts",
@@ -4917,7 +4378,7 @@
   },
   {
     "id": "typed-job-owner",
-    "text": "Only the browser that\ntyped it can play it",
+    "text": "Only the visit that\ntyped it can teach it to him",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4970,7 +4431,7 @@
   },
   {
     "id": "typed-job-kept",
-    "text": "A job you type, with its steps, pictures and clips, goes with the visit that used it, or after\n  about 30 days if no visit did.",
+    "text": "A job you type, with its steps, pictures, clips and the prompts sent to Hedra, goes with the\n  visit that used it, or after about 30 days if no visit did.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4988,6 +4449,14 @@
       {
         "file": "convex/crons.ts",
         "pattern": "internal\\.work\\.sweep"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "if \\(job\\.storageId\\) await ctx\\.storage\\.delete\\(job\\.storageId\\);"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "input: \"\\{\\}\",\\n\\s+storageId: undefined,"
       }
     ]
   },
@@ -5233,6 +4702,73 @@
       {
         "file": "convex/visits.ts",
         "pattern": "return \"waits\";"
+      }
+    ]
+  },
+  {
+    "id": "readme-750-tests",
+    "text": "It was asked once about each held-out sentence on its step: 750 tests",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "expect\\(rows\\)\\.toHaveLength\\(750\\);"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "expect\\(yes\\.size\\)\\.toBe\\(750\\);"
+      }
+    ]
+  },
+  {
+    "id": "made-750-tests",
+    "text": "In 750 tests with sentences written by AI models",
+    "docs": ["src/Made.tsx"],
+    "evidence": [
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "expect\\(rows\\)\\.toHaveLength\\(750\\);"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "expect\\(yes\\.size\\)\\.toBe\\(750\\);"
+      }
+    ]
+  },
+  {
+    "id": "readme-hedra-rows-kept",
+    "text": "Each Hedra job it sent keeps a row\n  with its name (which holds a one-word step name such as `2-chain`), its model, its cost and\n  Hedra's ids, so the spending cap still counts it.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/work.ts",
+        "pattern": "Each row keeps its\\n \\* name, model and price, so the cap still counts what was held or charged\\."
+      },
+      {
+        "file": "convex/workSpec.ts",
+        "pattern": "\\^\\$\\{i \\+ 1\\}-\\[a-z\\]\\{2,12\\}\\$"
+      }
+    ]
+  },
+  {
+    "id": "readme-sentry-hedra-wait",
+    "text": "A Hedra job it is still waiting on is reported only once it stops\n  waiting.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "if \\(tries >= MAX_TRIES \\|\\| late\\) \\{\\n\\s+await reportFailure\\(ctx, \"hedra job\", last\\);"
+      }
+    ]
+  },
+  {
+    "id": "made-voice-typed",
+    "text": "A job a family types\n            uses only the lines that fit every job.",
+    "docs": ["src/Made.tsx"],
+    "evidence": [
+      {
+        "file": "src/assets.ts",
+        "pattern": "\\(SHARED as readonly string\\[\\]\\)\\.includes\\(line\\)\\n\\s+\\? `/voice/\\$\\{line\\}\\.mp3`\\n\\s+: isMade\\(job\\.slug\\)\\n\\s+\\? undefined"
       }
     ]
   }

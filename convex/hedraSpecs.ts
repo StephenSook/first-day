@@ -15,6 +15,7 @@ export type LookSpec = {
   }[];
 };
 
-// Add a family's own job here, then make it with
-// npx convex run --prod hedra:advance '{"slug":"<slug>"}'
+// Plans for jobs drawn by hand on the backend, by slug. It is empty: scripts/make_clips.py drew
+// the three built-in jobs ahead of time, and a job a family types keeps its plan on its own row
+// (specOf in convex/workStore.ts). The tests put a plan here to drive hedra.advance.
 export const specs: Record<string, LookSpec> = {};

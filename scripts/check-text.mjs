@@ -1,16 +1,20 @@
 // Fails when a tracked or new text file holds an em dash or an en dash, or when anything people
 // read tells them they were not understood or mocks them. He is the clumsy one, never them.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 
+// Every file but the pictures, clips, voice lines and the lockfile: YAML, dotfiles such as
+// .editorconfig and .env.example, and files with no extension such as LICENSE are text too.
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {
   encoding: "utf8",
 })
   .split("\n")
   .filter(
     (f) =>
-      /\.(ts|tsx|css|html|md|json|mjs|js|yml|svg|tsv|py|sh)$/.test(f) &&
-      !f.includes("package-lock"),
+      f &&
+      !/\.(webp|png|jpe?g|gif|mp4|mp3|ico|woff2?)$/i.test(f) &&
+      !f.includes("package-lock") &&
+      lstatSync(f).isFile(),
   );
 if (files.length < 20)
   throw new Error(`Only ${files.length} files found. The check looked at nothing.`);
@@ -42,5 +46,15 @@ if (harsh.length) {
   console.error(
     `Words that tell somebody they were not understood, or mock them:\n${harsh.join("\n")}`,
   );
+  process.exit(1);
+}
+
+// The judges' scanner reads only the first 12,000 characters of hackathon.md, so the whole log
+// must fit in them.
+const LOG_LIMIT = 12000;
+const log = [...readFileSync("hackathon.md", "utf8")].length;
+console.log(`hackathon.md is ${log} of ${LOG_LIMIT} characters.`);
+if (log > LOG_LIMIT) {
+  console.error(`hackathon.md is ${log - LOG_LIMIT} characters past what the scanner reads.`);
   process.exit(1);
 }

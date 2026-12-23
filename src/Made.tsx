@@ -73,8 +73,9 @@ export function MadePage() {
             it is done. The script is <code>scripts/make_clips.py</code>.
           </li>
           <li>
-            AssemblyAI text to speech read each of his lines ahead of time. When you talk,
-            AssemblyAI turns your words into text as you speak. First Day never stores sound.
+            AssemblyAI text to speech read each of his lines ahead of time. A job a family types
+            uses only the lines that fit every job. When you talk, AssemblyAI turns your words into
+            text as you speak. First Day never stores sound.
           </li>
           <li>
             When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI&apos;s LLM Gateway
