@@ -12,7 +12,7 @@ import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
 import { forgetOwnedBy } from "./work";
-import { canPlay, jobOf } from "./workStore";
+import { canPlay, jobOf, wasErased } from "./workStore";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./text";
 import { removeSeat } from "./texting/photonSeats";
@@ -29,14 +29,6 @@ async function hashOf(key: string) {
   return Array.from(new Uint8Array(sum), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function wasErased(ctx: QueryCtx, key: string) {
-  const hash = await hashOf(key);
-  const found = await ctx.db
-    .query("erased")
-    .withIndex("by_key", (q) => q.eq("key", hash))
-    .first();
-  return found !== null;
-}
 /** Visits nobody has opened for this long are erased. */
 export const KEEP_DAYS = 30;
 /** He asks "which bit do I change?" once. After that he works it out from whatever he is told. */
@@ -267,8 +259,12 @@ export const erase = mutation({
   handler: async (ctx, { token }) => {
     const visit = await findVisit(ctx, token);
     if (visit) await eraseVisit(ctx, visit);
-    // A job can be asked for before the visit starts.
-    else if (KEY.test(token)) await forgetOwnedBy(ctx, token);
+    // A job can be asked for before the visit starts. Its key is done with too.
+    else if (KEY.test(token)) {
+      await forgetOwnedBy(ctx, token);
+      if (!(await wasErased(ctx, token)))
+        await ctx.db.insert("erased", { key: await hashOf(token), at: Date.now() });
+    }
     return null;
   },
 });

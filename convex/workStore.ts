@@ -53,6 +53,16 @@ export async function canPlay(ctx: QueryCtx | MutationCtx, slug: string, token: 
   return row?.slug === slug && row.status === "ready";
 }
 
+/** Whether a visit key was erased. An erased key never starts anything again. */
+export async function wasErased(ctx: QueryCtx | MutationCtx, key: string) {
+  const hash = await hashOf(key);
+  const found = await ctx.db
+    .query("erased")
+    .withIndex("by_key", (q) => q.eq("key", hash))
+    .first();
+  return found !== null;
+}
+
 /** Ends a family's job that can no longer finish, in the caller's own transaction. */
 export async function failMade(ctx: MutationCtx, slug: string) {
   const row = await madeRow(ctx, slug);

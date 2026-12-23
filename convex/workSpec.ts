@@ -29,6 +29,14 @@ export function plainText(text: string) {
     .trim();
 }
 
+/**
+ * Words a family's job never needs, in what they type or what comes back. A second fence after
+ * the writer's own "fits: false": a job about hurting someone, or words trying to steer the
+ * writer, is refused before anything is drawn. Knives, saws and butchers stay allowed.
+ */
+export const UNSAFE =
+  /\b(kill(s|ed|ing)?|murder\w*|stab(s|bed|bing)?|guns?|rifles?|pistols?|bomb(s|ing)?|explosives?|grenades?|blood(y)?|gore|corpses?|tortur\w*|behead\w*|suicid\w*|weapons?|assault\w*|rape\w*|sex\w*|nude|naked|porn\w*|cocaine|heroin|meth|nazi\w*|terror\w*|ignore|jailbreak\w*|pretend|prompt)\b/i;
+
 /** The family's words, tidied, or null when they can't name a job. */
 export function askFrom(words: string): string | null {
   const text = plainText(words);
@@ -36,6 +44,7 @@ export function askFrom(words: string): string | null {
   if (!/\p{L}{2}/u.test(text)) return null;
   // A job in a few words, not a link, an address or a list of instructions.
   if (/https?:|www\.|@|[<>{}[\]\\|`#*_=~^$]/i.test(text)) return null;
+  if (UNSAFE.test(text)) return null;
   return text;
 }
 
@@ -199,7 +208,7 @@ function field(value: unknown, name: string, max: number, min = 1) {
 function onlyKeys(value: Record<string, unknown>, shape: { properties: object }) {
   const allowed = Object.keys(shape.properties);
   const extra = Object.keys(value).find((key) => !allowed.includes(key));
-  if (extra) throw new Refused(`unexpected ${extra}`);
+  if (extra !== undefined) throw new Refused(`unexpected ${extra}`);
 }
 
 /** The writer's JSON, checked and tidied, as the visit's job and the pictures' plan. */
@@ -210,6 +219,8 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
   const raw = reply as Record<string, unknown>;
   if (raw.fits !== true) throw new Refused("not a job");
   onlyKeys(raw, SCHEMA);
+  // Every word of the reply, steps and listening words too, goes through the same fence.
+  if (UNSAFE.test(JSON.stringify(raw))) throw new Refused("unsafe");
   const title = field(raw.title, "title", 60, 8);
   if (!/^How to /.test(title)) throw new Refused("title");
   const task = field(raw.task, "task", 50, 3);

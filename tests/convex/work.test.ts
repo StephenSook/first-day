@@ -5,7 +5,7 @@ import { api, internal } from "../../convex/_generated/api";
 import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
 import { RETRY_MS } from "../../convex/hedra";
-import { KEEP_MADE_DAYS, STALL_MS } from "../../convex/work";
+import { KEEP_MADE_DAYS, MAX_MS, STALL_MS } from "../../convex/work";
 import { EXAMPLE } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
@@ -310,6 +310,13 @@ describe("erasing", () => {
     await t.mutation(api.visits.erase, { token: keys().token });
     expect(await rowOf(t, slug)).toMatchObject({ status: "erased", owner: "" });
     expect(await t.query(api.work.status, { token: keys().token })).toBeNull();
+    // The key is done with: it asks for nothing and opens nothing again.
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+    ).rejects.toThrow("This visit was erased.");
+    await expect(t.mutation(api.visits.open, { ...keys(), job: "garden" })).rejects.toThrow(
+      "This visit was erased.",
+    );
   });
 
   test("erasing never frees a place in the day's number of jobs", async () => {
@@ -582,11 +589,76 @@ describe("the fixes from review", () => {
         return [lost, kept, fresh];
       });
     await t.mutation(internal.work.sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
     await t.run(async (ctx) => {
       const ids = (await ctx.db.system.query("_storage").collect()).map((file) => file._id);
       expect(ids).not.toContain(lost);
       expect(ids).toContain(kept);
       expect(ids).toContain(fresh);
     });
+  });
+
+  test("an erased visit's key cannot ask for another job", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    await t.mutation(api.visits.open, { ...keys(), job: slug });
+    await t.mutation(api.visits.erase, { token: keys().token });
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+    ).rejects.toThrow("This visit was erased.");
+  });
+
+  test("a slow Hedra gets more time while an item is out, up to MAX_MS", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { status: "sent", jobId: "j" })),
+    );
+    vi.setSystemTime(Date.now() + STALL_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    vi.setSystemTime(Date.now() + MAX_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("many busy runs at once leave one retry waiting", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(internal.work.retryLater, { slug });
+    await t.mutation(internal.work.retryLater, { slug });
+    const waiting = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const again = waiting.filter(
+      (job) => job.name.includes("advance") && job.scheduledTime >= Date.now() + RETRY_MS - 1000,
+    );
+    expect(again).toHaveLength(1);
+  });
+
+  test("a row sent again after an unclear answer keeps its full hold for good", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { error: "Hedra returned HTTP 503." })),
+    );
+    const lease = await t.mutation(internal.hedra.claim, { id, name: `${slug}/0-start` });
+    await t.mutation(internal.hedra.submitError, {
+      id,
+      error: "Hedra refused the job (HTTP 422).",
+      refused: true,
+      lease: lease!,
+    });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", id)).toMatchObject({ status: "failed", unpriced: true });
+    });
+  });
+
+  test("a reply about hurting someone is refused before anything is drawn", async () => {
+    const t = start();
+    const bad = JSON.parse(JSON.stringify(EXAMPLE));
+    bad.steps[2].wrong = "He stabs the soil with a knife until there is blood.";
+    const slug = await asked(t, 1, written(bad));
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "not a job" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

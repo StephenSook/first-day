@@ -257,7 +257,14 @@ export const claim = internalMutation({
     const rows = await ctx.db.query("hedraJobs").collect();
     if (overCap(capUsd(), rows.map(held))) throw new ConvexError("over the Hedra cap");
     const lease = crypto.randomUUID();
-    await ctx.db.patch("hedraJobs", id, { submittingUntil: now + 60000, lease });
+    // A row sent before without a clear answer may already be a job at Hedra. It keeps the
+    // 125% hold for good unless Hedra later says what it cost.
+    const again = row.lease !== undefined || row.error !== undefined;
+    await ctx.db.patch("hedraJobs", id, {
+      submittingUntil: now + 60000,
+      lease,
+      ...(again ? { unpriced: true } : {}),
+    });
     return lease;
   },
 });
@@ -545,7 +552,7 @@ export const advance = internalAction({
         retry = true;
       }
     }
-    if (retry) await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug });
+    if (retry) await ctx.runMutation(internal.work.retryLater, { slug });
   },
 });
 

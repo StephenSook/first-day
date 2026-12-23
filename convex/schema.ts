@@ -69,6 +69,8 @@ export default defineSchema({
     job: v.optional(v.string()),
     spec: v.optional(v.string()),
     reason: v.optional(v.string()),
+    /** When the one pending retry of a busy moment at Hedra runs. */
+    retryAt: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

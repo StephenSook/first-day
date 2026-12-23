@@ -903,11 +903,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {
@@ -938,11 +938,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {
@@ -3632,11 +3632,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {

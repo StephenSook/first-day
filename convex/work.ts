@@ -12,11 +12,12 @@ import {
 } from "./_generated/server";
 import type { Job } from "../jobs/types";
 import { callerGroup } from "./caller";
-import { capRoom, planFor } from "./hedra";
+import { capRoom, planFor, RETRY_MS } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
 import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
-import { failMade, hashOf, madeOf, madeRow, ownedBy } from "./workStore";
+import { failMade, hashOf, madeOf, madeRow, ownedBy, wasErased } from "./workStore";
+import { ERASED } from "./text";
 import { reportFailure } from "./report";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -34,6 +35,8 @@ export const JOB_HOLD_USD = 3.5;
 
 /** A job still making after this has stalled. It fails, so the family is not left waiting. */
 export const STALL_MS = 30 * 60 * 1000;
+/** However slowly it moves, a family's job is given up this long after it started. */
+export const MAX_MS = 90 * 60 * 1000;
 
 /** How many made jobs a day. Unset or 0 keeps the door shut, as does a missing key. */
 function perDay() {
@@ -78,6 +81,8 @@ export const start = mutation({
   returns: v.string(),
   handler: async (ctx, { token, words }) => {
     if (!KEY.test(token)) throw new ConvexError("This visit link is not complete.");
+    // An erased visit's key starts nothing, so erasing is the end of what it asked for.
+    if (await wasErased(ctx, token)) throw new ConvexError(ERASED);
     const mine = await ownedBy(ctx, token);
     if (mine) return mine.slug;
     const ask = askFrom(words);
@@ -184,7 +189,39 @@ export const stall = internalMutation({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
     await settleJob(ctx, slug);
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "making") return void (await failMade(ctx, slug));
+    // A slow Hedra is not a stuck one: while an item is out or one finished lately, it waits
+    // longer, up to MAX_MS from the start.
+    if (Date.now() < row.at + MAX_MS && (await moving(ctx, slug)))
+      return void (await ctx.scheduler.runAfter(STALL_MS / 3, internal.work.stall, { slug }));
     await failMade(ctx, slug);
+  },
+});
+
+/** Whether a family's job has an item at Hedra now, or had one finish in the last STALL_MS / 3. */
+async function moving(ctx: MutationCtx, slug: string) {
+  const rows = await ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.gte("name", `${slug}/`).lt("name", `${slug}0`))
+    .collect();
+  const lately = Date.now() - STALL_MS / 3;
+  return rows.some(
+    (row) =>
+      row.status === "sent" ||
+      (row.status === "reserved" && row.lease !== undefined) ||
+      (row.doneAt ?? 0) > lately,
+  );
+}
+
+/** One retry at a time for a family's job, however many runs hit a busy Hedra at once. */
+export const retryLater = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "making" || (row.retryAt ?? 0) > Date.now()) return;
+    await ctx.db.patch("madeJobs", row._id, { retryAt: Date.now() + RETRY_MS });
+    await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug });
   },
 });
 
@@ -221,7 +258,8 @@ export const write = internalAction({
       made = checkMade(slug, reply);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
-      const notAJob = (reply as { fits?: unknown } | null)?.fits === false;
+      const notAJob =
+        error.data === "unsafe" || (reply as { fits?: unknown } | null)?.fits === false;
       return void (await fail(notAJob ? "not a job" : "busy"));
     }
     await ctx.runMutation(internal.work.written, {
@@ -314,16 +352,19 @@ export const KEEP_MADE_DAYS = 30;
 
 /**
  * Runs every night, a page of 50 at a time: erases family jobs older than KEEP_MADE_DAYS that no
- * visit plays, and drops their tombstones. The first page also deletes stored files more than a
- * day old that no Hedra row points at, such as one stored just before its action was stopped.
+ * visit plays, and drops their tombstones. After the last page, sweepFiles deletes stored files
+ * more than a day old that no Hedra row points at, such as one stored just before its action
+ * was stopped.
  */
 export const sweep = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  handler: async (ctx, { cursor }) => {
+  args: { cursor: v.optional(v.string()), before: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    // Every page reads the same range, so a cursor always matches its query.
+    const before = args.before ?? Date.now() - KEEP_MADE_DAYS * DAY;
     const page = await ctx.db
       .query("madeJobs")
-      .withIndex("by_at", (q) => q.lt("at", Date.now() - KEEP_MADE_DAYS * DAY))
-      .paginate({ numItems: 50, cursor: cursor ?? null });
+      .withIndex("by_at", (q) => q.lt("at", before))
+      .paginate({ numItems: 50, cursor: args.cursor ?? null });
     for (const row of page.page) {
       const used = await ctx.db
         .query("visits")
@@ -334,15 +375,31 @@ export const sweep = internalMutation({
       await ctx.db.delete("madeJobs", row._id);
     }
     if (!page.isDone)
-      await ctx.scheduler.runAfter(0, internal.work.sweep, { cursor: page.continueCursor });
-    if (cursor) return;
+      await ctx.scheduler.runAfter(0, internal.work.sweep, {
+        cursor: page.continueCursor,
+        before,
+      });
+    else await ctx.scheduler.runAfter(0, internal.work.sweepFiles, { before: Date.now() - DAY });
+  },
+});
+
+/** The file half of the sweep, 500 stored files a page, oldest first. */
+export const sweepFiles = internalMutation({
+  args: { cursor: v.optional(v.string()), before: v.number() },
+  handler: async (ctx, { cursor, before }) => {
     const kept = new Set<string>();
     for (const job of await ctx.db.query("hedraJobs").collect())
       if (job.storageId) kept.add(job.storageId);
-    const old = (await ctx.db.system.query("_storage").take(1000)).filter(
-      (file) => file._creationTime < Date.now() - DAY && !kept.has(file._id),
-    );
-    for (const file of old) await ctx.storage.delete(file._id);
+    const page = await ctx.db.system
+      .query("_storage")
+      .paginate({ numItems: 500, cursor: cursor ?? null });
+    for (const file of page.page)
+      if (file._creationTime < before && !kept.has(file._id)) await ctx.storage.delete(file._id);
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.work.sweepFiles, {
+        cursor: page.continueCursor,
+        before,
+      });
   },
 });
 

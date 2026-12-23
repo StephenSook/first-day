@@ -23,5 +23,7 @@ export function useJob(slug: string | null | undefined): Job | null | undefined 
   if (typeof slug !== "string") return slug;
   if (!asked) return jobFor(slug);
   if (made) loaded.set(slug, made);
+  // Not there any more (erased): this screen lets go of it too.
+  if (made === null) loaded.delete(slug);
   return made;
 }
