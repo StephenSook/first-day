@@ -29,6 +29,21 @@ test("the live site runs a whole visit and erases it", async ({ page }) => {
       { timeout: 20_000 },
     )
     .toBeGreaterThanOrEqual(2);
+  // A ready state says data arrived. A decoded frame of the right size says the clip really plays.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (name) => {
+            const clip = document.querySelector<HTMLVideoElement>(`video[data-clip="${name}"]`);
+            if (!clip || clip.videoWidth === 0) return 0;
+            return clip.getVideoPlaybackQuality().totalVideoFrames;
+          },
+          first.replace(".mp4", ""),
+        ),
+      { timeout: 20_000 },
+    )
+    .toBeGreaterThan(0);
   for (const { doing, taps } of garden.steps) {
     await expect(page.locator(".says")).toContainText(doing, { timeout: 20_000 });
     await page.getByRole("button", { name: taps[0], exact: true }).click();
