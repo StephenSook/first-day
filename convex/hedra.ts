@@ -9,8 +9,8 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import type { LookSpec } from "./hedraSpecs";
-import { isMade } from "./madeSpec";
-import { madeRow, specOf } from "./madeStore";
+import { isMade } from "./workSpec";
+import { madeRow, specOf } from "./workStore";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -402,7 +402,7 @@ export const finish = internalMutation({
     });
     if (gone) return;
     if (!failed) await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
-    if (isMade(slug)) await ctx.scheduler.runAfter(0, internal.made.settle, { slug });
+    if (isMade(slug)) await ctx.scheduler.runAfter(0, internal.work.settle, { slug });
   },
 });
 
@@ -507,7 +507,7 @@ export const advance = internalAction({
   args: { slug: v.string() },
   handler: async (ctx, { slug }): Promise<void> => {
     const made = isMade(slug);
-    if (made && (await ctx.runQuery(internal.made.row, { slug }))?.status !== "making") return;
+    if (made && (await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
     const items = await ctx.runQuery(internal.hedra.ready, { slug });
     // One submission at a time, so ten clips never reach Hedra in one burst. Each make only
     // estimates and submits; the waiting happens in scheduled polls.
@@ -518,14 +518,14 @@ export const advance = internalAction({
       }
       // Nobody watches a family's job by hand. Another run sending the same item is fine; the
       // cap or a refused item ends it, so the waiting screen can say so.
-      if ((await ctx.runQuery(internal.made.row, { slug }))?.status !== "making") return;
+      if ((await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
       try {
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
         const text = error instanceof ConvexError ? String(error.data) : String(error);
         if (text.includes("over the Hedra cap"))
-          await ctx.runMutation(internal.made.failed, { slug, reason: "busy" });
-        await ctx.runMutation(internal.made.settle, { slug });
+          await ctx.runMutation(internal.work.failed, { slug, reason: "busy" });
+        await ctx.runMutation(internal.work.settle, { slug });
       }
     }
   },

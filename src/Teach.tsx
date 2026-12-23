@@ -17,9 +17,9 @@ type Props = {
  * them, and he practises while they watch the count go up. Then it is a card like the others.
  */
 export function Teach({ token, onPick, onAnother }: Props) {
-  const open = useQuery(api.made.open);
-  const status = useQuery(api.made.status, { token });
-  const start = useMutation(api.made.start);
+  const open = useQuery(api.work.open);
+  const status = useQuery(api.work.status, { token });
+  const start = useMutation(api.work.start);
   const job = useJob(status?.status === "ready" ? status.slug : null);
   const [words, setWords] = useState("");
   const [sending, setSending] = useState(false);

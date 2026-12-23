@@ -32,9 +32,9 @@ vi.mock("convex/react", async () => {
     ) => {
       if (args === "skip") return undefined;
       const name = getFunctionName(query);
-      if (name === "made:open") return made.open();
-      if (name === "made:status") return made.status(args.token);
-      if (name === "made:job") return made.job(args.slug);
+      if (name === "work:open") return made.open();
+      if (name === "work:status") return made.status(args.token);
+      if (name === "work:job") return made.job(args.slug);
       if (name === "hedra:media") return media(args.slug);
       if (name === "texting/photonSeats:status") return texting();
       return name === "visits:erased" ? erased(args.token) : get(args.token);

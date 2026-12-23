@@ -15,8 +15,8 @@ import { callerGroup } from "./caller";
 import { capRoom, planFor } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
-import { askFrom, checkMade, Refused, writerRequest } from "./madeSpec";
-import { hashOf, madeOf, madeRow, ownedBy } from "./madeStore";
+import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
+import { hashOf, madeOf, madeRow, ownedBy } from "./workStore";
 import { reportFailure } from "./report";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -94,8 +94,8 @@ export const start = mutation({
       status: "writing",
       at: Date.now(),
     });
-    await ctx.scheduler.runAfter(0, internal.made.write, { slug });
-    await ctx.scheduler.runAfter(STALL_MS, internal.made.stall, { slug });
+    await ctx.scheduler.runAfter(0, internal.work.write, { slug });
+    await ctx.scheduler.runAfter(STALL_MS, internal.work.stall, { slug });
     return slug;
   },
 });
@@ -189,9 +189,9 @@ export const stall = internalMutation({
 export const write = internalAction({
   args: { slug: v.string() },
   handler: async (ctx, { slug }): Promise<void> => {
-    const row = await ctx.runQuery(internal.made.row, { slug });
+    const row = await ctx.runQuery(internal.work.row, { slug });
     if (row?.status !== "writing") return;
-    const fail = (reason: string) => ctx.runMutation(internal.made.failed, { slug, reason });
+    const fail = (reason: string) => ctx.runMutation(internal.work.failed, { slug, reason });
     const key = process.env.ASSEMBLYAI_API_KEY?.trim();
     if (!key) return void (await fail("busy"));
     let reply: unknown;
@@ -221,7 +221,7 @@ export const write = internalAction({
       const notAJob = (reply as { fits?: unknown } | null)?.fits === false;
       return void (await fail(notAJob ? "not a job" : "busy"));
     }
-    await ctx.runMutation(internal.made.written, {
+    await ctx.runMutation(internal.work.written, {
       slug,
       job: JSON.stringify(made.job),
       spec: JSON.stringify(made.spec),

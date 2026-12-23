@@ -15,15 +15,15 @@ import type * as hedraSpecs from "../hedraSpecs.js";
 import type * as http from "../http.js";
 import type * as limits from "../limits.js";
 import type * as listen from "../listen.js";
-import type * as made from "../made.js";
-import type * as madeSpec from "../madeSpec.js";
-import type * as madeStore from "../madeStore.js";
 import type * as report from "../report.js";
 import type * as speech from "../speech.js";
 import type * as text from "../text.js";
 import type * as texting_photonSeats from "../texting/photonSeats.js";
 import type * as texting_photonWebhook from "../texting/photonWebhook.js";
 import type * as visits from "../visits.js";
+import type * as work from "../work.js";
+import type * as workSpec from "../workSpec.js";
+import type * as workStore from "../workStore.js";
 
 import type {
   ApiFromModules,
@@ -39,15 +39,15 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   limits: typeof limits;
   listen: typeof listen;
-  made: typeof made;
-  madeSpec: typeof madeSpec;
-  madeStore: typeof madeStore;
   report: typeof report;
   speech: typeof speech;
   text: typeof text;
   "texting/photonSeats": typeof texting_photonSeats;
   "texting/photonWebhook": typeof texting_photonWebhook;
   visits: typeof visits;
+  work: typeof work;
+  workSpec: typeof workSpec;
+  workStore: typeof workStore;
 }>;
 
 /**

@@ -10,7 +10,7 @@ import {
   Refused,
   SCHEMA,
   writerRequest,
-} from "../../convex/madeSpec";
+} from "../../convex/workSpec";
 import { landsOn } from "../../convex/listen";
 
 const slug = "made-abcdefghijklmnop";

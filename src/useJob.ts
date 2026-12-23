@@ -16,7 +16,7 @@ export const jobNamed = (slug: string) => loaded.get(slug) ?? jobFor(slug);
  */
 export function useJob(slug: string | null | undefined): Job | null | undefined {
   const asked = typeof slug === "string" && isMade(slug);
-  const made = useQuery(api.made.job, asked ? { slug } : "skip") as Job | null | undefined;
+  const made = useQuery(api.work.job, asked ? { slug } : "skip") as Job | null | undefined;
   if (typeof slug !== "string") return slug;
   if (!asked) return jobFor(slug);
   if (made) loaded.set(slug, made);

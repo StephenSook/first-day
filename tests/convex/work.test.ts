@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../convex/_generated/api";
 import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
-import { STALL_MS } from "../../convex/made";
-import { EXAMPLE } from "../../convex/madeSpec";
+import { STALL_MS } from "../../convex/work";
+import { EXAMPLE } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { KEEP_DAYS } from "../../convex/visits";
 import { modules } from "./test.setup";
@@ -32,16 +32,16 @@ const written = (content: unknown) =>
 
 /** Asks for a job and lets the stubbed writer answer with the garden example. */
 async function asked(t: T, n = 1, reply: Response = written(EXAMPLE)) {
-  const slug = await t.mutation(api.made.start, {
+  const slug = await t.mutation(api.work.start, {
     token: keys(n).token,
     words: "planting a sunflower",
   });
   fetchMock.mockResolvedValueOnce(reply);
-  await t.action(internal.made.write, { slug });
+  await t.action(internal.work.write, { slug });
   return slug;
 }
 
-const rowOf = (t: T, slug: string) => t.query(internal.made.row, { slug });
+const rowOf = (t: T, slug: string) => t.query(internal.work.row, { slug });
 
 /** Marks every picture and clip of a made job as made, as Hedra's polls would. */
 async function madeAll(t: T, slug: string) {
@@ -64,7 +64,7 @@ async function madeAll(t: T, slug: string) {
       });
     }
   });
-  await t.mutation(internal.made.settle, { slug });
+  await t.mutation(internal.work.settle, { slug });
   return names;
 }
 
@@ -95,48 +95,48 @@ describe("the door to a job of their own", () => {
   ])("is shut with %s", async (_, name, value) => {
     vi.stubEnv(name, value);
     const t = start();
-    expect(await t.query(api.made.open, {})).toBe(false);
+    expect(await t.query(api.work.open, {})).toBe(false);
     await expect(
-      t.mutation(api.made.start, { token: keys().token, words: "fixing a bike" }),
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
     ).rejects.toThrow("He can't learn a new job today.");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("is open with keys, a cap and a number a day", async () => {
-    expect(await start().query(api.made.open, {})).toBe(true);
+    expect(await start().query(api.work.open, {})).toBe(true);
   });
 
   test("shuts after the number a day, and holds every unfinished job against the cap", async () => {
     vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
     const t = start();
-    await t.mutation(api.made.start, { token: keys(1).token, words: "fixing a bike" });
-    await t.mutation(api.made.start, { token: keys(2).token, words: "baking bread" });
-    expect(await t.query(api.made.open, {})).toBe(false);
+    await t.mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
+    await t.mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
+    expect(await t.query(api.work.open, {})).toBe(false);
     vi.stubEnv("HEDRA_MADE_PER_DAY", "9");
     vi.stubEnv("HEDRA_CAP_USD", "10");
     // Two jobs held at $3.50 each, plus the next one, is over $10.
-    expect(await t.query(api.made.open, {})).toBe(false);
+    expect(await t.query(api.work.open, {})).toBe(false);
     vi.stubEnv("HEDRA_CAP_USD", "10.5");
-    expect(await t.query(api.made.open, {})).toBe(true);
+    expect(await t.query(api.work.open, {})).toBe(true);
   });
 
   test("gives one visit one job, refuses odd words, and limits one group of callers", async () => {
     const t = start();
-    const first = await t.mutation(api.made.start, {
+    const first = await t.mutation(api.work.start, {
       token: keys(1).token,
       words: "fixing a bike",
     });
     expect(first).toMatch(/^made-[A-Za-z0-9_-]{20}$/);
-    expect(await t.mutation(api.made.start, { token: keys(1).token, words: "other" })).toBe(first);
+    expect(await t.mutation(api.work.start, { token: keys(1).token, words: "other" })).toBe(first);
     await expect(
-      t.mutation(api.made.start, { token: keys(2).token, words: "see https://x.example" }),
+      t.mutation(api.work.start, { token: keys(2).token, words: "see https://x.example" }),
     ).rejects.toThrow("Name the job in a few words");
     await expect(
-      t.mutation(api.made.start, { token: "short", words: "fixing a bike" }),
+      t.mutation(api.work.start, { token: "short", words: "fixing a bike" }),
     ).rejects.toThrow("not complete");
-    await t.mutation(api.made.start, { token: keys(3).token, words: "laying bricks" });
+    await t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" });
     await expect(
-      t.mutation(api.made.start, { token: keys(4).token, words: "mending socks" }),
+      t.mutation(api.work.start, { token: keys(4).token, words: "mending socks" }),
     ).rejects.toThrow();
   });
 });
@@ -154,7 +154,7 @@ describe("writing the steps", () => {
     const row = await rowOf(t, slug);
     expect(row).toMatchObject({ status: "making", words: "" });
     expect(JSON.parse(row!.job!)).toMatchObject({ slug, media: "backend", title: EXAMPLE.title });
-    expect(await t.query(api.made.status, { token: keys().token })).toEqual({
+    expect(await t.query(api.work.status, { token: keys().token })).toEqual({
       slug,
       status: "making",
       title: EXAMPLE.title,
@@ -176,17 +176,17 @@ describe("writing the steps", () => {
     ["something that is not a job", () => written({ ...EXAMPLE, fits: false }), "not a job"],
   ])("fails kindly on %s", async (_, reply, reason) => {
     const t = start();
-    const slug = await t.mutation(api.made.start, { token: keys().token, words: "a job" });
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
     fetchMock.mockImplementationOnce(() => Promise.resolve().then(reply) as Promise<Response>);
-    await t.action(internal.made.write, { slug });
+    await t.action(internal.work.write, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason, words: "" });
   });
 
   test("never calls the Gateway without a key", async () => {
     const t = start();
-    const slug = await t.mutation(api.made.start, { token: keys().token, words: "a job" });
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
     vi.stubEnv("ASSEMBLYAI_API_KEY", "");
-    await t.action(internal.made.write, { slug });
+    await t.action(internal.work.write, { slug });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
   });
@@ -194,11 +194,11 @@ describe("writing the steps", () => {
   test("a stalled job fails after STALL_MS, and a finished one stays", async () => {
     const t = start();
     const slug = await asked(t);
-    await t.mutation(internal.made.stall, { slug });
+    await t.mutation(internal.work.stall, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
     const other = await asked(t, 2);
     await madeAll(t, other);
-    await t.mutation(internal.made.stall, { slug: other });
+    await t.mutation(internal.work.stall, { slug: other });
     expect(await rowOf(t, other)).toMatchObject({ status: "ready" });
     expect(STALL_MS).toBe(30 * 60 * 1000);
   });
@@ -219,7 +219,7 @@ describe("writing the steps", () => {
         error: "refused",
       }),
     );
-    await t.mutation(internal.made.settle, { slug });
+    await t.mutation(internal.work.settle, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
   });
 
@@ -242,12 +242,12 @@ describe("a visit with their job", () => {
       "He doesn't know that job.",
     );
     expect(await t.query(api.hedra.media, { slug })).toBeNull();
-    expect(await t.query(api.made.job, { slug })).toBeNull();
+    expect(await t.query(api.work.job, { slug })).toBeNull();
     const names = await madeAll(t, slug);
     const media = await t.query(api.hedra.media, { slug });
     expect(Object.keys(media ?? {}).sort()).toEqual([...names].sort());
-    expect(await t.query(api.made.job, { slug })).toMatchObject({ slug, title: EXAMPLE.title });
-    expect(await t.query(api.made.status, { token: keys().token })).toMatchObject({
+    expect(await t.query(api.work.job, { slug })).toMatchObject({ slug, title: EXAMPLE.title });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
       status: "ready",
       done: 21,
     });
@@ -307,7 +307,7 @@ describe("erasing", () => {
     const slug = await asked(t);
     await t.mutation(api.visits.erase, { token: keys().token });
     expect(await rowOf(t, slug)).toBeNull();
-    expect(await t.query(api.made.status, { token: keys().token })).toBeNull();
+    expect(await t.query(api.work.status, { token: keys().token })).toBeNull();
   });
 
   test("a file that lands after the job was erased is not kept", async () => {

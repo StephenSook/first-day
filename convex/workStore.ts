@@ -2,7 +2,7 @@ import { isJob, jobFor } from "../jobs";
 import type { Job } from "../jobs/types";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { specs, type LookSpec } from "./hedraSpecs";
-import { isMade } from "./madeSpec";
+import { isMade } from "./workSpec";
 
 /** A hash of a visit key. Only the hash of the key that asked for a job is kept with it. */
 export async function hashOf(key: string) {

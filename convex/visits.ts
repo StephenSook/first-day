@@ -11,8 +11,8 @@ import {
 import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
-import { forgetOwnedBy, sweepMade } from "./made";
-import { canPlay, jobOf } from "./madeStore";
+import { forgetOwnedBy, sweepMade } from "./work";
+import { canPlay, jobOf } from "./workStore";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./text";
 import { removeSeat } from "./texting/photonSeats";
