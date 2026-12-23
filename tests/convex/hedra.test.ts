@@ -814,14 +814,85 @@ test("poll waits five seconds between tries and stops after 25 minutes", async (
   const { t, id } = await sent();
   fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
   await t.action(hedra.poll, { id, tries: 0 });
+  // Scheduled in the same transaction that noted the poll, so on the same clock.
+  const { polledAt } = (await t.query(hedra.get, { id }))!;
   expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toMatchObject(
-    [{ name: "hedra:poll", args: [{ id, tries: 1 }], scheduledTime: Date.now() + 5000 }],
+    [{ name: "hedra:poll", args: [{ id, tries: 1 }], scheduledTime: polledAt! + 5000 }],
   );
   await expect(t.action(hedra.poll, { id, tries: 300 })).rejects.toThrow("25 minutes");
   expect(await t.query(hedra.get, { id })).toMatchObject({
     status: "failed",
     error: expect.stringContaining("25 minutes"),
   });
+});
+
+test("a poll that ends at 25 minutes tells Sentry the last answer Hedra gave", async () => {
+  vi.stubEnv("SENTRY_DSN", "https://key@o1.ingest.sentry.io/1");
+  const { t, id } = await sent();
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await t.action(hedra.poll, { id, tries: 299 });
+  const next = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).filter(
+    (job) => job.name === "hedra:poll",
+  );
+  expect(next.map((job) => job.args[0])).toEqual([{ id, tries: 300, status: 403 }]);
+  fetchMock.mockResolvedValueOnce(Response.json({ status: "RUNNING" }));
+  await expect(t.action(hedra.poll, { id, tries: 300, status: 403 })).rejects.toThrow("25 minutes");
+  const reports = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+    .filter((job) => job.name === "report:send")
+    .map((job) => job.args[0]);
+  expect(reports).toEqual([{ step: "hedra job", status: 403 }]);
+});
+
+test("a job Hedra says failed tells Sentry", async () => {
+  vi.stubEnv("SENTRY_DSN", "https://key@o1.ingest.sentry.io/1");
+  const { t, id } = await sent();
+  fetchMock.mockResolvedValueOnce(Response.json({ status: "FAILED" }));
+  await t.action(hedra.poll, { id, tries: 0 });
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "failed" });
+  const reports = (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+    .filter((job) => job.name === "report:send")
+    .map((job) => job.args[0]);
+  expect(reports).toEqual([{ step: "hedra job" }]);
+});
+
+test("a late poll from a chain a restart replaced stops, and the new chain goes on", async () => {
+  const { t, id } = await sent();
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { pollChain: 1 }));
+  fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
+  await t.action(hedra.poll, { id, tries: 3 });
+  const polls = async () =>
+    (await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect()))
+      .filter((job) => job.name === "hedra:poll")
+      .map((job) => job.args[0]);
+  expect(await polls()).toEqual([]);
+  expect(fetchMock).not.toHaveBeenCalled();
+  await t.action(hedra.poll, { id, tries: 3, chain: 1 });
+  expect(await polls()).toEqual([{ id, tries: 4, chain: 1 }]);
+});
+
+test("a job still running 25 minutes after it was sent times out, however few the tries", async () => {
+  const { t, id } = await sent();
+  await t.run((ctx) => ctx.db.patch("hedraJobs", id, { sentAt: Date.now() - 26 * 60 * 1000 }));
+  fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
+  await expect(t.action(hedra.poll, { id, tries: 40 })).rejects.toThrow("25 minutes");
+  expect(await t.query(hedra.get, { id })).toMatchObject({ status: "failed" });
+});
+
+test("a poll notes it is alive at most every 30 seconds", async () => {
+  const { t, id } = await sent();
+  fetchMock.mockImplementation(async () => Response.json({ status: "RUNNING" }));
+  // A mutation's clock can run a millisecond or two ahead of the test's frozen one.
+  const near = (at: number | undefined, now: number) =>
+    expect(Math.abs(at! - now)).toBeLessThan(50);
+  await t.action(hedra.poll, { id, tries: 0 });
+  const first = (await t.query(hedra.get, { id }))!.polledAt;
+  near(first, Date.now());
+  vi.setSystemTime(Date.now() + 5000);
+  await t.action(hedra.poll, { id, tries: 1 });
+  expect((await t.query(hedra.get, { id }))!.polledAt).toBe(first);
+  vi.setSystemTime(Date.now() + 30000);
+  await t.action(hedra.poll, { id, tries: 2 });
+  near((await t.query(hedra.get, { id }))!.polledAt, Date.now());
 });
 
 test("advance rethrows the first error before estimating another ready item", async () => {

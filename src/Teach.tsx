@@ -15,6 +15,9 @@ type Props = {
 /**
  * Their own job, when it is not one of his. They type it, AI writes his five steps and draws
  * them, and he practises while they watch the count go up. Then it is a card like the others.
+ * The box holds its place while the backend says whether it takes a job, and stays, closed, when
+ * it does not: nothing under it moves as the page loads, and the job a family read about is
+ * still there to see.
  */
 export function Teach({ token, onPick, onAnother }: Props) {
   const open = useQuery(api.work.open);
@@ -24,16 +27,15 @@ export function Teach({ token, onPick, onAnother }: Props) {
   const [words, setWords] = useState("");
   const [sending, setSending] = useState(false);
   const [trouble, setTrouble] = useState<string>();
-  if (status === undefined || open === undefined) return null;
-  if (!status && !open) return null;
-
-  if (!status)
+  if (!status) {
+    const shut = open === false;
     return (
       <section className="teach">
         <form
           onSubmit={async (event) => {
             event.preventDefault();
-            if (sending || !words.trim()) return;
+            // Until the backend has said it takes a job, nothing is sent.
+            if (sending || !words.trim() || !open) return;
             setSending(true);
             setTrouble(undefined);
             try {
@@ -57,18 +59,23 @@ export function Teach({ token, onPick, onAnother }: Props) {
               maxLength={60}
               autoComplete="off"
               placeholder="fixing bikes"
+              disabled={shut}
               onChange={(event) => setWords(event.target.value)}
             />
-            <button type="submit" disabled={sending}>
+            <button type="submit" disabled={sending || shut}>
               Teach him
             </button>
           </div>
           <p role="status">
-            {trouble ?? "AI writes his steps and draws them. It takes a few minutes."}
+            {trouble ??
+              (shut
+                ? "He can't learn a new job right now."
+                : "AI writes his steps and draws them. It takes a few minutes.")}
           </p>
         </form>
       </section>
     );
+  }
 
   if (status.status === "failed")
     return (

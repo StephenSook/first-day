@@ -30,6 +30,10 @@ export default defineSchema({
     lease: v.optional(v.string()),
     unpriced: v.optional(v.boolean()),
     sentAt: v.optional(v.number()),
+    /** When a poll of a sent job last noted it was alive, so a chain that died can be restarted. */
+    polledAt: v.optional(v.number()),
+    /** Which chain of polls owns the job. A restart starts the next, and the old one stops. */
+    pollChain: v.optional(v.number()),
     doneAt: v.optional(v.number()),
   }).index("by_name", ["name"]),
 
@@ -71,6 +75,14 @@ export default defineSchema({
     reason: v.optional(v.string()),
     /** When the one pending retry of a busy moment at Hedra runs. */
     retryAt: v.optional(v.number()),
+    /** When the writer's action began, so one that died is told from one still queued. */
+    writeAt: v.optional(v.number()),
+    /** When a step that sends the pictures was last started or last took an item, so work.stall
+     * starts one again only after a quiet spell, never on top of one that is still working. */
+    advancedAt: v.optional(v.number()),
+    /** When work.stall last started a new sending step. A step scheduled before then was only
+     * late, so it stops at its next item and leaves the job to the newer one. */
+    restartAt: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

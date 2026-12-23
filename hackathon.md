@@ -23,7 +23,7 @@
   hash of the number, never the number (`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`,
   `src/TextFilm.tsx`)
 - **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
-- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only (`convex/report.ts`)
+- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI, Photon and Hedra, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
 
 ## Log
@@ -79,9 +79,8 @@ links to it, and the ledger loads only on that page.
 
 ### 2026-12-21 - b54c120 to 800ad14
 
-The visit now plays like a game you work with your hands, and each effect has a browser test
-(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,
-`e2e/sheet.spec.ts`). Buttons are keys that lift and press. Each clip fades into the next, so he never
+The visit now plays like a game you work with your hands, and each effect has a browser test in
+`e2e/`. Buttons are keys that lift and press. Each clip fades into the next, so he never
 blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
 into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
 the header buttons show their names, and his notebook is a sheet with five stamps that opens while he
@@ -124,8 +123,7 @@ Claims about the code in this file, the README and the app's own pages are liste
 that backs them (`scripts/claims.json`), and a check fails when the words or the code change
 (`src/claims.test.ts`). A browser holding the keys of an erased visit now starts a new one before he
 says anything, and a second screen that joins early waits for the first and keeps its visit through
-reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has its own test
-(`e2e/erased.spec.ts`, `src/App.test.tsx`).
+reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`e2e/erased.spec.ts`, `src/App.test.tsx`).
 
 ### 2026-12-22 - bb4e8e6 to fe6007e
 
@@ -151,14 +149,14 @@ On a real iPhone in Safari, on the live site: a whole sunflower visit, upright a
 where a spoken line landed in his notebook word for word and Stop listening turned the microphone
 off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
 test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
-back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
-three rounds: 16 fixes, each with its own test.
+back in about 5.3 seconds. Codex and Gemini then reviewed the whole repo over three rounds: 16 fixes,
+each with a test.
 
 ### 2026-12-22 - 6795349 to 6a15eb9
 
 A Claude agent new to the app walked a whole visit at phone size. Fixed from it, each with a test:
 a long typed line no longer runs onto his head in the film (`src/Film.tsx`), and Erase all of it
-asks once (`src/EraseAll.tsx`). A laptop still then showed the film's title over the card's edge. Fixed too.
+asks once (`src/EraseAll.tsx`). On a laptop the film's title no longer covers the card's edge.
 
 ### 2026-12-22 - 560a2b2 to 69dc5f8
 
@@ -166,4 +164,10 @@ A family can type their parent's own job. The LLM Gateway writes his five steps,
 them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
 typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
 were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
-A Hedra picture made the day before was gone, so a job starts from words.
+Hedra pictures expire in a day, so a job starts from words.
+
+### 2026-12-23 - a16403d to 4fa762d
+
+A typed job restarts a Hedra step that stopped, ends at once on an answer that repeats, and tells
+Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`). Pages no longer jump as they load
+(`src/Teach.tsx`, `src/Made.tsx`).

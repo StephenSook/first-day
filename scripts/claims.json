@@ -2883,7 +2883,7 @@
   },
   {
     "id": "motion-tests",
-    "text": "each effect has a browser test\n(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,\n`e2e/sheet.spec.ts`)",
+    "text": "each effect has a browser test in `e2e/`.",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4648,7 +4648,7 @@
   },
   {
     "id": "hack-sentry-backend",
-    "text": "failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only",
+    "text": "failed calls from the backend to AssemblyAI, Photon and Hedra, sent as the step and the HTTP status only",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -4662,6 +4662,14 @@
       {
         "file": "convex/texting/photonWebhook.ts",
         "pattern": "reportFailure\\(ctx, \"photon send\""
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "reportFailure\\(ctx, \"hedra estimate\", status\\)"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "await reportFailure\\(ctx, \"hedra job\", last\\)"
       }
     ]
   },
@@ -4682,7 +4690,7 @@
   },
   {
     "id": "readme-sentry-backend",
-    "text": "When a call to AssemblyAI or Photon fails, the backend tells Sentry which step failed and the HTTP status, nothing else.",
+    "text": "When a call to AssemblyAI, Photon or Hedra fails, the backend tells Sentry which step failed and the HTTP status, nothing else.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4696,6 +4704,14 @@
       {
         "file": "convex/texting/photonWebhook.ts",
         "pattern": "reportFailure\\(ctx, \"photon send\""
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "reportFailure\\(ctx, \"hedra estimate\", status\\)"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "await reportFailure\\(ctx, \"hedra job\", last\\)"
       }
     ]
   },
@@ -4731,7 +4747,7 @@
   },
   {
     "id": "hack-walk-title-edge",
-    "text": "A laptop still then showed the film's title over the card's edge. Fixed too.",
+    "text": "On a laptop the film's title no longer covers the card's edge.",
     "docs": ["hackathon.md"],
     "evidence": [
       {
