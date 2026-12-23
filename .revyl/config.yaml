@@ -1,0 +1,8 @@
+# Revyl runs First Day's real visit on its cloud browsers, iPhones and Android phones.
+# The live site (https://wary-mule-300.convex.site) is registered as this Web app's build,
+# so there is nothing to build: the profile names the app only.
+build:
+  profiles:
+    live:
+      web:
+        app_id: fe4c401e-ffdb-466b-90cb-51c756390e5d

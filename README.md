@@ -45,6 +45,9 @@ npm run check   # format, lint, types, unit tests, build, wording, claims agains
 npm run e2e     # a whole visit in a real browser, on a laptop and a phone
 ```
 
+Revyl walks a whole visit on the live site on its cloud Chrome, iPhone and Android phone. The test
+is `.revyl/tests/first-day-garden-visit.yaml`, and the runs are listed in `docs/revyl-runs.md`.
+
 ## How it works
 
 | What you see                                             | Where it is                                                                                                          |
