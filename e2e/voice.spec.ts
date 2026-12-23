@@ -35,6 +35,12 @@ test("his voice starts on the first tap, and stays on after a reload", async ({ 
   await expect(page.getByRole("button", { name: "Turn sound on" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Turn sound on" })).toBeVisible();
+  // The button shows before the visit loads. Wait until he shows his line and the page has drawn
+  // it, so a line he wrongly said would already be on record.
+  await expect(page.locator(".says")).not.toBeEmpty();
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))),
+  );
   expect(await said()).toEqual([]);
 });
 

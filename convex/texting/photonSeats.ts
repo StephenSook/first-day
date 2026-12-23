@@ -52,6 +52,7 @@ declare const process: { env: Record<string, string | undefined> };
 const SEATS = 20;
 const HALF_HOUR = 30 * 60_000;
 const BUSY = "Texting is busy. Please try again later.";
+const LAST_MINUTE = "That code runs out in under a minute. Please ask again in a minute.";
 
 export function photonApi() {
   const apiKey = process.env.PHOTON_API_KEY;
@@ -157,6 +158,9 @@ export const claim = internalMutation({
     const code = same?.code ?? codes.find((c) => !live.some((s) => s.code === c));
     if (!code) throw new ConvexError(BUSY);
     if (same) {
+      // The screen counts down in whole minutes. With under one left, it could only promise a
+      // minute the code doesn't have, so it says nothing changed and to ask again once it ends.
+      if (same.expiresAt - now < 60_000) throw new ConvexError(LAST_MINUTE);
       if (!same.code) await ctx.db.patch("photonSeats", same._id, { code });
       return {
         seatId: same._id,
@@ -164,7 +168,7 @@ export const claim = internalMutation({
         code,
         repeat: true,
         // Round down: the screen must never promise more time than the code has.
-        minutes: Math.max(1, Math.floor((same.expiresAt - now) / 60_000)),
+        minutes: Math.floor((same.expiresAt - now) / 60_000),
       };
     }
 
