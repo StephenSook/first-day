@@ -15,7 +15,15 @@ export function Choose({ onPick }: { onPick: (job: string) => void }) {
   );
 }
 
-function Choice({ item, i, onPick }: { item: Job; i: number; onPick: (job: string) => void }) {
+export function Choice({
+  item,
+  i,
+  onPick,
+}: {
+  item: Job;
+  i: number;
+  onPick: (job: string) => void;
+}) {
   const job = usePlayable(item);
   if (!job) return null;
   return (

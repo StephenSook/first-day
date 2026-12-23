@@ -2,9 +2,9 @@ import { useMutation, useQuery } from "convex/react";
 import type { OptimisticLocalStore } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
-import { jobFor } from "../jobs";
 import { landsOn, tidy } from "../convex/listen";
 import type { Keys } from "./keys";
+import { jobNamed } from "./useJob";
 
 export type Visit = NonNullable<FunctionReturnType<typeof api.visits.get>>;
 export type Note = Visit["notes"][number];
@@ -46,7 +46,7 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: st
       const words = tidy(args.words);
       if (now.phase !== "wrong" || now.step !== args.step || now.asides !== args.asides) return now;
       if (!words) return now;
-      const acted = now.asides > 0 || landsOn(jobFor(now.job).steps[args.step], words);
+      const acted = now.asides > 0 || landsOn(jobNamed(now.job).steps[args.step], words);
       const note: Note = { step: args.step, words, how: args.how, acted };
       return {
         ...now,
@@ -64,7 +64,7 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: st
   const next = useMutation(api.visits.next).withOptimisticUpdate((store, args) =>
     draft(store, args.token, undefined, (now) => {
       if (now.phase !== "right" || now.step !== args.step) return now;
-      return args.step + 1 >= jobFor(now.job).steps.length
+      return args.step + 1 >= jobNamed(now.job).steps.length
         ? { ...now, phase: "done" }
         : { ...now, phase: "wrong", step: args.step + 1 };
     }),

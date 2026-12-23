@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { bread } from "../jobs/bread";
 import { fence } from "../jobs/fence";
 import { App } from "./App";
@@ -7,7 +7,13 @@ import { joinLink, keepJob, loadKeys, newKeys } from "./keys";
 import type { Visit } from "./useVisit";
 
 // Hold the first screen's write and the second screen's live answer independently.
-const { get, erased, write, media, texting, ask, spoken } = vi.hoisted(() => ({
+const { get, erased, write, media, texting, ask, spoken, made } = vi.hoisted(() => ({
+  /** The job of their own: whether the door is open, how it is coming, and the job itself. */
+  made: {
+    open: vi.fn<() => boolean | undefined>(),
+    status: vi.fn<(token: string) => unknown>(),
+    job: vi.fn<(slug: string) => unknown>(),
+  },
   /** The voice file each render asks to play. */
   spoken: vi.fn<(file: string | undefined) => void>(),
   media: vi.fn<(slug: string) => Record<string, string> | null | undefined>(),
@@ -26,6 +32,9 @@ vi.mock("convex/react", async () => {
     ) => {
       if (args === "skip") return undefined;
       const name = getFunctionName(query);
+      if (name === "made:open") return made.open();
+      if (name === "made:status") return made.status(args.token);
+      if (name === "made:job") return made.job(args.slug);
       if (name === "hedra:media") return media(args.slug);
       if (name === "texting/photonSeats:status") return texting();
       return name === "visits:erased" ? erased(args.token) : get(args.token);
@@ -65,6 +74,8 @@ const button = (name: string) => screen.getByRole("button", { name });
 const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
 
 beforeEach(() => {
+  made.open.mockReturnValue(false);
+  made.status.mockReturnValue(null);
   get.mockReturnValue(null);
   erased.mockReturnValue(false);
   vi.stubGlobal("matchMedia", () => ({
@@ -524,4 +535,73 @@ test("a box holding only invisible characters still takes the microphone's words
   fireEvent.change(box, { target: { value: "\u200b" } });
   act(() => ears.heard!.onWords("the flour"));
   expect(box.value).toBe("the flour");
+});
+
+describe("a job of their own", () => {
+  const slug = "made-abcdefghijklmnopqrst";
+  const theirs = { ...bread, slug, title: "How to fix a bike", media: "backend" as const };
+  const urls = () => {
+    const all: Record<string, string> = { [`${slug}/0-start`]: "https://storage.test/start" };
+    for (const { key } of bread.steps)
+      for (const kind of ["wrong", "right"]) {
+        all[`${slug}/${key}-${kind}`] = `https://storage.test/${key}-${kind}`;
+        all[`${slug}/clip-${key}-${kind}`] = `https://storage.test/video-${key}-${kind}`;
+      }
+    return all;
+  };
+
+  test("stays hidden while the door is shut", () => {
+    render(<App />);
+    expect(screen.queryByLabelText("Their job isn't here? Type it.")).toBeNull();
+  });
+
+  test("is asked for in a few words, with the visit's key", async () => {
+    made.open.mockReturnValue(true);
+    render(<App />);
+    const box = screen.getByLabelText("Their job isn't here? Type it.");
+    fireEvent.change(box, { target: { value: "fixing bikes" } });
+    await act(async () => fireEvent.click(button("Teach him")));
+    expect(write).toHaveBeenCalledWith({ token: expect.any(String), words: "fixing bikes" });
+  });
+
+  test("shows him practising with the real count, then plays it silently with its own pictures", () => {
+    made.status.mockReturnValue({
+      slug,
+      status: "making",
+      title: theirs.title,
+      done: 7,
+      total: 21,
+    });
+    const page = render(<App />);
+    expect(screen.getByText(theirs.title)).toBeTruthy();
+    expect(screen.getByText("He's practising: 7 of 21 done.")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("value")).toBe("7");
+    made.status.mockReturnValue({
+      slug,
+      status: "ready",
+      title: theirs.title,
+      done: 21,
+      total: 21,
+    });
+    made.job.mockReturnValue(theirs);
+    media.mockImplementation((asked) => (asked === slug ? urls() : undefined));
+    page.rerender(<App />);
+    const pick = button(theirs.title);
+    expect(pick.querySelector("img")?.src).toBe("https://storage.test/start");
+    fireEvent.click(pick);
+    expect(page.container.querySelector(".stage img")?.getAttribute("src")).toBe(
+      `https://storage.test/${bread.steps[0].key}-wrong`,
+    );
+    expect(spoken).not.toHaveBeenCalledWith(expect.stringContaining(slug));
+  });
+
+  test.each([
+    ["not a job", "He can't learn that one. Try a job done with the hands."],
+    ["busy", "He couldn't learn it today."],
+  ])("says kindly when it failed (%s) and lets them try another", (reason, said) => {
+    made.status.mockReturnValue({ slug, status: "failed", done: 0, total: 0, reason });
+    render(<App />);
+    expect(screen.getByText(said)).toBeTruthy();
+    expect(button("Try another job")).toBeTruthy();
+  });
 });
