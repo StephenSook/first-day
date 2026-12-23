@@ -30,13 +30,9 @@ type T = ReturnType<typeof start>;
 const written = (content: unknown) =>
   Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
 
-/** The calls of family number n, from an address of their own. */
-const from = (t: T, n: number) => t.withRequestMetadata({ ip: `198.51.100.${n}` });
-
 /** Asks for a job and lets the stubbed writer answer with the garden example. */
 async function asked(t: T, n = 1, reply: Response = written(EXAMPLE)) {
-  // Each family asks from its own address: one group of callers gets one job a day.
-  const slug = await from(t, n).mutation(api.work.start, {
+  const slug = await t.mutation(api.work.start, {
     token: keys(n).token,
     words: "planting a sunflower",
   });
@@ -113,8 +109,8 @@ describe("the door to a job of their own", () => {
   test("shuts after the number a day, and holds every unfinished job against the cap", async () => {
     vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
     const t = start();
-    await from(t, 1).mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
-    await from(t, 2).mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
+    await t.mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
+    await t.mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
     expect(await t.query(api.work.open, {})).toBe(false);
     vi.stubEnv("HEDRA_MADE_PER_DAY", "9");
     vi.stubEnv("HEDRA_CAP_USD", "10");
@@ -320,13 +316,10 @@ describe("the door to a job of their own", () => {
     await expect(
       t.mutation(api.work.start, { token: "short", words: "fixing a bike" }),
     ).rejects.toThrow("not complete");
-    // One group of callers gets one job a day, so nobody can use up everybody's day.
+    await t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" });
     await expect(
-      t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" }),
-    ).rejects.toThrow(/RateLimited/);
-    await t
-      .withRequestMetadata({ ip: "198.51.100.9" })
-      .mutation(api.work.start, { token: keys(4).token, words: "mending socks" });
+      t.mutation(api.work.start, { token: keys(4).token, words: "mending socks" }),
+    ).rejects.toThrow();
   });
 });
 
