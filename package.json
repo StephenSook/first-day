@@ -27,8 +27,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "npm run e2e:laptop && npm run e2e:phone",
-    "e2e:laptop": "playwright test --project=laptop",
-    "e2e:phone": "playwright test --project=phone",
+    "e2e:laptop": "playwright test --project=laptop --shard=1/2 && playwright test --project=laptop --shard=2/2",
+    "e2e:phone": "playwright test --project=phone --shard=1/2 && playwright test --project=phone --shard=2/2",
     "check:text": "node scripts/check-text.mjs",
     "check:claims": "node scripts/check-claims.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:text && npm run check:claims"
