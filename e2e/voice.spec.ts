@@ -30,11 +30,11 @@ test("his voice starts on the first tap, and stays on after a reload", async ({ 
     .toEqual(["1-dig-doing.mp3", "write.mp3", "1-dig-learned.mp3"]);
 
   await page.reload();
-  await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
-  await page.getByRole("button", { name: "Sound on" }).click();
-  await expect(page.getByRole("button", { name: "Sound off" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn sound off" })).toBeVisible();
+  await page.getByRole("button", { name: "Turn sound off" }).click();
+  await expect(page.getByRole("button", { name: "Turn sound on" })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Sound off" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Turn sound on" })).toBeVisible();
   expect(await said()).toEqual([]);
 });
 

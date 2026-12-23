@@ -674,6 +674,10 @@ header .quiet {
   grid-column: 2;
   max-width: 38rem;
 }
+.about a {
+  color: inherit;
+  font-weight: 700;
+}
 
 dialog.paper {
   margin: auto;
@@ -1167,6 +1171,13 @@ dialog img {
   }
   .taps .quiet {
     margin-left: 0;
+  }
+}
+
+/* On a phone the card's pictures are big enough to see what he did. */
+@media (max-width: 40rem) {
+  .card li {
+    grid-template-columns: minmax(7.5rem, 42%) 1fr;
   }
 }
 

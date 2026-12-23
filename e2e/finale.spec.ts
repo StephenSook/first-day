@@ -210,3 +210,19 @@ test("on a laptop the job's name over the film never covers the edge of the card
   );
   expect(owner).toBe("card");
 });
+
+test("on a phone the card's pictures are big enough to see what he did", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "a laptop card has room beside each line");
+  await hurry(page);
+  await start(page, garden);
+  await teach(page, 0, 4);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await teach(page, 4);
+  await expect(page.locator(".film-words")).toBeVisible({ timeout: 15_000 });
+  const widths = await page
+    .locator(".card li img")
+    .evaluateAll((all) => all.map((img) => img.getBoundingClientRect().width));
+  expect(widths).toHaveLength(5);
+  // A stranger on a phone could not read them at about 85 px wide.
+  expect(Math.min(...widths)).toBeGreaterThan(120);
+});

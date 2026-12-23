@@ -314,9 +314,10 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
         <p className="mark">First Day</p>
         <h1>He's new. Tell him what he gets wrong.</h1>
         <nav>
-          <button className="quiet" aria-pressed={!voice.quiet} onClick={voice.toggle}>
+          {/* The words say what a press does; the picture shows how it is now. */}
+          <button className="quiet" onClick={voice.toggle}>
             <Icon name={voice.quiet ? "quiet" : "loud"} />
-            <span>{voice.quiet ? "Sound off" : "Sound on"}</span>
+            <span>{voice.quiet ? "Turn sound on" : "Turn sound off"}</span>
           </button>
           <button className="quiet" onClick={() => run(open().then(() => setPairing(true)))}>
             <Icon name="screens" />

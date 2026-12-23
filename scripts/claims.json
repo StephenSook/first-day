@@ -1366,7 +1366,7 @@
   },
   {
     "id": "log-jobs",
-    "text": "a cartoon beginner turns up and gets a simple job all wrong: planting a sunflower, baking bread or painting a fence.",
+    "text": "a cartoon beginner gets a simple job all wrong (planting a sunflower, baking bread, painting a fence, or Dad's own old job, typed in by the family)",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -1392,12 +1392,20 @@
       {
         "file": "src/App.tsx",
         "pattern": "\\$\\{current\\.key\\}-\\$\\{right \\? \"right\" : \"wrong\"\\}"
+      },
+      {
+        "file": "src/Teach.tsx",
+        "pattern": "Their job isn't here\\? Type it\\."
+      },
+      {
+        "file": "convex/workSpec.ts",
+        "pattern": "export function writerRequest\\(ask: string\\)"
       }
     ]
   },
   {
     "id": "log-film",
-    "text": "at the end the family gets a short film to send and a card to print, in Dad's words.",
+    "text": "Dad's corrections become a film and a card in his words.",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -1478,7 +1486,7 @@
   },
   {
     "id": "production-target",
-    "text": "- **Convex deployment:** wary-mule-300 (production)",
+    "text": "- **Convex deployment:** https://wary-mule-300.convex.cloud",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -1520,7 +1528,7 @@
   },
   {
     "id": "partners",
-    "text": "- **Partner stack:** convex, assemblyai, hedra, sentry",
+    "text": "- **Partner stack:** convex, photon, assemblyai, sentry, hedra",
     "docs": ["hackathon.md"],
     "evidence": [
       {
@@ -1546,6 +1554,10 @@
       {
         "file": "scripts/make_clips.py",
         "pattern": "IMG, VID = \"nano-banana-3\", \"minimax-h3-max-turbo\""
+      },
+      {
+        "file": "convex/texting/photonSeats.ts",
+        "pattern": "import \\{ Photon \\} from \"@photon-ai/api/2026-07-01\";"
       }
     ]
   },
@@ -3034,7 +3046,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "<span>\\{voice\\.quiet \\? \"Sound off\" : \"Sound on\"\\}</span>"
+        "pattern": "<span>\\{voice\\.quiet \\? \"Turn sound on\" : \"Turn sound off\"\\}</span>"
       },
       {
         "file": "e2e/sheet.spec.ts",
