@@ -77,6 +77,8 @@ const button = (name: string) => screen.getByRole("button", { name });
 const newKeysFor = (letter: string) => ({ token: letter.repeat(32), filmKey: "k".repeat(32) });
 
 beforeEach(() => {
+  // A real mutation always answers with a promise.
+  write.mockResolvedValue(null);
   made.door.mockReturnValue({ open: false, again: null, next: null });
   made.status.mockReturnValue(null);
   get.mockReturnValue(null);
@@ -414,6 +416,16 @@ test("Start again leaves the joined visit and remembers the new choice", () => {
   expect(held.keys.filmKey).not.toBe(keys.filmKey);
   expect(held).toMatchObject({ job: fence.slug, joined: false });
   expect(screen.getByText(fence.steps[0].doing)).toBeTruthy();
+});
+
+test("Start again hands a job of their own to the new visit's keys", () => {
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  render(<App />);
+  fireEvent.click(button("Start again"));
+  const fresh = loadKeys().keys.token;
+  expect(fresh).not.toBe(keys.token);
+  expect(write).toHaveBeenCalledWith({ from: keys.token, to: fresh });
 });
 
 test("the notebook's hidden name is one piece of text, so VoiceOver keeps its spaces", () => {

@@ -460,6 +460,69 @@ describe("a visit with their job", () => {
     }
     expect(await t.query(api.visits.film, { filmKey: visit.filmKey })).toMatchObject({ job: slug });
   });
+
+  test("Start again keeps their job for the new visit, and the old visit still plays it", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    const [old, fresh] = [keys(1), keys(2)];
+    await t.mutation(api.visits.open, { ...old, job: slug });
+    await t.mutation(api.work.carry, { from: old.token, to: fresh.token });
+    expect(await t.query(api.work.status, { token: fresh.token })).toMatchObject({
+      slug,
+      status: "ready",
+    });
+    await t.mutation(api.visits.open, { ...fresh, job: slug });
+    // A second screen still on the old visit is not cut off.
+    await t.mutation(api.visits.tell, {
+      ...old,
+      job: slug,
+      step: 0,
+      asides: 0,
+      words: EXAMPLE.steps[0].taps[0],
+      how: "tapped",
+    });
+    expect(await t.query(api.visits.get, { token: old.token })).toMatchObject({ phase: "right" });
+    // The new keys play the same job. They do not ask for a second one.
+    expect(await t.mutation(api.work.start, { token: fresh.token, words: "fixing a bike" })).toBe(
+      slug,
+    );
+    // Erasing the new visit erases the job, and the key it was handed to.
+    await t.mutation(api.visits.erase, { token: fresh.token });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "erased" });
+    expect(await t.run((ctx) => ctx.db.query("madeKeys").collect())).toEqual([]);
+  });
+
+  test("a failed job, an erased key and another family's job are not carried", async () => {
+    const t = start();
+    const failed = await asked(t, 1);
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("madeJobs")
+        .withIndex("by_slug", (q) => q.eq("slug", failed))
+        .unique();
+      await ctx.db.patch("madeJobs", row!._id, { status: "failed", reason: "busy" });
+    });
+    await t.mutation(api.work.carry, { from: keys(1).token, to: keys(2).token });
+    expect(await t.query(api.work.status, { token: keys(2).token })).toBeNull();
+
+    // One caller asks only twice a day, so each case gets its own backend.
+    const two = start();
+    const theirs = await asked(two, 3);
+    const other = await asked(two, 4);
+    await two.mutation(api.work.carry, { from: keys(3).token, to: keys(4).token });
+    expect(await two.query(api.work.status, { token: keys(4).token })).toMatchObject({
+      slug: other,
+    });
+
+    const three = start();
+    const gone = await asked(three, 3);
+    await three.mutation(api.visits.erase, { token: keys(3).token });
+    await three.mutation(api.work.carry, { from: keys(3).token, to: keys(5).token });
+    expect(await three.query(api.work.status, { token: keys(5).token })).toBeNull();
+    expect(await rowOf(three, gone)).toMatchObject({ status: "erased" });
+    expect(theirs).not.toBe(other);
+  });
 });
 
 describe("erasing", () => {

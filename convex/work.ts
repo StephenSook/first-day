@@ -186,6 +186,34 @@ export const start = mutation({
   },
 });
 
+/** Their job stays within reach of the family for this many later visits, at most. */
+const HANDED_MAX = 20;
+
+/**
+ * Start again begins a new visit with new keys. The family's job goes with it, so a job they
+ * waited for (or left drawing while they played another) is still theirs on the first screen.
+ * The old keys keep it too, so a second screen still on the old visit plays on. A failed job
+ * stays behind, so they can type another. Holding the old key is the proof.
+ */
+export const carry = mutation({
+  args: { from: v.string(), to: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { from, to }) => {
+    if (!KEY.test(from) || !KEY.test(to) || from === to) return null;
+    if ((await wasErased(ctx, from)) || (await wasErased(ctx, to))) return null;
+    const row = await ownedBy(ctx, from);
+    if (!row || !["writing", "making", "ready"].includes(row.status)) return null;
+    if (await ownedBy(ctx, to)) return null;
+    const handed = await ctx.db
+      .query("madeKeys")
+      .withIndex("by_slug", (q) => q.eq("slug", row.slug))
+      .take(HANDED_MAX);
+    if (handed.length >= HANDED_MAX) return null;
+    await ctx.db.insert("madeKeys", { slug: row.slug, owner: await hashOf(to) });
+    return null;
+  },
+});
+
 const statusShape = v.union(
   v.literal("writing"),
   v.literal("making"),
@@ -481,6 +509,11 @@ async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
         : {}),
     });
   }
+  const handed = await ctx.db
+    .query("madeKeys")
+    .withIndex("by_slug", (q) => q.eq("slug", row.slug))
+    .collect();
+  for (const key of handed) await ctx.db.delete("madeKeys", key._id);
   await ctx.db.patch("madeJobs", row._id, {
     status: "erased",
     owner: "",

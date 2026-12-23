@@ -172,7 +172,13 @@ describe("a sentence somebody sends that his word lists miss", () => {
     };
     // The garden sentence is about a job no screen shows any more, so it is not written at all.
     expect(await hear(MISSED)).toBeNull();
-    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, asides: 0, notes: [] });
+    expect(await get()).toMatchObject({
+      job: "bread",
+      phase: "wrong",
+      step: 0,
+      asides: 0,
+      notes: [],
+    });
   });
 
   test("a tell from a screen still on the garden doesn't land in another job's notebook", async () => {
@@ -186,7 +192,13 @@ describe("a sentence somebody sends that his word lists miss", () => {
       words: dig.taps[0],
       how: "tapped",
     });
-    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, asides: 0, notes: [] });
+    expect(await get()).toMatchObject({
+      job: "bread",
+      phase: "wrong",
+      step: 0,
+      asides: 0,
+      notes: [],
+    });
   });
 
   test("with no key he asks nobody and goes by his word lists", async () => {

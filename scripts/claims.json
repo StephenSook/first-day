@@ -802,7 +802,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
+        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;[\\s\\S]{0,200}?setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
       },
       {
         "file": "src/App.tsx",
@@ -3678,7 +3678,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;\\s+setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
+        "pattern": "const\\s+fresh\\s+=\\s+newKeys\\(gone\\);\\s+onScreen\\.current\\s+=\\s+fresh\\.token;[\\s\\S]{0,200}?setHeld\\(\\{\\s+keys:\\s+fresh,\\s+resumed:\\s+false,\\s+joined:\\s+false\\s+\\}\\);"
       }
     ]
   },
