@@ -50,7 +50,30 @@ export default defineSchema({
   })
     .index("by_token", ["token"])
     .index("by_film", ["filmKey"])
-    .index("by_touched", ["touchedAt"]),
+    .index("by_touched", ["touchedAt"])
+    .index("by_job", ["job"]),
+
+  // A job a family asked for. owner is a hash of the visit key that asked, so erasing the visit
+  // erases the job. words is blanked once the steps are written.
+  madeJobs: defineTable({
+    slug: v.string(),
+    owner: v.string(),
+    words: v.string(),
+    status: v.union(
+      v.literal("writing"),
+      v.literal("making"),
+      v.literal("ready"),
+      v.literal("failed"),
+    ),
+    job: v.optional(v.string()),
+    spec: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_owner", ["owner"])
+    .index("by_at", ["at"])
+    .index("by_status", ["status"]),
 
   /** A place on the shared line until the person texts or half an hour passes. */
   photonSeats: defineTable({

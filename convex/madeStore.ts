@@ -1,0 +1,51 @@
+import { isJob, jobFor } from "../jobs";
+import type { Job } from "../jobs/types";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { specs, type LookSpec } from "./hedraSpecs";
+import { isMade } from "./madeSpec";
+
+/** A hash of a visit key. Only the hash of the key that asked for a job is kept with it. */
+export async function hashOf(key: string) {
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return Array.from(new Uint8Array(sum), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export const madeRow = (ctx: QueryCtx | MutationCtx, slug: string) =>
+  ctx.db
+    .query("madeJobs")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .unique();
+
+/** The job the visit with this key asked for, if any. */
+export async function ownedBy(ctx: QueryCtx | MutationCtx, token: string) {
+  const owner = await hashOf(token);
+  return ctx.db
+    .query("madeJobs")
+    .withIndex("by_owner", (q) => q.eq("owner", owner))
+    .first();
+}
+
+/** The job and its picture plan, while a made job has them and has not failed. */
+export async function madeOf(ctx: QueryCtx | MutationCtx, slug: string) {
+  if (!isMade(slug)) return null;
+  const row = await madeRow(ctx, slug);
+  if (!row?.job || !row.spec || row.status === "failed") return null;
+  return { row, job: JSON.parse(row.job) as Job, spec: JSON.parse(row.spec) as LookSpec };
+}
+
+/** Whether a visit may start on this job: a built-in one, or a family's once it is all made. */
+export async function canPlay(ctx: QueryCtx | MutationCtx, slug: string) {
+  if (isJob(slug)) return true;
+  return (await madeOf(ctx, slug))?.row.status === "ready";
+}
+
+/** The job a visit plays. A family's job that is gone falls back like an unknown one. */
+export async function jobOf(ctx: QueryCtx | MutationCtx, slug: string): Promise<Job> {
+  return (await madeOf(ctx, slug))?.job ?? jobFor(slug);
+}
+
+/** The pictures' plan for a built-in job or a family's. */
+export async function specOf(ctx: QueryCtx | MutationCtx, slug: string): Promise<LookSpec | null> {
+  if (isMade(slug)) return (await madeOf(ctx, slug))?.spec ?? null;
+  return Object.hasOwn(specs, slug) ? specs[slug] : null;
+}

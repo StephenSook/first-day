@@ -12,6 +12,7 @@ declare const process: { env: Record<string, string | undefined> };
  */
 const STEPS = [
   "assemblyai token",
+  "assemblyai gateway",
   "photon create",
   "photon lookup",
   "photon send",
