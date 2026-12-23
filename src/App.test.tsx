@@ -719,6 +719,23 @@ describe("a job of their own", () => {
       page.rerender(<App />);
       expect(screen.queryByText("He can't learn a new job today.")).toBeNull();
       expect(screen.getByText(new RegExp(`^${shut} Try again`))).toBeTruthy();
+      // Grok, PR 49: the shut words cover a refusal still held, so open again and look for it.
+      made.door.mockReturnValue({ open: true, again: null, next: later.getTime() });
+      page.rerender(<App />);
+      expect(box().disabled).toBe(false);
+      expect(screen.queryByText("He can't learn a new job today.")).toBeNull();
+    });
+
+    // Grok, PR 49: a time between minutes made the page ask once at the minute before it, get the
+    // same answer, and never ask again.
+    test("asks again at a whole minute at or after the time it was given", () => {
+      fakeClock();
+      const edge = new Date(2026, 11, 23, 13, 40, 30).getTime();
+      made.door.mockReturnValue({ open: true, again: null, next: edge });
+      render(<App />);
+      act(() => vi.advanceTimersByTime(edge - Date.now() + 2000));
+      expect(made.door).toHaveBeenLastCalledWith(new Date(2026, 11, 23, 13, 41).getTime());
+      expect(made.door).not.toHaveBeenCalledWith(new Date(2026, 11, 23, 13, 40).getTime());
     });
   });
 

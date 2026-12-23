@@ -47,8 +47,9 @@ export function Teach({ token, onPick, onAnother }: Props) {
     const midnight = new Date(now);
     midnight.setHours(24, 0, 0, 0);
     const at = door?.again === null ? next : Math.min(next, midnight.getTime());
+    // Never a minute before the one asked for, even when this clock runs ahead of the server's.
     const timer = setTimeout(
-      () => setNow(minuteNow()),
+      () => setNow(Math.max(minuteNow(), Math.ceil(at / MINUTE) * MINUTE)),
       Math.min(Math.max(0, at - Date.now()) + 1000, 2 ** 31 - 1),
     );
     return () => clearTimeout(timer);

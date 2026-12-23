@@ -258,6 +258,23 @@ describe("the door to a job of their own", () => {
       );
     });
 
+    // Grok, PR 49: the page asks in whole minutes, so an edge between minutes is handed back
+    // rounded up; asked at the minute before it, the page would get the same answer forever.
+    test("rounds the end of the days set aside for more up to the next whole minute", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T12:00:00Z 2026-12-23T18:30:30Z");
+      const t = start();
+      await madeAt(t, NOW);
+      expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({
+        open: true,
+        again: null,
+        next: Date.UTC(2026, 11, 23, 18, 31, 0),
+      });
+      expect(await t.query(api.work.doorAt, { now: Date.UTC(2026, 11, 23, 18, 31, 0) })).toEqual(
+        shutTill(NOW + DAY),
+      );
+    });
+
     // Codex, PR 49: more of the day's jobs than were read made the oldest ones look like all of them.
     test("counts from the newest jobs, however many the day holds", async () => {
       vi.stubEnv("HEDRA_MADE_PER_DAY", "2");

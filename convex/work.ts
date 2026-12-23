@@ -115,13 +115,15 @@ async function door(ctx: QueryCtx, now: number): Promise<Door> {
     .order("desc")
     .take(Math.max(usualN, more?.n ?? 0));
   const fits = (t: number) => day.filter(({ at }) => at > t - DAY).length < perDay(t);
-  const edges = more ? [more.from, more.until].filter((t) => t > now) : [];
+  // The page asks in whole minutes, so every time handed back is rounded up to one: an edge at
+  // 18:30:30 asked about at 18:30 would still look ahead, and the page would never ask again.
+  const up = (t: number) => Math.ceil(t / MINUTE) * MINUTE;
+  const edges = more ? [more.from, more.until].map(up).filter((t) => t > now) : [];
   if (fits(now)) return { open: true, again: null, next: edges.length ? Math.min(...edges) : null };
   // The answer changes only at these times, so the first whole minute that fits is one of them,
   // rounded up; each is checked after rounding, since the days set aside for more can end first.
-  const minutes = [...day.map(({ at }) => at + DAY), ...edges]
+  const minutes = [...day.map(({ at }) => up(at + DAY)), ...edges]
     .filter((t) => t > now)
-    .map((t) => Math.ceil(t / MINUTE) * MINUTE)
     .sort((a, b) => a - b);
   const again = minutes.find(fits) ?? null;
   return { open: false, again, next: again };
