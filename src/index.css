@@ -229,8 +229,10 @@ nav .quiet {
   --says-width: 27%;
   --says-size: 0.86;
 }
-.world[data-job="bread"] .says,
-.world[data-job="fence"] .says {
+/* Every job's words sit on that card, even where they have the sky to themselves: the garden's
+   sun and the plant flipped in its second step reach into the sky, and a family's own job has
+   pictures nobody has seen before they are made. */
+.world[data-job] .says {
   padding: 0.3em 0.45em 0.35em;
   border-radius: 0.35em;
   background: color-mix(in srgb, var(--paper) 88%, transparent);
