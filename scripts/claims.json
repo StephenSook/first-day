@@ -2883,7 +2883,7 @@
   },
   {
     "id": "motion-tests",
-    "text": "each effect has a browser test\n(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,\n`e2e/sheet.spec.ts`)",
+    "text": "each effect has a browser test in `e2e/`.",
     "docs": ["hackathon.md"],
     "evidence": [
       {

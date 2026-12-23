@@ -79,9 +79,8 @@ links to it, and the ledger loads only on that page.
 
 ### 2026-12-21 - b54c120 to 800ad14
 
-The visit now plays like a game you work with your hands, and each effect has a browser test
-(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,
-`e2e/sheet.spec.ts`). Buttons are keys that lift and press. Each clip fades into the next, so he never
+The visit now plays like a game you work with your hands, and each effect has a browser test in
+`e2e/`. Buttons are keys that lift and press. Each clip fades into the next, so he never
 blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
 into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
 the header buttons show their names, and his notebook is a sheet with five stamps that opens while he
@@ -167,3 +166,8 @@ them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Onl
 typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
 were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
 A Hedra picture made the day before was gone, so a job starts from words.
+
+### 2026-12-23 - a16403d
+
+A typed job restarts a Hedra poll or step that stopped, ends at once on a Hedra answer that
+will repeat, and tells Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`).
