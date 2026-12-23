@@ -200,15 +200,25 @@ test("on a laptop the job's name over the film never covers the edge of the card
   await start(page);
   await teach(page);
   await expect(page.locator(".title-card")).toBeVisible({ timeout: 20_000 });
-  const card = (await page.getByLabel("The card").boundingBox())!;
   // The name lets taps through, so the hit test would skip it. Only this probe makes it solid.
   await page.addStyleTag({ content: ".title-card { pointer-events: auto !important; }" });
-  // The card's left edge sits over the picture's faded right edge, by design.
-  const owner = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest(".card, .title-card")?.className,
-    [card.x + 12, card.y + 40],
-  );
-  expect(owner).toBe("card");
+  // The card's left edge sits over the picture's faded right edge, by design. The page can still be
+  // gliding back to the top while the name is up, so each probe finds the card and tests the point
+  // in the same frame, frame after frame, never with a place read a moment earlier.
+  const owners = await page.evaluate(async () => {
+    const card = document.querySelector('[aria-label="The card"]')!;
+    const seen: (string | undefined)[] = [];
+    for (let frame = 0; frame < 30 && document.querySelector(".title-card"); frame += 1) {
+      const { x, y } = card.getBoundingClientRect();
+      seen.push(
+        document.elementFromPoint(x + 12, y + 40)?.closest(".card, .title-card")?.className,
+      );
+      await new Promise(requestAnimationFrame);
+    }
+    return seen;
+  });
+  expect(owners.length).toBeGreaterThan(0);
+  expect(owners.filter((owner) => owner !== "card")).toEqual([]);
 });
 
 test("on a phone the card's pictures are big enough to see what he did", async ({ page }, info) => {
