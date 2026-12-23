@@ -325,46 +325,23 @@ test("a repeat ask returns the same code and line without changing the seat", as
   await checkRows(t);
 });
 
-test("a repeat ask with under a minute left gets a new code, never a promise of a minute", async () => {
+test("a repeat ask with under a minute left changes nothing and says to ask again in a minute", async () => {
   const t = await start();
   const first = await ask(t);
+  const before = await seats(t);
   vi.advanceTimersByTime(29 * minute + 40_000);
-  const again = await ask(t, handle);
   // Twenty seconds would read as "within 1 minute" and run out before a text could arrive.
+  await expect(ask(t, handle)).rejects.toThrow("Please ask again in a minute.");
+  expect(await seats(t)).toEqual(before);
+  // Once it has run out, asking again gives a new code for the full half hour on the same line.
+  vi.advanceTimersByTime(21_000);
+  const again = await ask(t, handle);
   expect(again).toEqual({ line, code: expect.stringMatching(/^\d{4}$/), minutes: 30 });
-  expect(again.code).not.toBe(first.code);
-  // The old code is retired at once and the line stays held: only the new code is open.
-  const held = await seats(t);
-  expect(held.map((s) => [s.code, s.assignmentId])).toEqual([[again.code, "asg_1"]]);
-  expect(await pending(t)).toEqual([]);
-  // One text with both codes sends the film once, a redelivery sends nothing more, and a thank-you
-  // after the film gets silence.
-  vi.advanceTimersByTime(1000);
-  const both = delivery({ id: "msg_both", content: text(`${first.code} ${again.code}`) });
-  await post(t, both);
-  expect(replies()).toHaveLength(1);
-  vi.advanceTimersByTime(2 * minute + 1000);
-  await sweep(t);
-  await post(t, both);
-  await post(t, delivery({ id: "msg_thanks", content: text("thank you!") }));
-  expect(replies()).toHaveLength(1);
-  await checkRows(t);
-});
-
-test("a failed lookup on a last-minute ask keeps the line, and asking again gives the new code", async () => {
-  const t = await start();
-  await ask(t);
-  vi.advanceTimersByTime(29 * minute + 40_000);
-  getStatus = 500;
-  await expect(ask(t, handle)).rejects.toThrow();
-  // The line this handle already confirmed is still held for the new code, and nothing is released.
   const [seat, ...more] = await seats(t);
   expect(more).toEqual([]);
-  expect(seat).toMatchObject({ assignmentId: "asg_1", confirmed: true });
+  expect(seat).toMatchObject({ code: again.code, assignmentId: "asg_1" });
   expect(await pending(t)).toEqual([]);
-  getStatus = 200;
-  vi.advanceTimersByTime(1000);
-  expect(await ask(t, handle)).toEqual({ line, code: seat.code, minutes: 29 });
+  expect(first.code).toMatch(/^\d{4}$/);
   await checkRows(t);
 });
 

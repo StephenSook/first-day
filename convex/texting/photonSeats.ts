@@ -50,9 +50,9 @@ export function messageTime(createdAt: unknown, timestamp: string | null) {
 declare const process: { env: Record<string, string | undefined> };
 
 const SEATS = 20;
-const MINUTE = 60_000;
-const HALF_HOUR = 30 * MINUTE;
+const HALF_HOUR = 30 * 60_000;
 const BUSY = "Texting is busy. Please try again later.";
+const LAST_MINUTE = "That code runs out in under a minute. Please ask again in a minute.";
 
 export function photonApi() {
   const apiKey = process.env.PHOTON_API_KEY;
@@ -154,14 +154,13 @@ export const claim = internalMutation({
     const open = live.filter((s) => !s.sent);
     // A create is still in progress. Only one action can bind the line.
     if (seats.some((s) => !s.assignmentId)) throw new ConvexError(BUSY);
-    // The screen counts down in whole minutes, so a code with under a minute left is not offered
-    // again. It is retired below, and the screen shows the new code in its place: two open codes
-    // for one film could send it twice, or answer a thank-you after the film went out.
-    const same = open.find((s) => s.filmKey === filmKey && s.expiresAt - now >= MINUTE);
-    const retiring = same ? [] : open.filter((s) => s.filmKey === filmKey);
+    const same = open.find((s) => s.filmKey === filmKey);
     const code = same?.code ?? codes.find((c) => !live.some((s) => s.code === c));
     if (!code) throw new ConvexError(BUSY);
     if (same) {
+      // The screen counts down in whole minutes. With under one left, it could only promise a
+      // minute the code doesn't have, so it says nothing changed and to ask again once it ends.
+      if (same.expiresAt - now < 60_000) throw new ConvexError(LAST_MINUTE);
       if (!same.code) await ctx.db.patch("photonSeats", same._id, { code });
       return {
         seatId: same._id,
@@ -169,7 +168,7 @@ export const claim = internalMutation({
         code,
         repeat: true,
         // Round down: the screen must never promise more time than the code has.
-        minutes: Math.floor((same.expiresAt - now) / MINUTE),
+        minutes: Math.floor((same.expiresAt - now) / 60_000),
       };
     }
 
@@ -177,8 +176,7 @@ export const claim = internalMutation({
       .query("photonSeats")
       .withIndex("by_expiry", (q) => q.gt("expiresAt", now))
       .take(SEATS);
-    if (open.length - retiring.length >= PER_NUMBER || active.length - retiring.length >= SEATS)
-      throw new ConvexError(BUSY);
+    if (open.length >= PER_NUMBER || active.length >= SEATS) throw new ConvexError(BUSY);
     const assignmentId = seats[0]?.assignmentId ?? "";
     const seatId = await ctx.db.insert("photonSeats", {
       handleKey,
@@ -187,13 +185,9 @@ export const claim = internalMutation({
       code,
       boundAt: live.length ? boundAt(live[0]) : now,
       expiresAt: now + HALF_HOUR,
-      // The retired seat already confirmed this line for this handle, so a failed lookup now
-      // keeps the new seat (and the line) instead of releasing both.
-      ...(retiring.some((s) => s.confirmed) ? { confirmed: true } : {}),
     });
-    // Transfer a still-held line before retiring old seats in the same transaction.
-    for (const seat of seats)
-      if (seat.expiresAt <= now || retiring.includes(seat)) await removeSeat(ctx, seat);
+    // Transfer a still-held line before retiring expired seats in the same transaction.
+    for (const seat of seats) if (seat.expiresAt <= now) await removeSeat(ctx, seat);
     return { seatId, assignmentId, code, repeat: false, minutes: HALF_HOUR / 60_000 };
   },
 });
