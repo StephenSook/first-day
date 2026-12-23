@@ -201,10 +201,12 @@ export const start = mutation({
     // the door is shut, the mutation fails and the old row stays as it was.
     if (mine) await ctx.db.delete("madeJobs", mine._id);
     if (!(await door(ctx, now)).open) throw new ConvexError("He can't learn a new job today.");
-    // A job named within a day of the one it replaces takes that one's place in the day. Past
-    // that, a visit kept from an earlier day is no way around one job a day for each home.
-    if (!mine || mine.at <= now - DAY)
-      await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
+    // A job named within a day of the charge for the first one it replaces takes that one's place
+    // in the day. Past that, a visit kept from an earlier day, or a chain of jobs named over, is
+    // no way around one job a day for each home: the charge time carries down the chain.
+    const charged = mine ? (mine.chargedAt ?? mine.at) : undefined;
+    const free = charged !== undefined && charged > now - DAY;
+    if (!free) await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const random = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 64]);
     const slug = `made-${random.join("")}`;
@@ -214,7 +216,7 @@ export const start = mutation({
       words: ask,
       status: "writing",
       at: now,
-      ...(mine ? { asks } : {}),
+      ...(mine ? { asks, chargedAt: free ? charged : now } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.work.write, { slug });
     await ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });

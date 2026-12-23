@@ -10,7 +10,8 @@ import { EXAMPLE, MADE_ITEMS } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -515,6 +516,21 @@ describe("a job the writer turned down", () => {
     expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason: "not a job" });
   });
 
+  test("a chain of jobs named over is free only within a day of the first one's charge", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    vi.setSystemTime(Date.now() + 23 * HOUR);
+    const second = await t.mutation(api.work.start, { token: keys(1).token, words: "job 2" });
+    await turnDown(t, second);
+    vi.setSystemTime(Date.now() + 2 * HOUR);
+    // A day has passed since the home was charged, so this one is the home's job of the new day.
+    await t.mutation(api.work.start, { token: keys(1).token, words: "job 3" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
+  });
+
   test("a job that reached Hedra is never named over, even once it failed", async () => {
     const t = start();
     const slug = await asked(t);
@@ -548,6 +564,25 @@ describe("a job the writer turned down", () => {
       from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" }),
     ).rejects.toThrow("He can't learn a new job today.");
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a failed job the pictures started is never named over, even with no steps kept", async () => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, slug);
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("madeJobs")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique();
+      await ctx.db.patch("madeJobs", row!._id, { advancedAt: Date.now() });
+    });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      retry: false,
+    });
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
   });
 
   test("counts on /made as each job the visit named", async () => {

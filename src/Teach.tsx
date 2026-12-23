@@ -122,9 +122,11 @@ export function Teach({ token, onPick }: Props) {
     return (
       <section className="teach">
         <p className="said" role="status">
-          {status.reason === "not a job"
-            ? "He can't learn that one. Try a job done with the hands."
-            : "He couldn't learn it today."}
+          {status.reason !== "not a job"
+            ? "He couldn't learn it today."
+            : status.retry
+              ? "He can't learn that one. Try a job done with the hands."
+              : "He can't learn that one."}
         </p>
         {/* Only the backend knows whether the visit can name another job in this one's place. */}
         {status.retry && (

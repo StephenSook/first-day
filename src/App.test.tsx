@@ -841,6 +841,21 @@ describe("a job of their own", () => {
     expect(screen.queryByRole("button", { name: "Try another job" })).toBeNull();
   });
 
+  test("after the last job the writer may turn down, asks for no other", () => {
+    made.status.mockReturnValue({
+      slug,
+      status: "failed",
+      done: 0,
+      total: 0,
+      reason: "not a job",
+      retry: false,
+    });
+    render(<App />);
+    expect(screen.getByText("He can't learn that one.")).toBeTruthy();
+    expect(screen.queryByText(/Try a job done with the hands/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try another job" })).toBeNull();
+  });
+
   test("Try another job asks again on the same keys, in a box that takes the focus", async () => {
     // The day reads as shut: the job named again keeps the turned-down one's place.
     made.status.mockReturnValue({
