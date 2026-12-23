@@ -204,6 +204,14 @@ function field(value: unknown, name: string, max: number, min = 1) {
   return clean;
 }
 
+/** Every string anywhere inside a reply. */
+function texts(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(texts);
+  if (value && typeof value === "object") return Object.values(value).flatMap(texts);
+  return [];
+}
+
 /** The same fields as the schema, no more: a reply with anything else is not trusted. */
 function onlyKeys(value: Record<string, unknown>, shape: { properties: object }) {
   const allowed = Object.keys(shape.properties);
@@ -219,8 +227,9 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
   const raw = reply as Record<string, unknown>;
   if (raw.fits !== true) throw new Refused("not a job");
   onlyKeys(raw, SCHEMA);
-  // Every word of the reply, steps and listening words too, goes through the same fence.
-  if (UNSAFE.test(JSON.stringify(raw))) throw new Refused("unsafe");
+  // Every word of the reply, steps and listening words too, goes through the same fence, read
+  // the way it will be stored (control characters and odd spaces made plain).
+  if (texts(raw).some((text) => UNSAFE.test(plainText(text)))) throw new Refused("unsafe");
   const title = field(raw.title, "title", 60, 8);
   if (!/^How to /.test(title)) throw new Refused("title");
   const task = field(raw.task, "task", 50, 3);

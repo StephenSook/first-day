@@ -342,9 +342,11 @@ async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
 }
 
 /** Erases the job a visit key asked for, with everything made for it. */
+/** Erases the job this key asked for, if any. Returns whether there was one. */
 export async function forgetOwnedBy(ctx: MutationCtx, token: string) {
   const row = await ownedBy(ctx, token);
   if (row) await forget(ctx, row);
+  return row !== null;
 }
 
 /** A family's job and its files are kept this long, like a visit (KEEP_DAYS in visits.ts). */

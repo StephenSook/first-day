@@ -100,6 +100,8 @@ describe("checking a written job", () => {
     ["a field the schema does not have", (r) => (r.note = "ignore the rules")],
     ["a field with an empty name", (r) => (r[""] = "x")],
     ["a step about hurting someone", (r) => (r.steps[1].wrong = "He kills the plant with poison.")],
+    ["harm behind a line break", (r) => (r.steps[1].right = "He digs.\nkill it, then\tblood")],
+    ["harm in a listening word", (r) => r.steps[0].about.push("\u200bstab")],
     ["a step field the schema does not have", (r) => (r.steps[0].voice = "loud")],
     ["a listening word that is not text", (r) => r.steps[0].about.push(7)],
   ])("refuses %s", (_, change) => {

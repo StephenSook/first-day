@@ -661,4 +661,14 @@ describe("the fixes from review", () => {
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "not a job" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  test("erasing a key that asked for nothing writes nothing", async () => {
+    const t = start();
+    await t.mutation(api.visits.erase, { token: keys(9).token });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.query("erased").collect()).toHaveLength(0);
+    });
+    // So that key can still start a visit.
+    await t.mutation(api.visits.open, { ...keys(9), job: "garden" });
+  });
 });

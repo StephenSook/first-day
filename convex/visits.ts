@@ -259,9 +259,9 @@ export const erase = mutation({
   handler: async (ctx, { token }) => {
     const visit = await findVisit(ctx, token);
     if (visit) await eraseVisit(ctx, visit);
-    // A job can be asked for before the visit starts. Its key is done with too.
-    else if (KEY.test(token)) {
-      await forgetOwnedBy(ctx, token);
+    // A job can be asked for before the visit starts. Its key is done with too. A key that
+    // asked for nothing writes nothing, so made-up keys cannot fill the table.
+    else if (KEY.test(token) && (await forgetOwnedBy(ctx, token))) {
       if (!(await wasErased(ctx, token)))
         await ctx.db.insert("erased", { key: await hashOf(token), at: Date.now() });
     }
