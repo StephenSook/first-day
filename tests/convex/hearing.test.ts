@@ -155,6 +155,25 @@ describe("a sentence somebody sends that his word lists miss", () => {
     },
   );
 
+  test("when the gateway doesn't answer in 2.5 seconds he goes by his word lists", async () => {
+    vi.useRealTimers();
+    // A gateway that never replies: the request ends only when the backend gives up on it.
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      if (url.includes("sentry.io")) return Promise.resolve(new Response("{}"));
+      return new Promise<Response>((_, fail) =>
+        init.signal?.addEventListener("abort", () => fail(init.signal?.reason)),
+      );
+    });
+    const { hear } = start();
+    const began = performance.now();
+    expect(await hear(MISSED)).toBe("asked");
+    const waited = performance.now() - began;
+    expect(asked()).toHaveLength(1);
+    expect(waited).toBeGreaterThan(2400);
+    expect(waited).toBeLessThan(5000);
+  }, 10_000);
+
   test("a yes or a no with a full stop still counts", async () => {
     gateway = says("Yes.");
     const { hear } = start();
