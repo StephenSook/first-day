@@ -549,6 +549,7 @@ test("a download that is not a picture or a clip is retried, not stored", async 
   await t.action(hedra.poll, { id, tries: 0 });
   expect(await t.query(hedra.get, { id })).toMatchObject({ status: "sent" });
   expect(await t.run((ctx) => ctx.db.system.query("_storage").collect())).toEqual([]);
+  await expectRetry({ t, id });
 });
 
 test.each([
