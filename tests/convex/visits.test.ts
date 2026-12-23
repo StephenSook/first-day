@@ -386,7 +386,8 @@ describe("the job", () => {
       words: "That's your coffee",
       how: "tapped",
     });
-    expect(await get()).toMatchObject({ job: "fence", phase: "right" });
+    // The tell answered the garden, which this visit never asked, so it changes nothing.
+    expect(await get()).toMatchObject({ job: "fence", phase: "wrong", asides: 0, notes: [] });
   });
 
   test("an old visit from before there was a choice is still the garden", async () => {

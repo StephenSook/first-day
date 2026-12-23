@@ -176,7 +176,9 @@ async function write(
   const said = tidy(words);
   if (!said) return null;
   const visit = await openVisit(ctx, { token, filmKey }, job);
-  // Two screens can answer at once. The first one counts and the second changes nothing.
+  // Two screens can answer at once. The first one counts and the second changes nothing. A
+  // screen still on another job is answering a question this visit no longer asks.
+  if (job !== undefined && visit.job !== job) return null;
   if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
   await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
   const steps = (await jobOf(ctx, visit.job)).steps;
