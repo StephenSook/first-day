@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
+  type ActionCtx,
   internalAction,
   internalMutation,
   internalQuery,
@@ -9,16 +10,20 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import type { LookSpec } from "./hedraSpecs";
+import { reportFailure } from "./report";
 import { isMade } from "./workSpec";
 import { erasedMade, failMade, specOf, stillMaking } from "./workStore";
 
 declare const process: { env: Record<string, string | undefined> };
 
 const API = "https://api.hedra.com/v3";
-const POLL_MS = 5000;
+export const POLL_MS = 5000;
 /** How soon a family's job tries again after a busy moment at Hedra. */
 export const RETRY_MS = 30000;
-const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
+export const MAX_TRIES = (25 * 60 * 1000) / POLL_MS;
+/** How a lasting answer to an estimate starts, so advance can end a family's job on it. */
+export const UNPRICED = "Hedra will not price this item:";
+const TIMED_OUT = "Hedra job timed out after 25 minutes.";
 
 const LOOK =
   "Hand-drawn 2D animated film still for adults, clean ink lines, flat warm colours, plain background. ";
@@ -337,9 +342,28 @@ export const make = internalAction({
     capUsd();
     if (!row) {
       const data = typeof input === "string" ? JSON.parse(input) : input;
-      const estimate = money(
-        await request(apiKey(), `/models/${encodeURIComponent(model)}/estimate`, { input: data }),
-      );
+      const key = apiKey();
+      let estimate: number;
+      try {
+        estimate = money(
+          await request(key, `/models/${encodeURIComponent(model)}/estimate`, { input: data }),
+        );
+        // No paid job is free, so a zero estimate would hold nothing for a real charge.
+        if (!(estimate > 0)) throw new ConvexError("Invalid Hedra estimate.");
+      } catch (cause) {
+        const status = cause instanceof HedraHttpError ? cause.status : undefined;
+        await reportFailure(ctx, "hedra estimate", status);
+        // An answer about the request itself is the same next time: a bad key, no money left, a
+        // refused input, a price we cannot read. Nothing is held yet, so ending here strands
+        // nothing. A busy or slow Hedra (a timeout, 408, 429, 5xx) is tried again.
+        const lasting =
+          status === undefined
+            ? cause instanceof ConvexError
+            : status < 500 && ![408, 429].includes(status);
+        if (lasting)
+          throw new ConvexError(`${UNPRICED} ${String((cause as ConvexError<string>).data)}`);
+        throw cause;
+      }
       row = await ctx.runMutation(internal.hedra.reserve, {
         name,
         model,
@@ -366,6 +390,11 @@ export const make = internalAction({
         });
         jobId = reply?.job_id;
       } catch (cause) {
+        await reportFailure(
+          ctx,
+          "hedra send",
+          cause instanceof HedraHttpError ? cause.status : undefined,
+        );
         // No reply (a timeout, a lost connection): the job may exist, so the lease stays and a
         // later run resends with the same key.
         if (!(cause instanceof HedraHttpError)) throw cause;
@@ -378,6 +407,7 @@ export const make = internalAction({
         throw new ConvexError(error);
       }
       if (typeof jobId !== "string" || !jobId.trim()) {
+        await reportFailure(ctx, "hedra send");
         const error = "No job id in Hedra's reply.";
         await ctx.runMutation(internal.hedra.submitError, { id, error, refused: false, lease });
         throw new ConvexError(error);
@@ -438,76 +468,114 @@ export const finish = internalMutation({
 
 const failedStatuses = new Set(["FAILED", "CANCELLED", "CANCELED", "EXPIRED", "ERROR"]);
 
-export const poll = internalAction({
-  args: { id: v.id("hedraJobs"), tries: v.number() },
-  handler: async (ctx, { id, tries }): Promise<void> => {
-    const row = await ctx.runQuery(internal.hedra.get, { id });
-    if (row?.status !== "sent" || !row.jobId) return;
-    const retry = async () => {
-      if (tries >= MAX_TRIES) {
-        const error = "Hedra job timed out after 25 minutes.";
-        await ctx.runMutation(internal.hedra.finish, { id, priced: false, result: { error } });
-        throw new ConvexError(error);
-      }
-      await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, { id, tries: tries + 1 });
-    };
-    try {
-      const reply = await request(apiKey(), `/jobs/${encodeURIComponent(row.jobId)}`);
-      const output = reply.outputs?.[0];
-      // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
-      // without a currency is in dollars. A price we cannot read is skipped, never a reason to
-      // lose the file: a job that ends without one stays held at 125%.
-      let cost: number | undefined;
-      if (reply.cost != null) {
-        try {
-          cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
-        } catch {
-          cost = undefined;
-        }
-        if (cost !== undefined && cost !== row.cost)
-          await ctx.runMutation(internal.hedra.charge, { id, cost });
-      }
-      if (failedStatuses.has(reply.status) || failedStatuses.has(output?.status)) {
-        const error = String(reply.error || output?.error || "Hedra job failed.");
-        const priced = cost !== undefined;
-        await ctx.runMutation(internal.hedra.finish, { id, priced, result: { error } });
-        return;
-      }
-      if (reply.status !== "COMPLETED" || output?.status !== "COMPLETED") return retry();
-      const assetId = output.asset_id;
-      if (
-        typeof assetId !== "string" ||
-        !assetId ||
-        typeof output.url !== "string" ||
-        !URL.canParse(output.url) ||
-        new URL(output.url).protocol !== "https:"
-      )
-        return retry();
-      // The download host only gets its own URL. Never use request() here.
-      const file = await fetch(output.url, { signal: AbortSignal.timeout(120000) });
-      // A storage link may redirect, but only to another https address.
-      if (!file.ok || (file.url && new URL(file.url).protocol !== "https:")) return retry();
-      const blob = await file.blob();
-      if (!blob.size) return retry();
-      const storageId = await ctx.storage.store(blob);
-      try {
-        const priced = cost !== undefined;
-        await ctx.runMutation(internal.hedra.finish, {
-          id,
-          priced,
-          result: { storageId, assetId },
-        });
-      } catch (error) {
-        // A lost reply can hide a committed finish. Keep the file if the row owns it.
-        const latest = await ctx.runQuery(internal.hedra.get, { id });
-        if (latest?.storageId !== storageId) await ctx.storage.delete(storageId);
-        throw error;
-      }
-    } catch {
-      return retry();
-    }
+/**
+ * Schedules the next poll. It notes that the chain is alive at most every 30 seconds, so a poll
+ * does not re-run every open page's queries on each try. work.stall restarts a sent job whose
+ * note is old: its chain of polls died.
+ */
+export const repoll = internalMutation({
+  args: { id: v.id("hedraJobs"), tries: v.number(), status: v.optional(v.number()) },
+  handler: async (ctx, { id, tries, status }) => {
+    const row = await ctx.db.get("hedraJobs", id);
+    if (row?.status !== "sent") return;
+    const now = Date.now();
+    if (now - (row.polledAt ?? 0) >= 30000) await ctx.db.patch("hedraJobs", id, { polledAt: now });
+    await ctx.scheduler.runAfter(POLL_MS, internal.hedra.poll, {
+      id,
+      tries,
+      ...(status === undefined ? {} : { status }),
+    });
   },
 });
+
+/**
+ * Checks a sent job once, every POLL_MS, for 25 minutes. `status` is the last HTTP status Hedra
+ * answered with, so a job that ends at 25 minutes says why. A scheduled action runs at most once
+ * and is never retried, so every failure here schedules the next try.
+ */
+export const poll = internalAction({
+  args: { id: v.id("hedraJobs"), tries: v.number(), status: v.optional(v.number()) },
+  handler: async (ctx, { id, tries, status }): Promise<void> => {
+    let last = status;
+    let again: boolean;
+    try {
+      again = await checkOnce(ctx, id);
+    } catch (cause) {
+      if (cause instanceof HedraHttpError) last = cause.status;
+      again = true;
+    }
+    if (!again) return;
+    if (tries >= MAX_TRIES) {
+      await reportFailure(ctx, "hedra job", last);
+      await ctx.runMutation(internal.hedra.finish, {
+        id,
+        priced: false,
+        result: { error: TIMED_OUT },
+      });
+      throw new ConvexError(TIMED_OUT);
+    }
+    await ctx.runMutation(internal.hedra.repoll, {
+      id,
+      tries: tries + 1,
+      ...(last === undefined ? {} : { status: last }),
+    });
+  },
+});
+
+/** One look at a sent job. True when it should be looked at again. */
+async function checkOnce(ctx: ActionCtx, id: Id<"hedraJobs">): Promise<boolean> {
+  const row = await ctx.runQuery(internal.hedra.get, { id });
+  if (row?.status !== "sent" || !row.jobId) return false;
+  const reply = await request(apiKey(), `/jobs/${encodeURIComponent(row.jobId)}`);
+  const output = reply.outputs?.[0];
+  // No cost yet (missing or null) is no charge yet. Like scripts/make_clips.py, a reply
+  // without a currency is in dollars. A price we cannot read is skipped, never a reason to
+  // lose the file: a job that ends without one stays held at 125%.
+  let cost: number | undefined;
+  if (reply.cost != null) {
+    try {
+      cost = money({ cost: reply.cost, currency: reply.currency ?? "USD" });
+    } catch {
+      cost = undefined;
+    }
+    if (cost !== undefined && cost !== row.cost)
+      await ctx.runMutation(internal.hedra.charge, { id, cost });
+  }
+  if (failedStatuses.has(reply.status) || failedStatuses.has(output?.status)) {
+    await reportFailure(ctx, "hedra job");
+    const error = String(reply.error || output?.error || "Hedra job failed.");
+    const priced = cost !== undefined;
+    await ctx.runMutation(internal.hedra.finish, { id, priced, result: { error } });
+    return false;
+  }
+  if (reply.status !== "COMPLETED" || output?.status !== "COMPLETED") return true;
+  const assetId = output.asset_id;
+  if (
+    typeof assetId !== "string" ||
+    !assetId ||
+    typeof output.url !== "string" ||
+    !URL.canParse(output.url) ||
+    new URL(output.url).protocol !== "https:"
+  )
+    return true;
+  // The download host only gets its own URL. Never use request() here.
+  const file = await fetch(output.url, { signal: AbortSignal.timeout(120000) });
+  // A storage link may redirect, but only to another https address.
+  if (!file.ok || (file.url && new URL(file.url).protocol !== "https:")) return true;
+  const blob = await file.blob();
+  if (!blob.size) return true;
+  const storageId = await ctx.storage.store(blob);
+  try {
+    const priced = cost !== undefined;
+    await ctx.runMutation(internal.hedra.finish, { id, priced, result: { storageId, assetId } });
+  } catch (error) {
+    // A lost reply can hide a committed finish. Keep the file if the row owns it.
+    const latest = await ctx.runQuery(internal.hedra.get, { id });
+    if (latest?.storageId !== storageId) await ctx.storage.delete(storageId);
+    throw error;
+  }
+  return false;
+}
 
 export const ready = internalQuery({
   args: { slug: v.string() },
@@ -555,13 +623,16 @@ export const advance = internalAction({
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
         const text = error instanceof ConvexError ? String(error.data) : String(error);
-        // Over the cap, or an estimate Hedra refuses (a bad request, something not found): the
-        // same input gets the same answer, so the job ends and the screen says so. A refused send
-        // already ended it in submitError. A bad key (401, 403) is retried: the send keeps its
-        // hold until the key is fixed, so ending the job here would strand that hold.
+        // Over the cap, an estimate Hedra will not give (a bad key, no money left, a refused
+        // input, a price we cannot read) or a key or cap taken away: the same input gets the same
+        // answer, so the job ends and the screen says so. A refused send already ended it in
+        // submitError. A bad key at the send is retried: the send keeps its hold until the key
+        // is fixed, so ending the job here would strand that hold.
         if (
           text.includes("over the Hedra cap") ||
-          /^Hedra returned HTTP (400|404|422)\.$/.test(text)
+          text.startsWith(UNPRICED) ||
+          text.includes("HEDRA_API_KEY is not set") ||
+          text.includes("HEDRA_CAP_USD")
         ) {
           await ctx.runMutation(internal.work.failed, { slug, reason: "busy" });
           return;

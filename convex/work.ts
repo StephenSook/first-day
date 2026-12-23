@@ -12,7 +12,7 @@ import {
 } from "./_generated/server";
 import type { Job } from "../jobs/types";
 import { callerGroup } from "./caller";
-import { capRoom, planFor, RETRY_MS } from "./hedra";
+import { capRoom, MAX_TRIES, planFor, POLL_MS, RETRY_MS } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
 import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
@@ -37,6 +37,12 @@ export const JOB_HOLD_USD = 3.5;
 export const STALL_MS = 30 * 60 * 1000;
 /** However slowly it moves, a family's job is given up this long after it started. */
 export const MAX_MS = 90 * 60 * 1000;
+/** How often a family's job is looked at while it is written and drawn (stall). */
+export const WATCH_MS = 2 * 60 * 1000;
+/** The writer answers within 90 seconds or not at all, so a job still writing after this ends. */
+export const WRITE_MS = 10 * 60 * 1000;
+/** A poll notes it is alive every 30 seconds, and a download takes under 2.5 minutes. */
+const QUIET_MS = 5 * 60 * 1000;
 
 /** How many made jobs a day. Unset or 0 keeps the door shut, as does a missing key. */
 function perDay() {
@@ -100,7 +106,7 @@ export const start = mutation({
       at: Date.now(),
     });
     await ctx.scheduler.runAfter(0, internal.work.write, { slug });
-    await ctx.scheduler.runAfter(STALL_MS, internal.work.stall, { slug });
+    await ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });
     return slug;
   },
 });
@@ -182,39 +188,53 @@ export const failed = internalMutation({
 });
 
 /**
- * Runs STALL_MS after a start. A job whose last clip just landed is settled first, so it is
- * ready; one that has not finished by then is not going to.
+ * Looks at a family's job every WATCH_MS until it is ready or has failed. A job whose last clip
+ * just landed is settled first, so it is ready. Scheduled actions run at most once and are never
+ * retried, so a poll or a step that died is started again here: the job never waits on
+ * something that is not running. A job that has not finished by STALL_MS is not going to, unless
+ * Hedra is still busy with it, and none is kept past MAX_MS.
  */
 export const stall = internalMutation({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
     await settleJob(ctx, slug);
     const row = await madeRow(ctx, slug);
+    const now = Date.now();
+    const watch = () => ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });
+    if (row?.status === "writing" && now < row.at + WRITE_MS) return void (await watch());
     if (row?.status !== "making") return void (await failMade(ctx, slug));
-    // A slow Hedra is not a stuck one: while an item is out or one finished lately, it waits
-    // longer, up to MAX_MS from the start.
-    // A retry waiting on a busy Hedra counts as moving too.
-    const retrying = (row.retryAt ?? 0) > Date.now() - STALL_MS / 3;
-    if (Date.now() < row.at + MAX_MS && (retrying || (await moving(ctx, slug))))
-      return void (await ctx.scheduler.runAfter(STALL_MS / 3, internal.work.stall, { slug }));
+    if (now >= row.at + MAX_MS) return void (await failMade(ctx, slug));
+    const items = await ctx.db
+      .query("hedraJobs")
+      .withIndex("by_name", (q) => q.gte("name", `${slug}/`).lt("name", `${slug}0`))
+      .collect();
+    let out = false;
+    for (const job of items) {
+      if (job.status === "reserved" && job.lease !== undefined) out = true;
+      if (job.status !== "sent") continue;
+      out = true;
+      // Its chain of polls died. It keeps its place in the 25 minutes.
+      if (job.jobId && now - (job.polledAt ?? job.sentAt ?? 0) > QUIET_MS) {
+        await ctx.db.patch("hedraJobs", job._id, { polledAt: now });
+        const tries = Math.min(MAX_TRIES, Math.floor((now - (job.sentAt ?? now)) / POLL_MS));
+        await ctx.scheduler.runAfter(0, internal.hedra.poll, { id: job._id, tries });
+      }
+    }
+    // Nothing is out and no retry is due, so the step that sends the next item died. Two at
+    // once are safe: claim lets one sender at a time send an item.
+    if (!out && (row.retryAt ?? 0) < now - 60000 && now < row.at + STALL_MS) {
+      await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+      return void (await watch());
+    }
+    // A slow Hedra is not a stuck one: while an item is out, one finished lately or a retry
+    // waits, it is given more time.
+    const lately = now - STALL_MS / 3;
+    const recent = items.some((job) => (job.doneAt ?? 0) > lately);
+    if (now < row.at + STALL_MS || out || recent || (row.retryAt ?? 0) > lately)
+      return void (await watch());
     await failMade(ctx, slug);
   },
 });
-
-/** Whether a family's job has an item at Hedra now, or had one finish in the last STALL_MS / 3. */
-async function moving(ctx: MutationCtx, slug: string) {
-  const rows = await ctx.db
-    .query("hedraJobs")
-    .withIndex("by_name", (q) => q.gte("name", `${slug}/`).lt("name", `${slug}0`))
-    .collect();
-  const lately = Date.now() - STALL_MS / 3;
-  return rows.some(
-    (row) =>
-      row.status === "sent" ||
-      (row.status === "reserved" && row.lease !== undefined) ||
-      (row.doneAt ?? 0) > lately,
-  );
-}
 
 /** One retry at a time for a family's job, however many runs hit a busy Hedra at once. */
 export const retryLater = internalMutation({
@@ -262,6 +282,9 @@ export const write = internalAction({
       if (!(error instanceof Refused)) throw error;
       const notAJob =
         error.data === "unsafe" || (reply as { fits?: unknown } | null)?.fits === false;
+      // A reply that fails the checks is the writer drifting, so Sentry hears of it (the step
+      // only: the reason can hold words the writer chose).
+      if (!notAJob) await reportFailure(ctx, "assemblyai reply");
       return void (await fail(notAJob ? "not a job" : "busy"));
     }
     await ctx.runMutation(internal.work.written, {

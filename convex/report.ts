@@ -13,6 +13,10 @@ declare const process: { env: Record<string, string | undefined> };
 const STEPS = [
   "assemblyai token",
   "assemblyai gateway",
+  "assemblyai reply",
+  "hedra estimate",
+  "hedra send",
+  "hedra job",
   "photon create",
   "photon lookup",
   "photon send",

@@ -30,6 +30,8 @@ export default defineSchema({
     lease: v.optional(v.string()),
     unpriced: v.optional(v.boolean()),
     sentAt: v.optional(v.number()),
+    /** When a poll of a sent job last noted it was alive, so a chain that died can be restarted. */
+    polledAt: v.optional(v.number()),
     doneAt: v.optional(v.number()),
   }).index("by_name", ["name"]),
 
