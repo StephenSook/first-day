@@ -120,6 +120,61 @@ describe("the door to a job of their own", () => {
     expect(await t.query(api.work.open, {})).toBe(true);
   });
 
+  describe("on the days set aside for more", () => {
+    const MORE = "4 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z";
+    /** Adds jobs that finished a moment ago, so only the number a day can shut the door. */
+    const finished = (t: T, n: number) =>
+      t.run(async (ctx) => {
+        for (let i = 0; i < n; i += 1)
+          await ctx.db.insert("madeJobs", {
+            slug: `made-done-${Date.now()}-${i}`,
+            owner: "someone",
+            words: "fixing a bike",
+            status: "ready",
+            at: Date.now(),
+          });
+      });
+
+    test("opens for four a day between the two times, and for the usual number around them", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", MORE);
+      const t = start();
+      vi.setSystemTime(new Date("2026-12-28T04:00:00Z"));
+      await finished(t, 2);
+      expect(await t.query(api.work.open, {})).toBe(false);
+      vi.setSystemTime(new Date("2026-12-28T05:00:00Z"));
+      expect(await t.query(api.work.open, {})).toBe(true);
+      await finished(t, 2);
+      expect(await t.query(api.work.open, {})).toBe(false);
+      vi.setSystemTime(new Date("2026-12-29T23:00:00Z"));
+      await finished(t, 3);
+      expect(await t.query(api.work.open, {})).toBe(true);
+      vi.setSystemTime(new Date("2026-12-30T05:00:00Z"));
+      expect(await t.query(api.work.open, {})).toBe(false);
+    });
+
+    test.each([
+      ["no number", "2026-12-28T05:00:00Z 2026-12-30T05:00:00Z"],
+      ["a word for a number", "four 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z"],
+      ["a time it cannot read", "4 2026-12-28 soon"],
+      ["the end before the start", "4 2026-12-30T05:00:00Z 2026-12-28T05:00:00Z"],
+    ])("keeps the usual number when it is given %s", async (_, value) => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", value);
+      const t = start();
+      vi.setSystemTime(new Date("2026-12-29T00:00:00Z"));
+      await finished(t, 2);
+      expect(await t.query(api.work.open, {})).toBe(false);
+    });
+
+    test("never opens a door the usual number keeps shut", async () => {
+      vi.stubEnv("HEDRA_MADE_PER_DAY", "0");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", MORE);
+      vi.setSystemTime(new Date("2026-12-29T00:00:00Z"));
+      expect(await start().query(api.work.open, {})).toBe(false);
+    });
+  });
+
   test("gives one visit one job, refuses odd words, and limits one group of callers", async () => {
     const t = start();
     const first = await t.mutation(api.work.start, {

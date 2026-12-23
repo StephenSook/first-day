@@ -45,11 +45,21 @@ export const WRITE_MS = 5 * 60 * 1000;
 /** A poll notes it is alive every 30 seconds, and a download takes under 2.5 minutes. */
 const QUIET_MS = 5 * 60 * 1000;
 
-/** How many made jobs a day. Unset or 0 keeps the door shut, as does a missing key. */
+/**
+ * How many made jobs a day. Unset or 0 keeps the door shut, as does a missing key.
+ * HEDRA_MADE_PER_DAY_MORE, such as "4 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z", gives another
+ * number from the first time until the second, for days when more people try it. One it cannot
+ * read changes nothing, and it never opens a door the usual number keeps shut.
+ */
 function perDay() {
   const raw = process.env.HEDRA_MADE_PER_DAY?.trim() ?? "";
   const n = /^\d+$/.test(raw) ? Number(raw) : 0;
-  return process.env.HEDRA_API_KEY?.trim() && process.env.ASSEMBLYAI_API_KEY?.trim() ? n : 0;
+  if (!n || !process.env.HEDRA_API_KEY?.trim() || !process.env.ASSEMBLYAI_API_KEY?.trim()) return 0;
+  const more = /^(\d+) (\S+) (\S+)$/.exec(process.env.HEDRA_MADE_PER_DAY_MORE?.trim() ?? "");
+  if (!more) return n;
+  const [from, until] = [Date.parse(more[2]), Date.parse(more[3])];
+  const now = Date.now();
+  return from < until && from <= now && now < until ? Number(more[1]) : n;
 }
 
 /** Whether a new made job fits today's number and the cap, holding every one not yet made. */
