@@ -493,6 +493,35 @@ describe("a visit with their job", () => {
     expect(await t.run((ctx) => ctx.db.query("madeKeys").collect())).toEqual([]);
   });
 
+  test("a visit that only ran out of time leaves their job to the visit still playing it", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    const [old, fresh] = [keys(1), keys(2)];
+    await t.mutation(api.visits.open, { ...old, job: slug });
+    await t.mutation(api.work.carry, { from: old.token, to: fresh.token });
+    vi.advanceTimersByTime(20 * DAY);
+    await t.mutation(api.visits.open, { ...fresh, job: slug });
+    vi.advanceTimersByTime(11 * DAY);
+    // The old visit is 31 days quiet, the new one 11.
+    expect(await t.mutation(internal.visits.sweep, {})).toBe(1);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "ready" });
+    await t.mutation(api.visits.tell, {
+      ...fresh,
+      job: slug,
+      step: 0,
+      asides: 0,
+      words: EXAMPLE.steps[0].taps[0],
+      how: "tapped",
+    });
+    expect(await t.query(api.visits.get, { token: fresh.token })).toMatchObject({ phase: "right" });
+    // Once no visit plays it, the last one to go takes the job with it.
+    vi.advanceTimersByTime(31 * DAY);
+    expect(await t.mutation(internal.visits.sweep, {})).toBe(1);
+    expect(await rowOf(t, slug)).toMatchObject({ status: "erased" });
+    expect(await t.run((ctx) => ctx.db.query("madeKeys").collect())).toEqual([]);
+  });
+
   test("a failed job, an erased key and another family's job are not carried", async () => {
     const t = start();
     const failed = await asked(t, 1);

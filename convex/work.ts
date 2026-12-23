@@ -532,6 +532,26 @@ export async function forgetOwnedBy(ctx: MutationCtx, token: string) {
   return row !== null;
 }
 
+/**
+ * Lets go of a key whose visit was quiet for 30 days. Its job stays while another visit of the
+ * family plays it; the key's own hand-over row goes. With no visit left, the job is erased.
+ */
+export async function releaseOwnedBy(ctx: MutationCtx, token: string) {
+  const row = await ownedBy(ctx, token);
+  if (!row) return;
+  const playing = await ctx.db
+    .query("visits")
+    .withIndex("by_job", (q) => q.eq("job", row.slug))
+    .first();
+  if (!playing) return await forget(ctx, row);
+  const owner = await hashOf(token);
+  const handed = await ctx.db
+    .query("madeKeys")
+    .withIndex("by_owner", (q) => q.eq("owner", owner))
+    .collect();
+  for (const key of handed) await ctx.db.delete("madeKeys", key._id);
+}
+
 /** A family's job and its files are kept this long, like a visit (KEEP_DAYS in visits.ts). */
 export const KEEP_MADE_DAYS = 30;
 

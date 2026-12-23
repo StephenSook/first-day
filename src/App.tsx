@@ -81,8 +81,9 @@ function VisitPage() {
         // saved for this browser until somebody here picks a job.
         const fresh = newKeys(gone);
         onScreen.current = fresh.token;
-        // A job of their own goes with them to the new visit, unless they erased it.
-        if (!gone) carry({ from, to: fresh.token }).catch(reportError);
+        // A job of their own goes with them to the new visit, unless they erased it. Only the
+        // screen that started the visit hands it on, not one that joined through the link.
+        if (!gone && !joined) carry({ from, to: fresh.token }).catch(reportError);
         setHeld({ keys: fresh, resumed: false, joined: false });
       }}
     />

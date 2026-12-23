@@ -419,13 +419,21 @@ test("Start again leaves the joined visit and remembers the new choice", () => {
 });
 
 test("Start again hands a job of their own to the new visit's keys", () => {
+  keepJob(keys, bread.slug);
   get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
-  join();
   render(<App />);
   fireEvent.click(button("Start again"));
   const fresh = loadKeys().keys.token;
   expect(fresh).not.toBe(keys.token);
   expect(write).toHaveBeenCalledWith({ from: keys.token, to: fresh });
+});
+
+test("a screen that joined through the link hands nothing on when it starts again", () => {
+  get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+  join();
+  render(<App />);
+  fireEvent.click(button("Start again"));
+  expect(write).not.toHaveBeenCalledWith(expect.objectContaining({ from: keys.token }));
 });
 
 test("the notebook's hidden name is one piece of text, so VoiceOver keeps its spaces", () => {
