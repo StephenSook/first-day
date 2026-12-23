@@ -6,7 +6,15 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist", "playwright-report", "test-results", ".convex", "convex/_generated"]),
+  // film/ holds local film working files and is gitignored.
+  globalIgnores([
+    "dist",
+    "playwright-report",
+    "test-results",
+    ".convex",
+    "convex/_generated",
+    "film",
+  ]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.recommended],

@@ -3,14 +3,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// Every local test run comes from the same address, so a few runs in a row use up the per-caller
-// limit on new visits. Before a local run, empty the rate limiter's table on the LOCAL backend.
-// CI starts a fresh backend each time and never needs this. Never touches a cloud deployment:
-// the deployment is checked first, then pinned with --env-file, which makes the Convex CLI read
-// the deployment from that file alone (not .env.local, .env or the shell), and the CLI runs with
-// no CONVEX_* variables at all.
+// Every test run comes from the same address, and one screen's whole suite opens about 40 new
+// visits, which is the per-caller limit. So each screen runs in two halves (package.json), and
+// before each run the rate limiter's table on the LOCAL backend is emptied, in CI too: the second
+// half starts the same local deployment again. Never touches a cloud deployment: the deployment
+// is checked first, then pinned with --env-file, which makes the Convex CLI read the deployment
+// from that file alone (not .env.local, .env or the shell), and the CLI runs with no CONVEX_*
+// variables at all.
 export default function resetLimits() {
-  if (process.env.CI) return;
   const fromShell = Object.keys(process.env).filter(
     (name) => name.startsWith("CONVEX_") && name !== "CONVEX_DEPLOYMENT",
   );
