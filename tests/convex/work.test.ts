@@ -576,6 +576,17 @@ describe("the totals on how he was made", () => {
     expect(await two.query(api.work.tally, {})).toEqual({ jobs: 1, made: 0, dollars: 0.25 });
   });
 
+  test("a made job still counts after the nightly sweep takes its row", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    vi.setSystemTime(Date.now() + (KEEP_MADE_DAYS + 1) * DAY);
+    await t.mutation(internal.work.sweep, {});
+    expect(await rowOf(t, slug)).toBeNull();
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 1, made: 1, dollars: 1.05 });
+  });
+
   test("a redone item's first try and a name with no slash never make up a missing item", async () => {
     const t = start();
     const slug = await asked(t);

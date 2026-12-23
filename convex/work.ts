@@ -582,19 +582,24 @@ export const tally = query({
       .withIndex("by_name", (q) => q.gte("name", "made-").lt("name", "made."))
       .take(5000);
     const dollars = charged.reduce((sum, job) => sum + (job.cost ?? 0), 0);
-    // Erasing keeps each Hedra row's name and status, so a job whose every picture and clip came
-    // back still counts as made after the family erased it. Only the plan's own items count: a
-    // redone item's first try is kept as "<name>-old-N", and every plan name has a slash.
+    // Erasing keeps each Hedra row's name and status, and nothing deletes a Hedra row, so a job
+    // whose every picture and clip came back still counts as made after the family erased it and
+    // after the nightly sweep took its own row. Only the plan's own items count: a redone item's
+    // first try is kept as "<name>-old-N", and every plan name has a slash. A job the writer
+    // turned down never reached Hedra, so it leaves the count with its row.
+    const asked = new Set(rows.map((row) => row.slug));
     const back = new Map<string, number>();
     for (const { name, status } of charged) {
       const cut = name.indexOf("/");
-      if (status !== "done" || cut < 0 || /-old-\d+$/.test(name)) continue;
+      if (cut < 0 || /-old-\d+$/.test(name)) continue;
       const slug = name.slice(0, cut);
-      back.set(slug, (back.get(slug) ?? 0) + 1);
+      asked.add(slug);
+      if (status === "done") back.set(slug, (back.get(slug) ?? 0) + 1);
     }
-    const made = rows.filter(
-      (row) => row.status === "ready" || (back.get(row.slug) ?? 0) >= MADE_ITEMS,
+    const ready = new Set(rows.filter((row) => row.status === "ready").map((row) => row.slug));
+    const made = [...asked].filter(
+      (slug) => ready.has(slug) || (back.get(slug) ?? 0) >= MADE_ITEMS,
     ).length;
-    return { jobs: rows.length, made, dollars: Math.round(dollars * 100) / 100 };
+    return { jobs: asked.size, made, dollars: Math.round(dollars * 100) / 100 };
   },
 });
