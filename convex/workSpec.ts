@@ -6,9 +6,6 @@ import type { LookSpec } from "./hedraSpecs";
 
 export { isMade } from "../jobs/made";
 
-/** The garden's first picture on Hedra. Every made job draws the same beginner from it. */
-export const BEGINNER = "asset_8b0e1dca-4d53-45c1-ad1d-c6d4c87436b2";
-
 /** The model that writes the five steps, through AssemblyAI's LLM Gateway. */
 export const WRITER = "claude-sonnet-4-6";
 
@@ -312,7 +309,8 @@ export function checkMade(slug: string, reply: unknown): { job: Job; spec: LookS
     job: { slug, media: "backend", title, task, steps: steps.map(({ step }) => step) },
     spec: {
       slug,
-      man: BEGINNER,
+      // No reference picture: a family's job starts from words (planFor).
+      man: "",
       scene: place,
       keep: `Same man, same clothes, same place (${noun}), same camera and same drawing style as the reference pictures. `,
       start,

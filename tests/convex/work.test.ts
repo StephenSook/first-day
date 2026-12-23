@@ -681,4 +681,30 @@ describe("the fixes from review", () => {
     await t.mutation(internal.work.stall, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
   });
+
+  test("a family's job starts from words, with no reference picture to go missing", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const row = await rowOf(t, slug);
+    const [first, second] = planFor(JSON.parse(row!.spec!) as LookSpec);
+    expect(first.name).toBe(`${slug}/0-start`);
+    expect(first.input).not.toHaveProperty("images");
+    expect(String(first.input.prompt)).not.toContain("reference picture");
+    expect(second.input.images).toEqual([{ ref: `${slug}/0-start` }]);
+  });
+
+  test("an answer Hedra says is final ends the job, with no retry", async () => {
+    const t = start();
+    const slug = await asked(t);
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: { retryable: false } }, { status: 404 }),
+    );
+    await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+    const waiting = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const again = waiting.filter(
+      (job) => job.name.includes("advance") && job.scheduledTime >= Date.now() + RETRY_MS - 1000,
+    );
+    expect(again).toHaveLength(0);
+  });
 });
