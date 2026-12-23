@@ -1,4 +1,6 @@
+import { useQuery } from "convex/react";
 import { useEffect } from "react";
+import { api } from "../convex/_generated/api";
 import { JOBS } from "../jobs";
 import { LEDGER, dollars, shotsFor, totals, type Entry } from "./ledger";
 
@@ -8,6 +10,8 @@ const scripted = JOBS.filter((job) => !job.media);
 /** Where the pictures, clips and his voice came from, with what each Hedra job cost. */
 export function MadePage() {
   const sum = totals(LEDGER);
+  const open = useQuery(api.work.open);
+  const asked = useQuery(api.work.tally);
   useEffect(() => {
     document.title = "How he was made · First Day";
   }, []);
@@ -24,6 +28,14 @@ export function MadePage() {
           A script made every picture and clip before anybody visits. The app never calls Hedra
           while you visit. Each cost below is what Hedra charged for that job.
         </p>
+        {(open || !!asked?.jobs) && (
+          <p className="lead">
+            The one exception is a job a family types in on the first screen. Before that visit
+            starts, AssemblyAI&apos;s LLM Gateway writes its five steps and Hedra draws them. So far{" "}
+            {asked?.jobs ?? 0} asked for, {asked?.ready ?? 0} made, {dollars(asked?.dollars ?? 0)}{" "}
+            charged by Hedra.
+          </p>
+        )}
         <dl className="tiles">
           <div>
             <dt>Hedra jobs</dt>

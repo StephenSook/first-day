@@ -4,11 +4,12 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { api } from "../convex/_generated/api";
 import { ERASED } from "../convex/text";
-import { jobFor } from "../jobs";
 import type { Job } from "../jobs/types";
 import { pictureFile, usePlayable, voiceFile, type Line } from "./assets";
 import { glide } from "./calm";
 import { Choose } from "./Choose";
+import { Teach } from "./Teach";
+import { forgetJobs, useJob } from "./useJob";
 import { CopyLink } from "./CopyLink";
 import { Film } from "./Film";
 import { fly, land } from "./fly";
@@ -69,7 +70,10 @@ function VisitPage() {
       }}
       onStartAgain={(from, gone) => {
         // Erased keys are no use to any tab, so the browser stops keeping them.
-        if (gone) forget(from);
+        if (gone) {
+          forget(from);
+          forgetJobs();
+        }
         if (from !== onScreen.current) return;
         // After an erase this tab starts over by itself, so another tab's saved visit stays
         // saved for this browser until somebody here picks a job.
@@ -94,7 +98,7 @@ type VisitingProps = {
 
 function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: VisitingProps) {
   const visit = useVisit(keys, resumed, picked);
-  const job = usePlayable(visit.now && jobFor(visit.now.job));
+  const job = usePlayable(useJob(visit.now && visit.now.job));
   // Keys with no visit behind them may be keys of an erased visit (erased on another screen, or
   // after a long time). Such a screen would wait for ever, or take a first answer the server then
   // refuses, so it starts a new visit instead. Kept keys wait for the answer before showing anything.
@@ -120,7 +124,8 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
         </header>
       </main>
     );
-  if (visit.now === null || job === null) return <Front onPick={onPick} />;
+  if (visit.now === null || job === null)
+    return <Front token={keys.token} onPick={onPick} onAnother={() => onStartAgain(keys.token)} />;
   if (!job) return <main className="world" aria-busy="true" />;
   // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
   // starts over from it, so no clip from the other job is left playing.
@@ -138,8 +143,10 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
   );
 }
 
+type FrontProps = { token: string; onPick: (job: string) => void; onAnother: () => void };
+
 /** The first screen. Picking a job starts the visit. */
-function Front({ onPick }: { onPick: (job: string) => void }) {
+function Front({ token, onPick, onAnother }: FrontProps) {
   return (
     <div className="world front">
       <header>
@@ -148,6 +155,7 @@ function Front({ onPick }: { onPick: (job: string) => void }) {
       </header>
       <main>
         <Choose onPick={onPick} />
+        <Teach token={token} onPick={onPick} onAnother={onAnother} />
         <About />
       </main>
     </div>
@@ -427,6 +435,8 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
 }
 
 function About() {
+  // That line is there only while the backend takes a job of their own.
+  const typed = useQuery(api.work.open);
   return (
     <section className="about">
       <h2>For visits that have gone quiet</h2>
@@ -441,6 +451,8 @@ function About() {
       </p>
       <p>
         The drawings were made with Hedra and his voice with AssemblyAI. Both are AI.{" "}
+        {typed &&
+          "A job you type in goes to AssemblyAI's LLM Gateway to write his steps and to Hedra to draw them, and is erased with the visit. "}
         <a href="/made">How he was made</a>
       </p>
     </section>
@@ -450,7 +462,7 @@ function About() {
 function FilmPage() {
   const [filmKey] = useState(() => location.hash.slice(1));
   const film = useQuery(api.visits.film, { filmKey });
-  const job = usePlayable(film && jobFor(film.job));
+  const job = usePlayable(useJob(film && film.job));
   if (job === undefined) return <main className="world" aria-busy="true" />;
   return (
     <div className="world" data-job={job?.slug}>

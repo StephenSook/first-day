@@ -20,6 +20,8 @@ export const limiter = new RateLimiter(components.rateLimiter, {
   textAll: { kind: "token bucket", rate: 60, period: HOUR, capacity: 60 },
   // A reminder belongs to the number, even across changes of film or assignment.
   textHint: { kind: "token bucket", rate: 1, period: HOUR, capacity: 1 },
+  // Jobs a family asks him to learn, from one group of callers. Each one is paid for on Hedra.
+  madeJob: { kind: "fixed window", rate: 2, period: DAY },
   // Failure reports to Sentry from the backend, so an outage can't flood it.
   report: { kind: "token bucket", rate: 20, period: HOUR, capacity: 10 },
 });

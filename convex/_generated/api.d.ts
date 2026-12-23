@@ -21,6 +21,9 @@ import type * as text from "../text.js";
 import type * as texting_photonSeats from "../texting/photonSeats.js";
 import type * as texting_photonWebhook from "../texting/photonWebhook.js";
 import type * as visits from "../visits.js";
+import type * as work from "../work.js";
+import type * as workSpec from "../workSpec.js";
+import type * as workStore from "../workStore.js";
 
 import type {
   ApiFromModules,
@@ -42,6 +45,9 @@ declare const fullApi: ApiFromModules<{
   "texting/photonSeats": typeof texting_photonSeats;
   "texting/photonWebhook": typeof texting_photonWebhook;
   visits: typeof visits;
+  work: typeof work;
+  workSpec: typeof workSpec;
+  workStore: typeof workStore;
 }>;
 
 /**

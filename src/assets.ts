@@ -1,5 +1,6 @@
 import { useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
+import { isMade } from "../jobs/made";
 import type { Job } from "../jobs/types";
 
 /** The lines he says in every job. They live in `public/voice` itself. */
@@ -29,7 +30,10 @@ export const pictureFile = (job: Job, name: string) =>
 export const clipFile = (job: Job, name: string) =>
   job.media ? stored(job, `clip-${name}`) : `/clips/${job.slug}/${name}.mp4`;
 
+/** A family's job has no recordings of its own, so he says only the lines from every job. */
 export const voiceFile = (job: Job, line: Line) =>
   (SHARED as readonly string[]).includes(line)
     ? `/voice/${line}.mp3`
-    : `/voice/${job.slug}/${line}.mp3`;
+    : isMade(job.slug)
+      ? undefined
+      : `/voice/${job.slug}/${line}.mp3`;

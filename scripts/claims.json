@@ -507,7 +507,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "return \\{ job: jobFor\\(visit\\.job\\)\\.slug, step, phase, asides, teacher, notes \\}"
+        "pattern": "return \\{ job: \\(await jobOf\\(ctx, visit\\.job\\)\\)\\.slug, step, phase, asides, teacher, notes \\}"
       },
       {
         "file": "src/keys.ts",
@@ -542,11 +542,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "landsOn\\(jobFor\\(visit\\.job\\)\\.steps\\[step\\], said\\)"
+        "pattern": "landsOn\\(steps\\[step\\], said\\)"
       },
       {
         "file": "src/useVisit.ts",
-        "pattern": "landsOn\\(jobFor\\(now\\.job\\)\\.steps\\[args\\.step\\], words\\)"
+        "pattern": "landsOn\\(jobNamed\\(now\\.job\\)\\.steps\\[args\\.step\\], words\\)"
       }
     ]
   },
@@ -849,7 +849,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "return \\{ job: jobFor\\(visit\\.job\\)\\.slug, teacher: visit\\.teacher, notes \\};"
+        "pattern": "return \\{ job: \\(await jobOf\\(ctx, visit\\.job\\)\\)\\.slug, teacher: visit\\.teacher, notes \\};"
       },
       {
         "file": "tests/convex/visits.test.ts",
@@ -903,11 +903,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {
@@ -938,11 +938,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {
@@ -1040,7 +1040,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "return \\{ job: jobFor\\(visit\\.job\\)\\.slug, teacher: visit\\.teacher, notes \\};"
+        "pattern": "return \\{ job: \\(await jobOf\\(ctx, visit\\.job\\)\\)\\.slug, teacher: visit\\.teacher, notes \\};"
       },
       {
         "file": "convex/visits.ts",
@@ -1681,7 +1681,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "return \\{ job: jobFor\\(visit\\.job\\)\\.slug, step, phase, asides, teacher, notes \\}"
+        "pattern": "return \\{ job: \\(await jobOf\\(ctx, visit\\.job\\)\\)\\.slug, step, phase, asides, teacher, notes \\}"
       },
       {
         "file": "src/keys.ts",
@@ -2148,7 +2148,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "return \\{ job: jobFor\\(visit\\.job\\)\\.slug, step, phase, asides, teacher, notes \\}"
+        "pattern": "return \\{ job: \\(await jobOf\\(ctx, visit\\.job\\)\\)\\.slug, step, phase, asides, teacher, notes \\}"
       },
       {
         "file": "src/keys.ts",
@@ -2652,7 +2652,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(visit\\.now === null \\|\\| job === null\\) return <Front onPick=\\{onPick\\} />"
+        "pattern": "if \\(visit\\.now === null \\|\\| job === null\\)\\s+return <Front token=\\{keys\\.token\\} onPick=\\{onPick\\}"
       }
     ]
   },
@@ -2698,7 +2698,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if \\(!isJob\\(job\\)\\) throw new ConvexError"
+        "pattern": "if \\(!\\(await canPlay\\(ctx, job, keys\\.token\\)\\)\\) throw new ConvexError"
       },
       {
         "file": "convex/visits.ts",
@@ -3007,7 +3007,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "<Choose\\s+onPick=\\{onPick\\}\\s+/>\\s+<About\\s+/>"
+        "pattern": "<Choose\\s+onPick=\\{onPick\\}\\s+/>\\s+<Teach [^>]*/>\\s+<About\\s+/>"
       },
       {
         "file": "src/App.tsx",
@@ -3632,11 +3632,11 @@
         "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "const hash = await hashOf\\(key\\);"
       },
       {
-        "file": "convex/visits.ts",
+        "file": "convex/workStore.ts",
         "pattern": "q\\.eq\\(\"key\", hash\\)"
       },
       {

@@ -1,0 +1,428 @@
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
+import type { Job } from "../jobs/types";
+import { callerGroup } from "./caller";
+import { capRoom, planFor, RETRY_MS } from "./hedra";
+import type { LookSpec } from "./hedraSpecs";
+import { limiter } from "./limits";
+import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
+import { failMade, hashOf, madeOf, madeRow, ownedBy, wasErased } from "./workStore";
+import { ERASED } from "./text";
+import { reportFailure } from "./report";
+
+declare const process: { env: Record<string, string | undefined> };
+
+const KEY = /^[A-Za-z0-9_-]{22,64}$/;
+const DAY = 24 * 60 * 60 * 1000;
+const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
+
+/**
+ * What one made job is held at against the Hedra cap until its own rows are reserved:
+ * 11 pictures and 10 clips came to about $2.64 a job (ESTIMATE from the 65 charges in
+ * scripts/out/ledger.json), plus the cap's own 25% margin and some room.
+ */
+export const JOB_HOLD_USD = 3.5;
+
+/** A job still making after this has stalled. It fails, so the family is not left waiting. */
+export const STALL_MS = 30 * 60 * 1000;
+/** However slowly it moves, a family's job is given up this long after it started. */
+export const MAX_MS = 90 * 60 * 1000;
+
+/** How many made jobs a day. Unset or 0 keeps the door shut, as does a missing key. */
+function perDay() {
+  const raw = process.env.HEDRA_MADE_PER_DAY?.trim() ?? "";
+  const n = /^\d+$/.test(raw) ? Number(raw) : 0;
+  return process.env.HEDRA_API_KEY?.trim() && process.env.ASSEMBLYAI_API_KEY?.trim() ? n : 0;
+}
+
+/** Whether a new made job fits today's number and the cap, holding every one not yet made. */
+async function roomFor(ctx: QueryCtx) {
+  const limit = perDay();
+  if (!limit) return false;
+  const today = await ctx.db
+    .query("madeJobs")
+    .withIndex("by_at", (q) => q.gt("at", Date.now() - DAY))
+    .take(limit);
+  if (today.length >= limit) return false;
+  let open = 1;
+  for (const status of ["writing", "making"] as const) {
+    const rows = await ctx.db
+      .query("madeJobs")
+      .withIndex("by_status", (q) => q.eq("status", status))
+      .take(50);
+    open += rows.length;
+  }
+  return capRoom(ctx, open * JOB_HOLD_USD);
+}
+
+/** Whether the first screen offers a job of their own. */
+export const open = query({
+  args: {},
+  returns: v.boolean(),
+  handler: (ctx) => roomFor(ctx),
+});
+
+/**
+ * Starts a job of their own. The visit's key owns it, so the visit's "Erase all of it" also
+ * erases the job, its steps and its pictures. Only a hash of the key is kept with it.
+ */
+export const start = mutation({
+  args: { token: v.string(), words: v.string() },
+  returns: v.string(),
+  handler: async (ctx, { token, words }) => {
+    if (!KEY.test(token)) throw new ConvexError("This visit link is not complete.");
+    // An erased visit's key starts nothing, so erasing is the end of what it asked for.
+    if (await wasErased(ctx, token)) throw new ConvexError(ERASED);
+    const mine = await ownedBy(ctx, token);
+    if (mine) return mine.slug;
+    const ask = askFrom(words);
+    if (!ask) throw new ConvexError("Name the job in a few words, like fixing a bike.");
+    if (!(await roomFor(ctx))) throw new ConvexError("He can't learn a new job today.");
+    await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const random = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 64]);
+    const slug = `made-${random.join("")}`;
+    await ctx.db.insert("madeJobs", {
+      slug,
+      owner: await hashOf(token),
+      words: ask,
+      status: "writing",
+      at: Date.now(),
+    });
+    await ctx.scheduler.runAfter(0, internal.work.write, { slug });
+    await ctx.scheduler.runAfter(STALL_MS, internal.work.stall, { slug });
+    return slug;
+  },
+});
+
+const statusShape = v.union(
+  v.literal("writing"),
+  v.literal("making"),
+  v.literal("ready"),
+  v.literal("failed"),
+);
+
+/** How their job is coming along, for the screens of the visit that asked. */
+export const status = query({
+  args: { token: v.string() },
+  returns: v.union(
+    v.null(),
+    v.object({
+      slug: v.string(),
+      status: statusShape,
+      title: v.optional(v.string()),
+      done: v.number(),
+      total: v.number(),
+      reason: v.optional(v.string()),
+    }),
+  ),
+  handler: async (ctx, { token }) => {
+    if (!KEY.test(token)) return null;
+    const row = await ownedBy(ctx, token);
+    if (!row || row.status === "erased") return null;
+    const title = row.job ? (JSON.parse(row.job) as Job).title : undefined;
+    const names = row.spec ? planFor(JSON.parse(row.spec) as LookSpec).map(({ name }) => name) : [];
+    let done = 0;
+    for (const name of names) {
+      const job = await ctx.db
+        .query("hedraJobs")
+        .withIndex("by_name", (q) => q.eq("name", name))
+        .unique();
+      if (job?.status === "done") done++;
+    }
+    const { slug, status, reason } = row;
+    return { slug, status, title, done, total: names.length, reason };
+  },
+});
+
+/** A made job, for any screen of a visit that plays it. The random slug is its only key. */
+export const job = query({
+  args: { slug: v.string() },
+  returns: v.union(v.null(), v.any()),
+  handler: async (ctx, { slug }) => {
+    const made = await madeOf(ctx, slug);
+    return made?.row.status === "ready" ? made.job : null;
+  },
+});
+
+export const row = internalQuery({
+  args: { slug: v.string() },
+  handler: (ctx, { slug }) => madeRow(ctx, slug),
+});
+
+/** The steps are written. The family's words are no longer needed, so they go. */
+export const written = internalMutation({
+  args: { slug: v.string(), job: v.string(), spec: v.string() },
+  handler: async (ctx, { slug, job, spec }) => {
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "writing") return;
+    await ctx.db.patch("madeJobs", row._id, { status: "making", job, spec, words: "" });
+    await ctx.scheduler.runAfter(0, internal.hedra.advance, { slug });
+  },
+});
+
+export const failed = internalMutation({
+  args: { slug: v.string(), reason: v.string() },
+  handler: async (ctx, { slug, reason }) => {
+    const row = await madeRow(ctx, slug);
+    if (!row || row.status === "ready" || row.status === "failed" || row.status === "erased")
+      return;
+    await ctx.db.patch("madeJobs", row._id, { status: "failed", reason, words: "" });
+  },
+});
+
+/**
+ * Runs STALL_MS after a start. A job whose last clip just landed is settled first, so it is
+ * ready; one that has not finished by then is not going to.
+ */
+export const stall = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    await settleJob(ctx, slug);
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "making") return void (await failMade(ctx, slug));
+    // A slow Hedra is not a stuck one: while an item is out or one finished lately, it waits
+    // longer, up to MAX_MS from the start.
+    // A retry waiting on a busy Hedra counts as moving too.
+    const retrying = (row.retryAt ?? 0) > Date.now() - STALL_MS / 3;
+    if (Date.now() < row.at + MAX_MS && (retrying || (await moving(ctx, slug))))
+      return void (await ctx.scheduler.runAfter(STALL_MS / 3, internal.work.stall, { slug }));
+    await failMade(ctx, slug);
+  },
+});
+
+/** Whether a family's job has an item at Hedra now, or had one finish in the last STALL_MS / 3. */
+async function moving(ctx: MutationCtx, slug: string) {
+  const rows = await ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.gte("name", `${slug}/`).lt("name", `${slug}0`))
+    .collect();
+  const lately = Date.now() - STALL_MS / 3;
+  return rows.some(
+    (row) =>
+      row.status === "sent" ||
+      (row.status === "reserved" && row.lease !== undefined) ||
+      (row.doneAt ?? 0) > lately,
+  );
+}
+
+/** One retry at a time for a family's job, however many runs hit a busy Hedra at once. */
+export const retryLater = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const row = await madeRow(ctx, slug);
+    if (row?.status !== "making" || (row.retryAt ?? 0) > Date.now()) return;
+    await ctx.db.patch("madeJobs", row._id, { retryAt: Date.now() + RETRY_MS });
+    await ctx.scheduler.runAfter(RETRY_MS, internal.hedra.advance, { slug });
+  },
+});
+
+/** Asks AssemblyAI's LLM Gateway for the five steps, then starts the pictures. */
+export const write = internalAction({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<void> => {
+    const row = await ctx.runQuery(internal.work.row, { slug });
+    if (row?.status !== "writing") return;
+    const fail = (reason: string) => ctx.runMutation(internal.work.failed, { slug, reason });
+    const key = process.env.ASSEMBLYAI_API_KEY?.trim();
+    if (!key) return void (await fail("busy"));
+    let reply: unknown;
+    try {
+      const answer = await fetch(GATEWAY, {
+        method: "POST",
+        signal: AbortSignal.timeout(90000),
+        headers: { Authorization: key, "Content-Type": "application/json" },
+        redirect: "error",
+        body: JSON.stringify(writerRequest(row.words)),
+      });
+      if (!answer.ok) {
+        await reportFailure(ctx, "assemblyai gateway", answer.status);
+        return void (await fail("busy"));
+      }
+      const body = await answer.json();
+      reply = JSON.parse(body?.choices?.[0]?.message?.content ?? "null");
+    } catch {
+      await reportFailure(ctx, "assemblyai gateway");
+      return void (await fail("busy"));
+    }
+    let made: ReturnType<typeof checkMade>;
+    try {
+      made = checkMade(slug, reply);
+    } catch (error) {
+      if (!(error instanceof Refused)) throw error;
+      const notAJob =
+        error.data === "unsafe" || (reply as { fits?: unknown } | null)?.fits === false;
+      return void (await fail(notAJob ? "not a job" : "busy"));
+    }
+    await ctx.runMutation(internal.work.written, {
+      slug,
+      job: JSON.stringify(made.job),
+      spec: JSON.stringify(made.spec),
+    });
+  },
+});
+
+/** After each picture or clip ends: the job is ready once all are done, failed if one failed. */
+export const settle = internalMutation({
+  args: { slug: v.string() },
+  handler: (ctx, { slug }) => settleJob(ctx, slug),
+});
+
+async function settleJob(ctx: MutationCtx, slug: string) {
+  const made = await madeOf(ctx, slug);
+  if (made?.row.status !== "making") return;
+  let all = true;
+  for (const { name } of planFor(made.spec)) {
+    const job = await ctx.db
+      .query("hedraJobs")
+      .withIndex("by_name", (q) => q.eq("name", name))
+      .unique();
+    if (job?.status === "failed") {
+      await ctx.db.patch("madeJobs", made.row._id, { status: "failed", reason: "busy" });
+      return;
+    }
+    if (job?.status !== "done") all = false;
+  }
+  if (all) await ctx.db.patch("madeJobs", made.row._id, { status: "ready" });
+}
+
+/**
+ * Erases a made job: its steps, its pictures and clips, and the prompts that carried its words to
+ * Hedra, on every Hedra row under its name. A row never claimed is never sent. Each row keeps its
+ * name, model and price, so the cap still counts what was held or charged. The job's own row
+ * stays as an empty tombstone until the nightly sweep, so erasing never frees a place in the
+ * day's number of jobs.
+ */
+async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
+  const rows = await ctx.db
+    .query("hedraJobs")
+    .withIndex("by_name", (q) => q.gte("name", `${row.slug}/`).lt("name", `${row.slug}0`))
+    .collect();
+  for (const job of rows) {
+    if (job.storageId) await ctx.storage.delete(job.storageId);
+    // Only a row no sender ever claimed is surely not on Hedra. A claimed one stays reserved, so
+    // a late reply is still polled and charged at its full hold; finish then drops the file.
+    // A row Hedra answered (its error is kept) may exist on Hedra too, so it stays held as well.
+    const unsent =
+      job.status === "reserved" &&
+      !job.jobId &&
+      !job.lease &&
+      job.submittingUntil === undefined &&
+      !job.error;
+    await ctx.db.patch("hedraJobs", job._id, {
+      input: "{}",
+      storageId: undefined,
+      ...(unsent
+        ? {
+            status: "failed" as const,
+            error: "Erased before it was sent.",
+            doneAt: Date.now(),
+            submittingUntil: undefined,
+            lease: undefined,
+          }
+        : {}),
+    });
+  }
+  await ctx.db.patch("madeJobs", row._id, {
+    status: "erased",
+    owner: "",
+    words: "",
+    job: undefined,
+    spec: undefined,
+    reason: undefined,
+  });
+}
+
+/** Erases the job a visit key asked for, with everything made for it. */
+/** Erases the job this key asked for, if any. Returns whether there was one. */
+export async function forgetOwnedBy(ctx: MutationCtx, token: string) {
+  const row = await ownedBy(ctx, token);
+  if (row) await forget(ctx, row);
+  return row !== null;
+}
+
+/** A family's job and its files are kept this long, like a visit (KEEP_DAYS in visits.ts). */
+export const KEEP_MADE_DAYS = 30;
+
+/**
+ * Runs every night, a page of 50 at a time: erases family jobs older than KEEP_MADE_DAYS that no
+ * visit plays, and drops their tombstones. After the last page, sweepFiles deletes stored files
+ * more than a day old that no Hedra row points at, such as one stored just before its action
+ * was stopped.
+ */
+export const sweep = internalMutation({
+  args: { cursor: v.optional(v.string()), before: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    // Every page reads the same range, so a cursor always matches its query.
+    const before = args.before ?? Date.now() - KEEP_MADE_DAYS * DAY;
+    const page = await ctx.db
+      .query("madeJobs")
+      .withIndex("by_at", (q) => q.lt("at", before))
+      .paginate({ numItems: 50, cursor: args.cursor ?? null });
+    for (const row of page.page) {
+      const used = await ctx.db
+        .query("visits")
+        .withIndex("by_job", (q) => q.eq("job", row.slug))
+        .first();
+      if (used) continue;
+      if (row.status !== "erased") await forget(ctx, row);
+      await ctx.db.delete("madeJobs", row._id);
+    }
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.work.sweep, {
+        cursor: page.continueCursor,
+        before,
+      });
+    else await ctx.scheduler.runAfter(0, internal.work.sweepFiles, { before: Date.now() - DAY });
+  },
+});
+
+/** The file half of the sweep, 500 stored files a page, oldest first. */
+export const sweepFiles = internalMutation({
+  args: { cursor: v.optional(v.string()), before: v.number() },
+  handler: async (ctx, { cursor, before }) => {
+    const kept = new Set<string>();
+    for (const job of await ctx.db.query("hedraJobs").collect())
+      if (job.storageId) kept.add(job.storageId);
+    const page = await ctx.db.system
+      .query("_storage")
+      .paginate({ numItems: 500, cursor: cursor ?? null });
+    for (const file of page.page)
+      if (file._creationTime < before && !kept.has(file._id)) await ctx.storage.delete(file._id);
+    if (!page.isDone)
+      await ctx.scheduler.runAfter(0, internal.work.sweepFiles, {
+        cursor: page.continueCursor,
+        before,
+      });
+  },
+});
+
+/** Made jobs and what Hedra charged for them, for /made. No words, titles or links. */
+export const tally = query({
+  args: {},
+  returns: v.object({ jobs: v.number(), ready: v.number(), dollars: v.number() }),
+  handler: async (ctx) => {
+    // Erased jobs count: they were asked for and paid for.
+    const rows = await ctx.db.query("madeJobs").take(500);
+    const charged = await ctx.db
+      .query("hedraJobs")
+      .withIndex("by_name", (q) => q.gte("name", "made-").lt("name", "made."))
+      .take(5000);
+    const dollars = charged.reduce((sum, job) => sum + (job.cost ?? 0), 0);
+    return {
+      jobs: rows.length,
+      ready: rows.filter((row) => row.status === "ready").length,
+      dollars: Math.round(dollars * 100) / 100,
+    };
+  },
+});

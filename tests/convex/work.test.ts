@@ -1,0 +1,684 @@
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../convex/_generated/api";
+import { planFor } from "../../convex/hedra";
+import type { LookSpec } from "../../convex/hedraSpecs";
+import { RETRY_MS } from "../../convex/hedra";
+import { KEEP_MADE_DAYS, MAX_MS, STALL_MS } from "../../convex/work";
+import { EXAMPLE } from "../../convex/workSpec";
+import schema from "../../convex/schema";
+import { modules } from "./test.setup";
+
+const DAY = 24 * 60 * 60 * 1000;
+const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
+const fetchMock = vi.fn<typeof fetch>();
+
+const keys = (n = 1) => ({
+  token: `token-${n}`.padEnd(32, "x"),
+  filmKey: `film-${n}`.padEnd(32, "x"),
+});
+
+function start() {
+  const t = convexTest({ schema, modules });
+  rateLimiterTest.register(t);
+  return t;
+}
+
+type T = ReturnType<typeof start>;
+
+const written = (content: unknown) =>
+  Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
+
+/** Asks for a job and lets the stubbed writer answer with the garden example. */
+async function asked(t: T, n = 1, reply: Response = written(EXAMPLE)) {
+  const slug = await t.mutation(api.work.start, {
+    token: keys(n).token,
+    words: "planting a sunflower",
+  });
+  fetchMock.mockResolvedValueOnce(reply);
+  await t.action(internal.work.write, { slug });
+  return slug;
+}
+
+const rowOf = (t: T, slug: string) => t.query(internal.work.row, { slug });
+
+/** Marks every picture and clip of a made job as made, as Hedra's polls would. */
+async function madeAll(t: T, slug: string) {
+  const row = await rowOf(t, slug);
+  const names = planFor(JSON.parse(row!.spec!) as LookSpec).map(({ name }) => name);
+  await t.run(async (ctx) => {
+    for (const [i, name] of names.entries()) {
+      const storageId = await ctx.storage.store(new Blob([name]));
+      await ctx.db.insert("hedraJobs", {
+        name,
+        model: i < 11 ? "nano-banana-3" : "minimax-h3-max-turbo",
+        input: '{"prompt":"words from the family"}',
+        estimate: 0.05,
+        cost: 0.05,
+        idem: `idem-${i}`,
+        status: "done",
+        jobId: `job-${i}`,
+        assetId: `asset-${i}`,
+        storageId,
+      });
+    }
+  });
+  await t.mutation(internal.work.settle, { slug });
+  return names;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubEnv("HEDRA_CAP_USD", "60");
+  vi.stubEnv("HEDRA_API_KEY", "hedra-test-key");
+  vi.stubEnv("ASSEMBLYAI_API_KEY", "gateway-test-key");
+  vi.stubEnv("HEDRA_MADE_PER_DAY", "5");
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+});
+
+describe("the door to a job of their own", () => {
+  test.each([
+    ["no number a day", "HEDRA_MADE_PER_DAY", ""],
+    ["a zero a day", "HEDRA_MADE_PER_DAY", "0"],
+    ["no Hedra key", "HEDRA_API_KEY", ""],
+    ["no Gateway key", "ASSEMBLYAI_API_KEY", " "],
+    ["no cap", "HEDRA_CAP_USD", ""],
+    ["a cap too small for one job", "HEDRA_CAP_USD", "3"],
+  ])("is shut with %s", async (_, name, value) => {
+    vi.stubEnv(name, value);
+    const t = start();
+    expect(await t.query(api.work.open, {})).toBe(false);
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("is open with keys, a cap and a number a day", async () => {
+    expect(await start().query(api.work.open, {})).toBe(true);
+  });
+
+  test("shuts after the number a day, and holds every unfinished job against the cap", async () => {
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
+    const t = start();
+    await t.mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
+    await t.mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
+    expect(await t.query(api.work.open, {})).toBe(false);
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "9");
+    vi.stubEnv("HEDRA_CAP_USD", "10");
+    // Two jobs held at $3.50 each, plus the next one, is over $10.
+    expect(await t.query(api.work.open, {})).toBe(false);
+    vi.stubEnv("HEDRA_CAP_USD", "10.5");
+    expect(await t.query(api.work.open, {})).toBe(true);
+  });
+
+  test("gives one visit one job, refuses odd words, and limits one group of callers", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, {
+      token: keys(1).token,
+      words: "fixing a bike",
+    });
+    expect(first).toMatch(/^made-[A-Za-z0-9_-]{20}$/);
+    expect(await t.mutation(api.work.start, { token: keys(1).token, words: "other" })).toBe(first);
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "see https://x.example" }),
+    ).rejects.toThrow("Name the job in a few words");
+    await expect(
+      t.mutation(api.work.start, { token: "short", words: "fixing a bike" }),
+    ).rejects.toThrow("not complete");
+    await t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(4).token, words: "mending socks" }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("writing the steps", () => {
+  test("sends the words to the Gateway with the key as is, then starts the pictures", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(GATEWAY);
+    expect(init?.headers).toMatchObject({ Authorization: "gateway-test-key" });
+    const body = JSON.parse(String(init?.body));
+    expect(body.model).toBe("claude-sonnet-4-6");
+    expect(body.messages.at(-1).content).toBe("<job>planting a sunflower</job>");
+    const row = await rowOf(t, slug);
+    expect(row).toMatchObject({ status: "making", words: "" });
+    expect(JSON.parse(row!.job!)).toMatchObject({ slug, media: "backend", title: EXAMPLE.title });
+    expect(await t.query(api.work.status, { token: keys().token })).toEqual({
+      slug,
+      status: "making",
+      title: EXAMPLE.title,
+      done: 0,
+      total: 21,
+      reason: undefined,
+    });
+  });
+
+  test.each<[string, () => Response | Promise<never>, string]>([
+    ["a refused request", () => new Response(null, { status: 401 }), "busy"],
+    ["a lost connection", () => Promise.reject(new TypeError("network")), "busy"],
+    [
+      "a reply that is not JSON",
+      () => Response.json({ choices: [{ message: { content: "{" } }] }),
+      "busy",
+    ],
+    ["a job that breaks the rules", () => written({ ...EXAMPLE, steps: [] }), "busy"],
+    ["something that is not a job", () => written({ ...EXAMPLE, fits: false }), "not a job"],
+  ])("fails kindly on %s", async (_, reply, reason) => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    fetchMock.mockImplementationOnce(() => Promise.resolve().then(reply) as Promise<Response>);
+    await t.action(internal.work.write, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason, words: "" });
+  });
+
+  test("never calls the Gateway without a key", async () => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "");
+    await t.action(internal.work.write, { slug });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a stalled job fails after STALL_MS, and a finished one stays", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+    const other = await asked(t, 2);
+    await madeAll(t, other);
+    await t.mutation(internal.work.stall, { slug: other });
+    expect(await rowOf(t, other)).toMatchObject({ status: "ready" });
+    expect(STALL_MS).toBe(30 * 60 * 1000);
+  });
+
+  test("a failed picture fails the job", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const row = await rowOf(t, slug);
+    const [first] = planFor(JSON.parse(row!.spec!) as LookSpec);
+    await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", {
+        name: first.name,
+        model: first.model,
+        input: "{}",
+        estimate: 0.05,
+        idem: "x",
+        status: "failed",
+        error: "refused",
+      }),
+    );
+    await t.mutation(internal.work.settle, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("the cap ends a job instead of leaving it waiting", async () => {
+    const t = start();
+    const slug = await asked(t);
+    vi.stubEnv("HEDRA_CAP_USD", "0.01");
+    fetchMock.mockResolvedValueOnce(Response.json({ estimated_cost: 0.06 }));
+    await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+});
+
+describe("a visit with their job", () => {
+  test("cannot start until every picture and clip is made", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const visit = keys(7);
+    await expect(t.mutation(api.visits.open, { ...visit, job: slug })).rejects.toThrow(
+      "He doesn't know that job.",
+    );
+    expect(await t.query(api.hedra.media, { slug })).toBeNull();
+    expect(await t.query(api.work.job, { slug })).toBeNull();
+    const names = await madeAll(t, slug);
+    const media = await t.query(api.hedra.media, { slug });
+    expect(Object.keys(media ?? {}).sort()).toEqual([...names].sort());
+    expect(await t.query(api.work.job, { slug })).toMatchObject({ slug, title: EXAMPLE.title });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      status: "ready",
+      done: 21,
+    });
+  });
+
+  test("runs its own five steps, hears corrections about them, and ends with its film", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    const visit = keys(1);
+    await t.mutation(api.visits.open, { ...visit, job: slug });
+    for (const [step, { taps }] of EXAMPLE.steps.entries()) {
+      await t.mutation(api.visits.tell, {
+        ...visit,
+        job: slug,
+        step,
+        asides: 0,
+        words: taps[0],
+        how: "typed",
+      });
+      expect(await t.query(api.visits.get, { token: visit.token })).toMatchObject({
+        job: slug,
+        step,
+        phase: "right",
+      });
+      await t.mutation(api.visits.next, { token: visit.token, step });
+    }
+    expect(await t.query(api.visits.film, { filmKey: visit.filmKey })).toMatchObject({ job: slug });
+  });
+});
+
+describe("erasing", () => {
+  test("erasing the visit erases the job, its files and its prompts, and keeps the charges", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const names = await madeAll(t, slug);
+    const visit = keys(1);
+    await t.mutation(api.visits.open, { ...visit, job: slug });
+    await t.mutation(api.visits.erase, { token: visit.token });
+    const tombstone = await rowOf(t, slug);
+    expect(tombstone).toMatchObject({ status: "erased", owner: "", words: "" });
+    expect([tombstone?.job, tombstone?.spec]).toEqual([undefined, undefined]);
+    expect(await t.query(api.hedra.media, { slug })).toBeNull();
+    await t.run(async (ctx) => {
+      expect(await ctx.db.system.query("_storage").collect()).toEqual([]);
+      for (const name of names) {
+        const row = await ctx.db
+          .query("hedraJobs")
+          .withIndex("by_name", (q) => q.eq("name", name))
+          .unique();
+        expect(row).toMatchObject({ input: "{}", cost: 0.05, status: "done" });
+        expect(row?.storageId).toBeUndefined();
+      }
+    });
+  });
+
+  test("erasing before the visit started still erases the job", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(api.visits.erase, { token: keys().token });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "erased", owner: "" });
+    expect(await t.query(api.work.status, { token: keys().token })).toBeNull();
+    // The key is done with: it asks for nothing and opens nothing again.
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+    ).rejects.toThrow("This visit was erased.");
+    await expect(t.mutation(api.visits.open, { ...keys(), job: "garden" })).rejects.toThrow(
+      "This visit was erased.",
+    );
+  });
+
+  test("erasing never frees a place in the day's number of jobs", async () => {
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
+    const t = start();
+    await asked(t, 1);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    expect(await t.query(api.work.open, {})).toBe(false);
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "fixing a bike" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+  });
+
+  test("an erase stops what is not sent yet, and nothing of the job is sent after it", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const reserved = (name: string) =>
+      t.run((ctx) =>
+        ctx.db.insert("hedraJobs", {
+          name,
+          model: "nano-banana-3",
+          input: '{"prompt":"words from the family"}',
+          estimate: 0.06,
+          idem: name,
+          status: "reserved",
+        }),
+      );
+    const waiting = await reserved(`${slug}/0-start`);
+    const older = await reserved(`${slug}/0-start-old-1`);
+    const sending = await reserved(`${slug}/1-dig-wrong`);
+    await t.run((ctx) =>
+      ctx.db.patch("hedraJobs", sending, { lease: "L", submittingUntil: Date.now() + 60000 }),
+    );
+    await t.mutation(api.visits.erase, { token: keys().token });
+    // A claimed row may already be on Hedra: it stays held, and a late job id is still polled.
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", sending)).toMatchObject({
+        status: "reserved",
+        input: "{}",
+      });
+    });
+    await t.mutation(internal.hedra.sent, { id: sending, jobId: "late" });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", sending)).toMatchObject({
+        status: "sent",
+        jobId: "late",
+      });
+    });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", waiting)).toMatchObject({
+        status: "failed",
+        error: "Erased before it was sent.",
+        input: "{}",
+        estimate: 0.06,
+      });
+      expect(await ctx.db.get("hedraJobs", older)).toMatchObject({ input: "{}" });
+    });
+    expect(
+      await t.mutation(internal.hedra.claim, { id: waiting, name: `${slug}/0-start` }),
+    ).toBeNull();
+    const next = { name: `${slug}/1-dig-right`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
+  });
+
+  test("a stalled job sends nothing more", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", {
+        name: `${slug}/0-start`,
+        model: "nano-banana-3",
+        input: "{}",
+        estimate: 0.06,
+        idem: "x",
+        status: "reserved",
+      }),
+    );
+    await t.mutation(internal.work.stall, { slug });
+    expect(await t.mutation(internal.hedra.claim, { id, name: `${slug}/0-start` })).toBeNull();
+    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
+  });
+
+  test("a file that lands after the job was erased is not kept", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", {
+        name: `${slug}/0-start`,
+        model: "nano-banana-3",
+        input: '{"prompt":"words"}',
+        estimate: 0.05,
+        idem: "x",
+        status: "sent",
+        jobId: "j",
+        sentAt: 1,
+      }),
+    );
+    await t.mutation(api.visits.erase, { token: keys().token });
+    const storageId = await t.run((ctx) => ctx.storage.store(new Blob(["late"])));
+    await t.mutation(internal.hedra.finish, {
+      id,
+      priced: true,
+      result: { storageId, assetId: "asset-late" },
+    });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.system.query("_storage").collect()).toEqual([]);
+      const row = await ctx.db.get("hedraJobs", id);
+      expect(row).toMatchObject({ status: "done", input: "{}", assetId: "asset-late" });
+      expect(row?.storageId).toBeUndefined();
+    });
+  });
+
+  test("the nightly sweep erases an old job no visit plays", async () => {
+    const t = start();
+    const slug = await asked(t);
+    vi.setSystemTime(Date.now() + (KEEP_MADE_DAYS + 1) * DAY);
+    await t.mutation(internal.work.sweep, {});
+    expect(await rowOf(t, slug)).toBeNull();
+  });
+});
+
+/** A Hedra row for one item of a family's job. */
+const item = (name: string, fields: Record<string, unknown> = {}) => ({
+  name,
+  model: "nano-banana-3",
+  input: '{"prompt":"words"}',
+  estimate: 0.06,
+  idem: name,
+  status: "reserved" as const,
+  ...fields,
+});
+
+describe("the fixes from review", () => {
+  test("an item Hedra answered stays held when its job is erased", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { error: "No job id in Hedra's reply." })),
+    );
+    await t.mutation(api.visits.erase, { token: keys().token });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", id)).toMatchObject({ status: "reserved", input: "{}" });
+    });
+  });
+
+  test("a failed item ends the job at once, so no other item is sent", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert(
+        "hedraJobs",
+        item(`${slug}/0-start`, { status: "sent", jobId: "j", sentAt: 1 }),
+      ),
+    );
+    await t.mutation(internal.hedra.finish, { id, priced: true, result: { error: "bad" } });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+    const next = { name: `${slug}/1-dig-wrong`, model: "nano-banana-3", input: "{}" };
+    await expect(t.mutation(internal.hedra.reserve, { ...next, estimate: 0.06 })).rejects.toThrow(
+      "is not being made",
+    );
+  });
+
+  test("a refused item ends the job at once too", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { lease: "L", submittingUntil: 1 })),
+    );
+    await t.mutation(internal.hedra.submitError, {
+      id,
+      error: "Hedra refused the job (HTTP 422).",
+      refused: true,
+      lease: "L",
+    });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a job whose last clip landed is ready, not failed, when its stall timer runs", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const row = await rowOf(t, slug);
+    const names = planFor(JSON.parse(row!.spec!) as LookSpec).map(({ name }) => name);
+    await t.run(async (ctx) => {
+      for (const name of names)
+        await ctx.db.insert("hedraJobs", item(name, { status: "done", cost: 0.05 }));
+    });
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "ready" });
+  });
+
+  test("a busy moment at Hedra is tried again, not left until the stall timer", async () => {
+    const t = start();
+    const slug = await asked(t);
+    fetchMock.mockRejectedValueOnce(new TypeError("network"));
+    await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    const waiting = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const again = waiting.filter(
+      (job) => job.name.includes("advance") && job.scheduledTime >= Date.now() + RETRY_MS - 1000,
+    );
+    expect(again).toHaveLength(1);
+  });
+
+  test("no other visit can play a family's job, even with its name", async () => {
+    const t = start();
+    const slug = await asked(t, 1);
+    await madeAll(t, slug);
+    await expect(t.mutation(api.visits.open, { ...keys(2), job: slug })).rejects.toThrow(
+      "He doesn't know that job.",
+    );
+    await t.mutation(api.visits.open, { ...keys(1), job: slug });
+  });
+
+  test("the sweep pages past old jobs still played and erases the old ones behind them", async () => {
+    const t = start();
+    const old = Date.now() - (KEEP_MADE_DAYS + 1) * DAY;
+    await t.run(async (ctx) => {
+      for (let n = 0; n < 51; n++) {
+        const slug = `made-inuse${String(n).padStart(12, "0")}`;
+        await ctx.db.insert("madeJobs", {
+          slug,
+          owner: `o${n}`,
+          words: "",
+          status: "ready",
+          at: old,
+        });
+        await ctx.db.insert("visits", {
+          ...keys(100 + n),
+          job: slug,
+          step: 0,
+          phase: "wrong",
+          asides: 0,
+          touchedAt: Date.now(),
+        });
+      }
+      await ctx.db.insert("madeJobs", {
+        slug: "made-zzzzunusedzzzzzz",
+        owner: "",
+        words: "",
+        status: "erased",
+        at: old + 1,
+      });
+    });
+    await t.mutation(internal.work.sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(await rowOf(t, "made-zzzzunusedzzzzzz")).toBeNull();
+    expect(await rowOf(t, "made-inuse000000000000")).not.toBeNull();
+  });
+
+  test("the sweep deletes a stored file no row points at, once it is a day old", async () => {
+    const t = start();
+    const [lost, kept, fresh] = await t
+      .run(async (ctx) => {
+        const lost = await ctx.storage.store(new Blob(["lost"]));
+        const kept = await ctx.storage.store(new Blob(["kept"]));
+        await ctx.db.insert(
+          "hedraJobs",
+          item("garden/0-start", { status: "done", storageId: kept }),
+        );
+        return [lost, kept];
+      })
+      .then(async ([lost, kept]) => {
+        vi.setSystemTime(Date.now() + 2 * DAY);
+        const fresh = await t.run((ctx) => ctx.storage.store(new Blob(["fresh"])));
+        return [lost, kept, fresh];
+      });
+    await t.mutation(internal.work.sweep, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.run(async (ctx) => {
+      const ids = (await ctx.db.system.query("_storage").collect()).map((file) => file._id);
+      expect(ids).not.toContain(lost);
+      expect(ids).toContain(kept);
+      expect(ids).toContain(fresh);
+    });
+  });
+
+  test("an erased visit's key cannot ask for another job", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    await t.mutation(api.visits.open, { ...keys(), job: slug });
+    await t.mutation(api.visits.erase, { token: keys().token });
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "fixing a bike" }),
+    ).rejects.toThrow("This visit was erased.");
+  });
+
+  test("a slow Hedra gets more time while an item is out, up to MAX_MS", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { status: "sent", jobId: "j" })),
+    );
+    vi.setSystemTime(Date.now() + STALL_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    vi.setSystemTime(Date.now() + MAX_MS);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("many busy runs at once leave one retry waiting", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(internal.work.retryLater, { slug });
+    await t.mutation(internal.work.retryLater, { slug });
+    const waiting = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    const again = waiting.filter(
+      (job) => job.name.includes("advance") && job.scheduledTime >= Date.now() + RETRY_MS - 1000,
+    );
+    expect(again).toHaveLength(1);
+  });
+
+  test("a row sent again after an unclear answer keeps its full hold for good", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const id = await t.run((ctx) =>
+      ctx.db.insert("hedraJobs", item(`${slug}/0-start`, { error: "Hedra returned HTTP 503." })),
+    );
+    const lease = await t.mutation(internal.hedra.claim, { id, name: `${slug}/0-start` });
+    await t.mutation(internal.hedra.submitError, {
+      id,
+      error: "Hedra refused the job (HTTP 422).",
+      refused: true,
+      lease: lease!,
+    });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.get("hedraJobs", id)).toMatchObject({ status: "failed", unpriced: true });
+    });
+  });
+
+  test("a reply about hurting someone is refused before anything is drawn", async () => {
+    const t = start();
+    const bad = JSON.parse(JSON.stringify(EXAMPLE));
+    bad.steps[2].wrong = "He stabs the man with a knife until he falls down.";
+    const slug = await asked(t, 1, written(bad));
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "not a job" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  test("erasing a key that asked for nothing writes nothing", async () => {
+    const t = start();
+    await t.mutation(api.visits.erase, { token: keys(9).token });
+    await t.run(async (ctx) => {
+      expect(await ctx.db.query("erased").collect()).toHaveLength(0);
+    });
+    // So that key can still start a visit.
+    await t.mutation(api.visits.open, { ...keys(9), job: "garden" });
+  });
+
+  test("a job waiting on a retry is not given up at 30 minutes", async () => {
+    const t = start();
+    const slug = await asked(t);
+    vi.setSystemTime(Date.now() + STALL_MS - 60000);
+    await t.mutation(internal.work.retryLater, { slug });
+    vi.setSystemTime(Date.now() + 60000);
+    await t.mutation(internal.work.stall, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+  });
+});

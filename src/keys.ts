@@ -1,4 +1,5 @@
 import { isJob } from "../jobs";
+import { isMade } from "../jobs/made";
 import { forgetItem, recall, remember } from "./store";
 
 /** A visit is held by two keys. `token` can talk to him. `filmKey` can only watch the film. */
@@ -71,7 +72,8 @@ export function loadKeys(): Held {
     const tab: string | null = history.state?.[STORE] ?? recall(STORE, "sessionStorage");
     const saved = tab ?? recall(STORE);
     const kept = JSON.parse(saved ?? "null") as (Keys & { job?: unknown; joined?: boolean }) | null;
-    const job = typeof kept?.job === "string" && isJob(kept.job) ? kept.job : undefined;
+    const job =
+      typeof kept?.job === "string" && (isJob(kept.job) || isMade(kept.job)) ? kept.job : undefined;
     // Asking for another job in the address starts a new visit of that job.
     if (kept?.token && kept.filmKey && (!asked || asked === job)) {
       // The browser's shared copy is pinned to this tab without anything only a tab may say.

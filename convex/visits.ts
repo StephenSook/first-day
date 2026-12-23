@@ -8,10 +8,11 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { isJob, jobFor } from "../jobs";
 import { garden } from "../jobs/garden";
 import { callerGroup } from "./caller";
 import { limiter } from "./limits";
+import { forgetOwnedBy } from "./work";
+import { canPlay, jobOf, wasErased } from "./workStore";
 import { landsOn, tidy } from "./listen";
 import { ERASED } from "./text";
 import { removeSeat } from "./texting/photonSeats";
@@ -28,14 +29,6 @@ async function hashOf(key: string) {
   return Array.from(new Uint8Array(sum), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function wasErased(ctx: QueryCtx, key: string) {
-  const hash = await hashOf(key);
-  const found = await ctx.db
-    .query("erased")
-    .withIndex("by_key", (q) => q.eq("key", hash))
-    .first();
-  return found !== null;
-}
 /** Visits nobody has opened for this long are erased. */
 export const KEEP_DAYS = 30;
 /** He asks "which bit do I change?" once. After that he works it out from whatever he is told. */
@@ -67,7 +60,7 @@ export async function openVisit(
   keys: { token: string; filmKey: string },
   job = garden.slug,
 ) {
-  if (!isJob(job)) throw new ConvexError("He doesn't know that job.");
+  if (!(await canPlay(ctx, job, keys.token))) throw new ConvexError("He doesn't know that job.");
   const found = await findVisit(ctx, keys.token);
   if (found) return found;
   if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
@@ -116,7 +109,7 @@ export const get = query({
     if (!visit) return null;
     const { step, phase, asides, teacher } = visit;
     const notes = (await notesOf(ctx, visit)).map(noteView);
-    return { job: jobFor(visit.job).slug, step, phase, asides, teacher, notes };
+    return { job: (await jobOf(ctx, visit.job)).slug, step, phase, asides, teacher, notes };
   },
 });
 
@@ -156,15 +149,16 @@ export const tell = mutation({
   },
   returns: v.null(),
   handler: async (ctx, { token, filmKey, step, asides, words, how, job }) => {
-    if (job !== undefined && !isJob(job)) throw new ConvexError("He doesn't know that job.");
+    if (job !== undefined && !(await canPlay(ctx, job, token)))
+      throw new ConvexError("He doesn't know that job.");
     const said = tidy(words);
     if (!said) return null;
     const visit = await openVisit(ctx, { token, filmKey }, job);
     // Two screens can answer at once. The first one counts and the second changes nothing.
     if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
     await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
-    const acted =
-      visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(jobFor(visit.job).steps[step], said);
+    const steps = (await jobOf(ctx, visit.job)).steps;
+    const acted = visit.asides >= ASIDES_BEFORE_HE_WORKS_IT_OUT || landsOn(steps[step], said);
     await ctx.db.insert("notes", { visitId: visit._id, step, words: said, how, acted });
     await ctx.db.patch("visits", visit._id, {
       ...(acted ? { phase: "right" as const, asides: 0 } : { asides: visit.asides + 1 }),
@@ -193,7 +187,7 @@ export const next = mutation({
   handler: async (ctx, { token, step }) => {
     const visit = await findVisit(ctx, token);
     if (!visit || visit.phase !== "right" || visit.step !== step) return null;
-    const last = step + 1 >= jobFor(visit.job).steps.length;
+    const last = step + 1 >= (await jobOf(ctx, visit.job)).steps.length;
     await ctx.db.patch("visits", visit._id, {
       ...(last ? { phase: "done" as const } : { phase: "wrong" as const, step: step + 1 }),
       touchedAt: Date.now(),
@@ -232,7 +226,7 @@ export const film = query({
       .unique();
     if (visit?.phase !== "done") return null;
     const notes = (await notesOf(ctx, visit)).map(noteView);
-    return { job: jobFor(visit.job).slug, teacher: visit.teacher, notes };
+    return { job: (await jobOf(ctx, visit.job)).slug, teacher: visit.teacher, notes };
   },
 });
 
@@ -254,6 +248,8 @@ async function eraseVisit(ctx: MutationCtx, visit: Doc<"visits">) {
   const at = Date.now();
   for (const key of [visit.token, visit.filmKey])
     await ctx.db.insert("erased", { key: await hashOf(key), at });
+  // A job they asked him to learn goes with the visit that asked for it.
+  await forgetOwnedBy(ctx, visit.token);
 }
 
 /** Erases the visit, the notebook, the film and the card straight away. */
@@ -263,6 +259,12 @@ export const erase = mutation({
   handler: async (ctx, { token }) => {
     const visit = await findVisit(ctx, token);
     if (visit) await eraseVisit(ctx, visit);
+    // A job can be asked for before the visit starts. Its key is done with too. A key that
+    // asked for nothing writes nothing, so made-up keys cannot fill the table.
+    else if (KEY.test(token) && (await forgetOwnedBy(ctx, token))) {
+      if (!(await wasErased(ctx, token)))
+        await ctx.db.insert("erased", { key: await hashOf(token), at: Date.now() });
+    }
     return null;
   },
 });

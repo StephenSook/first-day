@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { JOBS } from "../jobs";
 import { bread } from "../jobs/bread";
-import { clipFile, pictureFile, SHARED, voiceFile } from "./assets";
+import type { Job } from "../jobs/types";
+import { clipFile, pictureFile, SHARED, voiceFile, type Line } from "./assets";
 
 /** Every picture, clip and recording in `public`, as the browser asks for it. */
 const onDisk = Object.keys(
@@ -9,6 +10,13 @@ const onDisk = Object.keys(
 )
   .map((path) => path.replace(/^\.\.\/public/, ""))
   .sort();
+
+/** His recording of a line. Each of his own jobs has every one. */
+function recorded(job: Job, line: Line) {
+  const file = voiceFile(job, line);
+  if (!file) throw new Error(`${job.slug} has no recording of ${line}`);
+  return file;
+}
 
 /** Every file the app asks for while it runs a job, from the first picture to his last line. */
 const wanted = JOBS.flatMap((job) => [
@@ -20,10 +28,10 @@ const wanted = JOBS.flatMap((job) => [
           clipFile(job, `${key}-${how}`),
           pictureFile(job, `${key}-${how}`),
         ])),
-    voiceFile(job, `${key}-doing`),
-    voiceFile(job, `${key}-learned`),
+    recorded(job, `${key}-doing`),
+    recorded(job, `${key}-learned`),
   ]),
-  ...SHARED.map((line) => voiceFile(job, line)),
+  ...SHARED.map((line) => recorded(job, line)),
 ]);
 
 describe("pictures, clips and his voice", () => {
@@ -57,5 +65,12 @@ describe("pictures, clips and his voice", () => {
     expect(clipFile(bread, "1-flour-wrong")).toBe("/clips/bread/1-flour-wrong.mp4");
     expect(voiceFile(bread, "1-flour-doing")).toBe("/voice/bread/1-flour-doing.mp3");
     expect(voiceFile(bread, "write")).toBe("/voice/write.mp3");
+  });
+
+  test("a family's job has no recordings of its own, only the lines from every job", () => {
+    const made = { ...bread, slug: "made-abcdefghijklmnopqrst" };
+    expect(voiceFile(made, "1-flour-doing")).toBeUndefined();
+    expect(voiceFile(made, "1-flour-learned")).toBeUndefined();
+    expect(voiceFile(made, "which")).toBe("/voice/which.mp3");
   });
 });
