@@ -3046,7 +3046,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "<span>\\{voice\\.quiet \\? \"Sound off\" : \"Sound on\"\\}</span>"
+        "pattern": "<span>\\{voice\\.quiet \\? \"Turn sound on\" : \"Turn sound off\"\\}</span>"
       },
       {
         "file": "e2e/sheet.spec.ts",
