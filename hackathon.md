@@ -2,148 +2,46 @@
 
 - **Project:** First Day
 - **Event:** Build Break
-- **What it does:** Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a sunflower, baking bread or painting a fence. Or the family types in Dad's own job. Dad tells him how it's really done, and at the end the family gets a short film to send and a card to print, in Dad's words.
+- **What it does:** Visits with Dad go quiet, so a cartoon beginner gets a simple job all wrong (planting a sunflower, baking bread, painting a fence, or Dad's own old job, typed in by the family), and Dad's corrections become a film and a card in his words.
 - **Live app:** https://wary-mule-300.convex.site
 - **Repo:** https://github.com/StephenSook/first-day
 - **Frontend:** Convex static hosting (`@convex-dev/static-hosting`), same address as the live app
-- **Convex deployment:** wary-mule-300 (production)
+- **Convex deployment:** https://wary-mule-300.convex.cloud
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, assemblyai, hedra, sentry, photon
+- **Partner stack:** convex, photon, assemblyai, sentry, hedra
 - **Convex features:** schema, indexes, queries, mutations, actions, internal functions, HTTP actions, crons, scheduled functions, realtime subscriptions, optimistic updates, components
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI streaming), aai-george (AssemblyAI voice), nano-banana-3 and minimax-h3-max-turbo (Hedra), claude-sonnet-4-6 (AssemblyAI LLM Gateway)
 - **Started:** 2026-12-21T20:05:50Z
-- **Last updated:** 2026-12-23T02:25:14Z
+- **Last updated:** 2026-12-23T02:32:17Z
 
 ## Partner evidence
 
 - **Convex:** the visit, his notebook, two screens in step, limits, nightly erase (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`, `convex/limits.ts`, `convex/crons.ts`)
-- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
-- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
-- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only (`convex/report.ts`)
 - **Photon:** the film link texted back on Photon's shared iMessage line. The family texts a 4-digit
   code from the last screen, and the reply goes once to that conversation. The backend keeps a keyed
   hash of the number, never the number (`convex/texting/photonSeats.ts`, `convex/texting/photonWebhook.ts`,
   `src/TextFilm.tsx`)
+- **AssemblyAI:** words appear while somebody talks, with a token that lasts 15 seconds and opens live transcription only, so the key stays on the server (`convex/speech.ts`, `src/ears.ts`), his recorded voice (`scripts/make-voice.mjs`), and the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema (`convex/work.ts`, `convex/workSpec.ts`)
+- **Sentry:** errors on the live page, tagged with the build (`src/main.tsx`, `src/report.ts`), and failed calls from the backend to AssemblyAI and Photon, sent as the step and the HTTP status only (`convex/report.ts`)
+- **Hedra:** all 33 pictures and 30 clips of the three jobs, made ahead of time by a script the app never calls: nano-banana-3 draws each picture, and minimax-h3-max-turbo turns a start and an end picture into a 5-second 768p clip, through `POST /v3/models/{model}/estimate`, `POST /v3/models/{model}` and `GET /v3/jobs/{id}` (`scripts/make_clips.py`, `public/clips/`). Every Hedra job, its model and the cost Hedra reported for it is in `scripts/out/ledger.json`. The `/made` page shows each picture and clip the app uses with its cost, and totals that count the 2 retries too: 65 jobs, $8.18 (`src/ledger.ts`, `src/Made.tsx`). A job a family types is drawn while they wait: the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage (`convex/hedra.ts`, `convex/work.ts`)
 
 ## Log
 
-Newest first.
+### 2026-12-21 - 5b52161
 
-### 2026-12-22 - a job the family types
+Built the whole visit: five gardening mistakes, typing, tapping and talking, a notebook that keeps
+the person's own words, a film and a card at the end, a second screen that shows the same moment,
+and erasing. Convex features: schema, indexes, queries, mutations, an action, a cron and two
+components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
 
-A family can type their parent's own job. The LLM Gateway writes his five steps, and Hedra draws
-them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
-typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
-were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
-A Hedra picture made the day before was gone, so a job starts from words.
+### 2026-12-21 - 438cdec
 
-### 2026-12-22 - a first-time walk
-
-A Claude agent new to the app walked a whole visit at phone size. Fixed from it, each with a test:
-a long typed line no longer runs onto his head in the film (`src/Film.tsx`), and Erase all of it
-asks once (`src/EraseAll.tsx`). A laptop still then showed the film's title over the card's edge. Fixed too.
-
-### 2026-12-22 - real iPhone and outside reviews
-
-On a real iPhone in Safari, on the live site: a whole sunflower visit, upright and sideways; talking,
-where a spoken line landed in his notebook word for word and Stop listening turned the microphone
-off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
-test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
-back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
-three rounds: 16 fixes, each with its own test.
-
-### 2026-12-22 - photon text, backend sentry
-
-A family can have the film link texted to them: they text the code from the last screen to Photon's
-shared line, and the backend replies once in that conversation. Up to three films can wait on one
-number, each picked by its own code, so typing someone else's number can't send them a film. A
-release that fails is retried by the cron until Photon confirms it (`convex/texting/photonSeats.ts`,
-`convex/crons.ts`). When a call to AssemblyAI or Photon fails, the backend tells Sentry the step and
-the HTTP status, at most ten at once and then about one every three minutes. Without `SENTRY_DSN` it
-sends nothing (`convex/report.ts`).
-
-### 2026-12-22 - screen check, hedra backend, sentry
-
-The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the
-phone, after their animations settle (`e2e/a11y.spec.ts`). Added a spending check before the backend
-sends a new job to Hedra (`convex/hedra.ts`). The chooser waits until Convex has every picture and
-clip for that job (`src/Choose.tsx`). Added Sentry reports for errors React catches and those it
-doesn't (`src/main.tsx`, `src/report.ts`).
-
-### 2026-12-22 - 0ab309b to 75ba350
-
-Claims about the code in this file, the README and the app's own pages are listed with the code
-that backs them (`scripts/claims.json`), and a check fails when the words or the code change
-(`src/claims.test.ts`). A browser holding the keys of an erased visit now starts a new one before he
-says anything, and a second screen that joins early waits for the first and keeps its visit through
-reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has its own test
-(`e2e/erased.spec.ts`, `src/App.test.tsx`).
-
-### 2026-12-22 - 4f94655
-
-AssemblyAI now cuts out the room before it reads the words, because a family sits back from the
-screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
-the first words appeared after about 3 seconds and the sentence was written down after about 6.3
-seconds (`e2e-live/talk.spec.ts`).
-
-### 2026-12-21 - 95854d7
-
-For about 400 days after it is erased, a visit can't come back under its old keys. Before, a tab
-reopened after the 30-day erase could start a new visit under them. Erasing now keeps a one-way hash
-of each key and when, for about 400 days and nothing else, the server refuses those keys, and the
-screen starts a new visit (`convex/visits.ts`). Tests: `tests/convex/visits.test.ts` and
-`e2e/erased.spec.ts`, which fail without the fix.
-
-### 2026-12-21 - 17ee665 to 0cb89cb
-
-On a phone, now the page comes back up to him after an answer, and the notebook opens only into the
-room under him, shuts if the phone turns and leaves too little, and shows the newest note. While it
-listens, the notebook's strip has Stop listening, error messages sit above the notebook, the answer
-box takes no typing while he is busy, and nothing moves for people who ask for less motion, even
-when they ask part way. Browser tests that fail without their fix cover the notebook's room and
-newest note, turning the phone, Escape, Stop listening, error messages, the answer box and less
-motion.
-
-### 2026-12-21 - 30b569c to a187f7c
-
-The job cards land one after another, and the picked card grows into the scene (`src/entrance.ts`).
-At the end the film opens on the job's name, the card's lines are stamped on in turn, and the page
-comes back up to show the film (`src/Film.tsx`, `e2e/opening.spec.ts`, `e2e/finale.spec.ts`).
-
-### 2026-12-21 - b54c120 to 800ad14
-
-The visit now plays like a game you work with your hands, and each effect has a browser test
-(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,
-`e2e/sheet.spec.ts`). Buttons are keys that lift and press. Each clip fades into the next, so he never
-blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
-into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
-the header buttons show their names, and his notebook is a sheet with five stamps that opens while he
-writes. People who ask for less motion get the same visit without the moving effects.
-
-### 2026-12-21 - a2497b5
-
-A How he was made page at `/made` shows each picture and clip the app uses: its model, what
-Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now in the repo. The
-totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
-`public/clips` to its job and checks that each clip starts on the picture before it. The front page
-links to it, and the ledger loads only on that page.
-
-### 2026-12-21 - eddc863
-
-The bread and fence word lists were tuned on 180 sentences per job written by Codex, and a tea towel
-no longer counts as a cup of tea (`jobs/bread.ts`, `jobs/fence.ts`, `convex/listen.ts`). Gemini
-wrote 180 more per job that nothing was tuned on, but for three short sentences. Scored once, he acted on 79 to 88 percent of the
-corrections and left 85 to 90 percent of the chat alone. The sets are pinned by hash and the scores
-are floors in `tests/convex/listen.test.ts`. All sentences are model-written, not real families.
-
-### 2026-12-21 - 7e1ca57
-
-Three jobs instead of one: planting a sunflower, baking a loaf of bread and painting a fence. The
-first screen offers all three, garden first, and `?job=bread` skips it. The server keeps each visit
-on the job it started with and refuses a job it does not know (`jobs/index.ts`, `convex/visits.ts`,
-`src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. The
-AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`).
+Fixed what an outside review of the first commit found: the microphone lets go when somebody stops
+it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
+next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
+`src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
+`e2e/trouble.spec.ts`, `tests/convex/visits.test.ts`).
 
 ### 2026-12-21 - 9bde713
 
@@ -155,17 +53,117 @@ live site: a whole visit and erase (`e2e-live/smoke.spec.ts`), and talking on la
 after about 3 seconds and the note was written down after about 6.4 seconds, a time that includes
 the recorded sentence itself.
 
-### 2026-12-21 - 438cdec
+### 2026-12-21 - 7e1ca57
 
-Fixed what an outside review of the first commit found: the microphone lets go when somebody stops
-it early, a clip that won't load becomes a picture so the visit goes on, an answer can't land on the
-next step when two screens are open, and each tab keeps its own visit (`src/ears.ts`,
-`src/Stage.tsx`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`src/ears.test.ts`,
-`e2e/trouble.spec.ts`, `tests/convex/visits.test.ts`).
+Three jobs instead of one: planting a sunflower, baking a loaf of bread and painting a fence. The
+first screen offers all three, garden first, and `?job=bread` skips it. The server keeps each visit
+on the job it started with and refuses a job it does not know (`jobs/index.ts`, `convex/visits.ts`,
+`src/Choose.tsx`). Each job has its own pictures, clips, voice lines and listening words. The
+AssemblyAI token now lasts 15 seconds and opens live transcription only (`convex/speech.ts`).
 
-### 2026-12-21 - 5b52161
+### 2026-12-21 - eddc863
 
-Built the whole visit: five gardening mistakes, typing, tapping and talking, a notebook that keeps
-the person's own words, a film and a card at the end, a second screen that shows the same moment,
-and erasing. Convex features: schema, indexes, queries, mutations, an action, a cron and two
-components (`convex/schema.ts`, `convex/visits.ts`, `convex/speech.ts`).
+The bread and fence word lists were tuned on 180 sentences per job written by Codex, and a tea towel
+no longer counts as a cup of tea (`jobs/bread.ts`, `jobs/fence.ts`, `convex/listen.ts`). Gemini
+wrote 180 more per job that nothing was tuned on, but for three short sentences. Scored once, he acted on 79 to 88 percent of the
+corrections and left 85 to 90 percent of the chat alone. The sets are pinned by hash and the scores
+are floors in `tests/convex/listen.test.ts`. All sentences are model-written, not real families.
+
+### 2026-12-21 - a2497b5
+
+A How he was made page at `/made` shows each picture and clip the app uses: its model, what
+Hedra charged and how long it took, from `scripts/out/ledger.json`, which is now in the repo. The
+totals are 65 jobs and $8.18, pinned in `src/ledger.test.ts`, which also matches every file in
+`public/clips` to its job and checks that each clip starts on the picture before it. The front page
+links to it, and the ledger loads only on that page.
+
+### 2026-12-21 - b54c120 to 800ad14
+
+The visit now plays like a game you work with your hands, and each effect has a browser test
+(`e2e/keys.spec.ts`, `e2e/seams.spec.ts`, `e2e/idle.spec.ts`, `e2e/answer.spec.ts`,
+`e2e/sheet.spec.ts`). Buttons are keys that lift and press. Each clip fades into the next, so he never
+blinks out. While he waits to be told, the scene breathes. A correction flies from where it was said
+into his notebook, the step gets a stamp and his learned line lands. On a phone the picture is bigger,
+the header buttons show their names, and his notebook is a sheet with five stamps that opens while he
+writes. People who ask for less motion get the same visit without the moving effects.
+
+### 2026-12-21 - 30b569c to a187f7c
+
+The job cards land one after another, and the picked card grows into the scene (`src/entrance.ts`).
+At the end the film opens on the job's name, the card's lines are stamped on in turn, and the page
+comes back up to show the film (`src/Film.tsx`, `e2e/opening.spec.ts`, `e2e/finale.spec.ts`).
+
+### 2026-12-21 - 17ee665 to 0cb89cb
+
+On a phone, now the page comes back up to him after an answer, and the notebook opens only into the
+room under him, shuts if the phone turns and leaves too little, and shows the newest note. While it
+listens, the notebook's strip has Stop listening, error messages sit above the notebook, the answer
+box takes no typing while he is busy, and nothing moves for people who ask for less motion, even
+when they ask part way. Browser tests that fail without their fix cover the notebook's room and
+newest note, turning the phone, Escape, Stop listening, error messages, the answer box and less
+motion.
+
+### 2026-12-21 - 95854d7
+
+For about 400 days after it is erased, a visit can't come back under its old keys. Before, a tab
+reopened after the 30-day erase could start a new visit under them. Erasing now keeps a one-way hash
+of each key and when, for about 400 days and nothing else, the server refuses those keys, and the
+screen starts a new visit (`convex/visits.ts`). Tests: `tests/convex/visits.test.ts` and
+`e2e/erased.spec.ts`, which fail without the fix.
+
+### 2026-12-22 - 4f94655
+
+AssemblyAI now cuts out the room before it reads the words, because a family sits back from the
+screen, often with a television on (`voice_focus: "far-field"` in `src/ears.ts`). On the live site
+the first words appeared after about 3 seconds and the sentence was written down after about 6.3
+seconds (`e2e-live/talk.spec.ts`).
+
+### 2026-12-22 - 0ab309b to 75ba350
+
+Claims about the code in this file, the README and the app's own pages are listed with the code
+that backs them (`scripts/claims.json`), and a check fails when the words or the code change
+(`src/claims.test.ts`). A browser holding the keys of an erased visit now starts a new one before he
+says anything, and a second screen that joins early waits for the first and keeps its visit through
+reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has its own test
+(`e2e/erased.spec.ts`, `src/App.test.tsx`).
+
+### 2026-12-22 - bb4e8e6 to fe6007e
+
+The screens a family meets are checked against WCAG 2.2 A and AA with axe, on the laptop and the
+phone, after their animations settle (`e2e/a11y.spec.ts`). Added a spending check before the backend
+sends a new job to Hedra (`convex/hedra.ts`). The chooser waits until Convex has every picture and
+clip for that job (`src/Choose.tsx`). Added Sentry reports for errors React catches and those it
+doesn't (`src/main.tsx`, `src/report.ts`).
+
+### 2026-12-22 - ee93175 to b7f5c23
+
+A family can have the film link texted to them: they text the code from the last screen to Photon's
+shared line, and the backend replies once in that conversation. Up to three films can wait on one
+number, each picked by its own code, so typing someone else's number can't send them a film. A
+release that fails is retried by the cron until Photon confirms it (`convex/texting/photonSeats.ts`,
+`convex/crons.ts`). When a call to AssemblyAI or Photon fails, the backend tells Sentry the step and
+the HTTP status, at most ten at once and then about one every three minutes. Without `SENTRY_DSN` it
+sends nothing (`convex/report.ts`).
+
+### 2026-12-22 - 0ed2856 to 1c36f5b
+
+On a real iPhone in Safari, on the live site: a whole sunflower visit, upright and sideways; talking,
+where a spoken line landed in his notebook word for word and Stop listening turned the microphone
+off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
+test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
+back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
+three rounds: 16 fixes, each with its own test.
+
+### 2026-12-22 - 6795349 to 6a15eb9
+
+A Claude agent new to the app walked a whole visit at phone size. Fixed from it, each with a test:
+a long typed line no longer runs onto his head in the film (`src/Film.tsx`), and Erase all of it
+asks once (`src/EraseAll.tsx`). A laptop still then showed the film's title over the card's edge. Fixed too.
+
+### 2026-12-22 - 560a2b2 to 69dc5f8
+
+A family can type their parent's own job. The LLM Gateway writes his five steps, and Hedra draws
+them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
+typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
+were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
+A Hedra picture made the day before was gone, so a job starts from words.
