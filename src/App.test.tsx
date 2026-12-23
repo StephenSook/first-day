@@ -730,12 +730,25 @@ describe("a job of their own", () => {
     // same answer, and never ask again.
     test("asks again at a whole minute at or after the time it was given", () => {
       fakeClock();
-      const edge = new Date(2026, 11, 23, 13, 40, 30).getTime();
+      const edge = new Date(2026, 11, 23, 13, 40, 15).getTime();
       made.door.mockReturnValue({ open: true, again: null, next: edge });
       render(<App />);
       act(() => vi.advanceTimersByTime(edge - Date.now() + 2000));
       expect(made.door).toHaveBeenLastCalledWith(new Date(2026, 11, 23, 13, 41).getTime());
       expect(made.door).not.toHaveBeenCalledWith(new Date(2026, 11, 23, 13, 40).getTime());
+    });
+
+    // Codex, PR 49: a timer waits at most about 24.8 days; a longer wait ran out early, asked as
+    // of the far time while it was still before it, and never asked again.
+    test("waits in steps for a time further off than one timer can wait", () => {
+      fakeClock();
+      const far = new Date(2027, 0, 25, 0, 0).getTime();
+      made.door.mockReturnValue({ open: true, again: null, next: far });
+      render(<App />);
+      act(() => vi.advanceTimersByTime(2 ** 31 + 60 * 1000));
+      expect(made.door).not.toHaveBeenCalledWith(far);
+      act(() => vi.advanceTimersByTime(far - Date.now() + 2000));
+      expect(made.door).toHaveBeenLastCalledWith(far);
     });
   });
 

@@ -47,11 +47,19 @@ export function Teach({ token, onPick, onAnother }: Props) {
     const midnight = new Date(now);
     midnight.setHours(24, 0, 0, 0);
     const at = door?.again === null ? next : Math.min(next, midnight.getTime());
-    // Never a minute before the one asked for, even when this clock runs ahead of the server's.
-    const timer = setTimeout(
-      () => setNow(Math.max(minuteNow(), Math.ceil(at / MINUTE) * MINUTE)),
-      Math.min(Math.max(0, at - Date.now()) + 1000, 2 ** 31 - 1),
-    );
+    // A timer waits at most about 24.8 days, so a longer wait is taken in steps. Once the time has
+    // come, never ask at a minute before it, even when this clock runs ahead of the server's.
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      const left = at - Date.now();
+      if (left > LONGEST_WAIT) timer = setTimeout(wait, LONGEST_WAIT);
+      else
+        timer = setTimeout(
+          () => setNow(Math.max(minuteNow(), Math.ceil(at / MINUTE) * MINUTE)),
+          Math.max(0, left) + 1000,
+        );
+    };
+    wait();
     return () => clearTimeout(timer);
   }, [next, now, door?.again]);
   if (!status) {
@@ -143,6 +151,9 @@ export function Teach({ token, onPick, onAnother }: Props) {
 }
 
 const MINUTE = 60 * 1000;
+/** The longest single timer wait, less the second added to the last one; past 2 ** 31 - 1 ms a
+ * browser fires at once. */
+const LONGEST_WAIT = 2 ** 31 - 1 - 1000;
 
 /** The page's clock, rounded down to the minute. */
 const minuteNow = () => Math.floor(Date.now() / MINUTE) * MINUTE;

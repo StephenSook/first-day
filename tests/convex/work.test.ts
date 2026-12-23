@@ -262,7 +262,7 @@ describe("the door to a job of their own", () => {
     // rounded up; asked at the minute before it, the page would get the same answer forever.
     test("rounds the end of the days set aside for more up to the next whole minute", async () => {
       vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
-      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T12:00:00Z 2026-12-23T18:30:30Z");
+      vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", "4 2026-12-23T12:00:00Z 2026-12-23T18:30:15Z");
       const t = start();
       await madeAt(t, NOW);
       expect(await t.query(api.work.doorAt, { now: NOW })).toEqual({
