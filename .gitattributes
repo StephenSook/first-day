@@ -1,0 +1,9 @@
+# Every text file is stored and checked out with LF line endings.
+* text=auto eol=lf
+
+# The pictures, clips and voice lines are binary.
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.mp3 binary
