@@ -825,4 +825,20 @@ describe("a job of their own", () => {
     expect(screen.getByText(said)).toBeTruthy();
     expect(button("Try another job")).toBeTruthy();
   });
+
+  test("Try another job asks again on the same keys, in a box that takes the focus", async () => {
+    // The day reads as shut: the job named again keeps the turned-down one's place.
+    made.status.mockReturnValue({ slug, status: "failed", done: 0, total: 0, reason: "not a job" });
+    render(<App />);
+    const token = made.status.mock.calls.at(-1)?.[0];
+    fireEvent.click(button("Try another job"));
+    const box = screen.getByLabelText("Their job isn't here? Type it.");
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "laying bricks" } });
+    await act(async () => fireEvent.click(button("Teach him")));
+    expect(write).toHaveBeenCalledWith({ token, words: "laying bricks" });
+    // No new keys: the page still asks about the same visit's job.
+    expect(token).toEqual(expect.any(String));
+    expect(made.status).toHaveBeenLastCalledWith(token);
+  });
 });

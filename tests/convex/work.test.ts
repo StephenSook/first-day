@@ -5,7 +5,7 @@ import { api, internal } from "../../convex/_generated/api";
 import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
 import { POLL_MS, RETRY_MS } from "../../convex/hedra";
-import { KEEP_MADE_DAYS, MAX_MS, STALL_MS, WATCH_MS, WRITE_MS } from "../../convex/work";
+import { ASKS_MAX, KEEP_MADE_DAYS, MAX_MS, STALL_MS, WATCH_MS, WRITE_MS } from "../../convex/work";
 import { EXAMPLE, MADE_ITEMS } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
@@ -370,7 +370,6 @@ describe("writing the steps", () => {
     await t.action(internal.work.write, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason, words: "" });
   });
-
   test("never calls the Gateway without a key", async () => {
     const t = start();
     const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
@@ -419,6 +418,87 @@ describe("writing the steps", () => {
     vi.stubEnv("HEDRA_CAP_USD", "0.01");
     fetchMock.mockResolvedValueOnce(Response.json({ estimated_cost: 0.06 }));
     await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+});
+
+describe("a job the writer turned down", () => {
+  const turnDown = async (t: T, slug: string, reply = written({ ...EXAMPLE, fits: false })) => {
+    fetchMock.mockResolvedValueOnce(reply);
+    await t.action(internal.work.write, { slug });
+  };
+
+  test.each([
+    ["not a job", written({ ...EXAMPLE, fits: false })],
+    ["busy", new Response(null, { status: 503 })],
+  ])("(%s) gives its place in the day to the next one the visit names", async (reason, reply) => {
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first, reply);
+    expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason });
+    // It still holds the day's one place, so no other visit takes it.
+    expect(await t.query(api.work.open, {})).toBe(false);
+    // The same visit names another, from the same group of callers, and it starts.
+    const second = await t.mutation(api.work.start, {
+      token: keys().token,
+      words: "laying bricks",
+    });
+    expect(second).not.toBe(first);
+    expect(await rowOf(t, first)).toBeNull();
+    expect(await rowOf(t, second)).toMatchObject({ status: "writing", asks: 2 });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      slug: second,
+      status: "writing",
+    });
+    expect(await t.query(api.work.open, {})).toBe(false);
+    // The first one's stall timer finds nothing and leaves the new one alone.
+    await t.mutation(internal.work.stall, { slug: first });
+    expect(await rowOf(t, second)).toMatchObject({ status: "writing" });
+  });
+
+  test("is not a second job of the day for the group of callers", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    await t.mutation(api.work.start, { token: keys(1).token, words: "laying bricks" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
+  });
+
+  test(`can be named again until the visit has named ${ASKS_MAX} in all`, async () => {
+    const t = start();
+    let slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    for (let named = 2; named <= ASKS_MAX; named++) {
+      await turnDown(t, slug);
+      slug = await t.mutation(api.work.start, { token: keys().token, words: `job ${named}` });
+      expect(await rowOf(t, slug)).toMatchObject({ status: "writing", asks: named });
+    }
+    await turnDown(t, slug);
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "one more" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed" });
+  });
+
+  test("stays when the cap leaves no room for the next one", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first);
+    vi.stubEnv("HEDRA_CAP_USD", "3");
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "laying bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason: "not a job" });
+  });
+
+  test("a job that reached Hedra is never named over, even once it failed", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(internal.work.failed, { slug, reason: "busy" });
+    const again = from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" });
+    expect(await again).toBe(slug);
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
   });
 });

@@ -83,6 +83,8 @@ export default defineSchema({
     /** When work.stall last started a new sending step. A step scheduled before then was only
      * late, so it stops at its next item and leaves the job to the newer one. */
     restartAt: v.optional(v.number()),
+    /** Which job this visit has named, counting the ones the writer turned down. Unset is 1. */
+    asks: v.optional(v.number()),
     at: v.number(),
   })
     .index("by_slug", ["slug"])

@@ -152,9 +152,16 @@ export const open = query({
   handler: async (ctx) => (await door(ctx, Date.now())).open,
 });
 
+/** How many jobs a visit may name in all, when the writer turns the earlier ones down. */
+export const ASKS_MAX = 3;
+
 /**
  * Starts a job of their own. The visit's key owns it, so the visit's "Erase all of it" also
  * erases the job, its steps and its pictures. Only a hash of the key is kept with it.
+ *
+ * A job the writer turned down (or could not write) never reached Hedra, so "Try another job"
+ * names a new one in its place, on the same keys: it takes the old one's place in the day and is
+ * not a second job of the day for the group of callers. A job that reached Hedra stays.
  */
 export const start = mutation({
   args: { token: v.string(), words: v.string() },
@@ -164,12 +171,19 @@ export const start = mutation({
     // An erased visit's key starts nothing, so erasing is the end of what it asked for.
     if (await wasErased(ctx, token)) throw new ConvexError(ERASED);
     const mine = await ownedBy(ctx, token);
-    if (mine) return mine.slug;
+    // Only work.written starts the pictures, and it sets advancedAt.
+    const turnedDown = mine?.status === "failed" && mine.advancedAt === undefined;
+    if (mine && !turnedDown) return mine.slug;
     const ask = askFrom(words);
     if (!ask) throw new ConvexError("Name the job in a few words, like fixing a bike.");
+    const asks = (mine?.asks ?? 1) + (mine ? 1 : 0);
+    if (asks > ASKS_MAX) throw new ConvexError("He can't learn a new job today.");
+    // Nothing of a turned-down job is on Hedra or in storage, and its words are already gone. If
+    // the door is shut, the mutation fails and the old row stays as it was.
+    if (mine) await ctx.db.delete("madeJobs", mine._id);
     if (!(await door(ctx, Date.now())).open)
       throw new ConvexError("He can't learn a new job today.");
-    await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
+    if (!mine) await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const random = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 64]);
     const slug = `made-${random.join("")}`;
@@ -179,6 +193,7 @@ export const start = mutation({
       words: ask,
       status: "writing",
       at: Date.now(),
+      ...(mine ? { asks } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.work.write, { slug });
     await ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });

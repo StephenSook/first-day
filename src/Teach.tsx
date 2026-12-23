@@ -1,28 +1,29 @@
 import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { Choice } from "./Choose";
 import { useJob } from "./useJob";
 
-type Props = {
-  token: string;
-  onPick: (job: string) => void;
-  /** New keys, so the family can ask for a different job. */
-  onAnother: () => void;
-};
+type Props = { token: string; onPick: (job: string) => void };
 
 /**
  * Their own job, when it is not one of his. They type it, AI writes his five steps and draws
  * them, and he practises while they watch the count go up. Then it is a card like the others.
  * The box holds its place while the backend says whether it takes a job, and stays, closed, when
  * it does not: nothing under it moves as the page loads, and the job a family read about is
- * still there to see.
+ * still there to see. A job the writer turned down can be named again in the same box, on the
+ * same visit: the backend gives the new one the old one's place.
  */
-export function Teach({ token, onPick, onAnother }: Props) {
+export function Teach({ token, onPick }: Props) {
   const [now, setNow] = useState(minuteNow);
   const status = useQuery(api.work.status, { token });
-  // Only the empty box asks about the door, with the page's own minute.
+  // The turned-down job they chose to replace. A new one that fails is a new slug, so it is
+  // offered again in its own turn.
+  const [replacing, setReplacing] = useState<string>();
+  const asking = !status || (status.status === "failed" && replacing === status.slug);
+  // Only the empty box asks about the door, with the page's own minute. A job named again keeps
+  // its old place in the day, so the backend alone decides that one.
   const asked = useQuery(api.work.doorAt, status ? "skip" : { now });
   const start = useMutation(api.work.start);
   const job = useJob(status?.status === "ready" ? status.slug : null);
@@ -62,15 +63,20 @@ export function Teach({ token, onPick, onAnother }: Props) {
     wait();
     return () => clearTimeout(timer);
   }, [next, now, door?.again]);
-  if (!status) {
-    const shut = open === false;
+  // The button they pressed is gone, so the box takes the focus.
+  const box = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (replacing) box.current?.focus();
+  }, [replacing]);
+  if (asking) {
+    const shut = !status && open === false;
     return (
       <section className="teach">
         <form
           onSubmit={async (event) => {
             event.preventDefault();
             // Until the backend has said it takes a job, nothing is sent.
-            if (sending || !words.trim() || !open) return;
+            if (sending || !words.trim() || (!status && !open)) return;
             setSending(true);
             setTrouble(undefined);
             try {
@@ -89,6 +95,7 @@ export function Teach({ token, onPick, onAnother }: Props) {
           <label htmlFor="their-job">Their job isn't here? Type it.</label>
           <div className="line" data-typed={words.trim() ? "" : undefined}>
             <input
+              ref={box}
               id="their-job"
               value={words}
               maxLength={60}
@@ -119,7 +126,15 @@ export function Teach({ token, onPick, onAnother }: Props) {
             ? "He can't learn that one. Try a job done with the hands."
             : "He couldn't learn it today."}
         </p>
-        <button type="button" className="quiet" onClick={onAnother}>
+        <button
+          type="button"
+          className="quiet"
+          onClick={() => {
+            setWords("");
+            setTrouble(undefined);
+            setReplacing(status.slug);
+          }}
+        >
           Try another job
         </button>
       </section>
