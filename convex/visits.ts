@@ -365,7 +365,15 @@ export const film = query({
       .withIndex("by_film", (q) => q.eq("filmKey", filmKey))
       .unique();
     if (visit?.phase !== "done") return null;
-    const notes = (await notesOf(ctx, visit)).map(noteView);
+    // The film and card show one line a step: the one that put him right, or else the last one
+    // said. The link carries only those, never the room's other sentences.
+    const all = (await notesOf(ctx, visit)).map(noteView);
+    const steps = [...new Set(all.map((note) => note.step))];
+    const notes = steps.map(
+      (step) =>
+        all.find((note) => note.step === step && note.acted) ??
+        all.findLast((note) => note.step === step)!,
+    );
     return { job: (await jobOf(ctx, visit.job)).slug, teacher: visit.teacher, notes };
   },
 });
