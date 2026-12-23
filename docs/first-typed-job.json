@@ -1,0 +1,177 @@
+{
+  "what": "The first job typed into the live app (wary-mule-300), 2026-12-22, read from the hedraJobs table on prod after it was ready. Typed words: fixing a bike chain.",
+  "pictures": 11,
+  "clips": 10,
+  "charged_usd": 2.7657,
+  "minutes_first_send_to_last_done": 4.1,
+  "items": [
+    {
+      "item": "0-start",
+      "model": "nano-banana-3",
+      "estimate": 0.066535,
+      "cost": 0.066535,
+      "sentAt": 1797992275149,
+      "doneAt": 1797992291553
+    },
+    {
+      "item": "1-flip-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.068416,
+      "cost": 0.068416,
+      "sentAt": 1797992292140,
+      "doneAt": 1797992318881
+    },
+    {
+      "item": "1-flip-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070076,
+      "cost": 0.070076,
+      "sentAt": 1797992319473,
+      "doneAt": 1797992340985
+    },
+    {
+      "item": "clip-1-flip-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992320115,
+      "doneAt": 1797992331660
+    },
+    {
+      "item": "2-clean-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.07006,
+      "cost": 0.07006,
+      "sentAt": 1797992341577,
+      "doneAt": 1797992368446
+    },
+    {
+      "item": "clip-1-flip-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992342204,
+      "doneAt": 1797992358940
+    },
+    {
+      "item": "2-clean-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070067,
+      "cost": 0.070067,
+      "sentAt": 1797992369005,
+      "doneAt": 1797992385460
+    },
+    {
+      "item": "clip-2-clean-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992369602,
+      "doneAt": 1797992386212
+    },
+    {
+      "item": "3-find-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070094,
+      "cost": 0.070094,
+      "sentAt": 1797992386034,
+      "doneAt": 1797992412845
+    },
+    {
+      "item": "clip-2-clean-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992386788,
+      "doneAt": 1797992403470
+    },
+    {
+      "item": "3-find-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070055,
+      "cost": 0.070055,
+      "sentAt": 1797992413411,
+      "doneAt": 1797992429847
+    },
+    {
+      "item": "clip-3-find-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992414037,
+      "doneAt": 1797992430630
+    },
+    {
+      "item": "4-rejoin-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070099,
+      "cost": 0.070099,
+      "sentAt": 1797992430441,
+      "doneAt": 1797992446872
+    },
+    {
+      "item": "clip-3-find-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992431071,
+      "doneAt": 1797992442556
+    },
+    {
+      "item": "4-rejoin-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070106,
+      "cost": 0.070106,
+      "sentAt": 1797992447464,
+      "doneAt": 1797992464018
+    },
+    {
+      "item": "clip-4-rejoin-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992448094,
+      "doneAt": 1797992459622
+    },
+    {
+      "item": "5-oil-wrong",
+      "model": "nano-banana-3",
+      "estimate": 0.070103,
+      "cost": 0.070103,
+      "sentAt": 1797992464563,
+      "doneAt": 1797992480906
+    },
+    {
+      "item": "clip-4-rejoin-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992465461,
+      "doneAt": 1797992482065
+    },
+    {
+      "item": "5-oil-right",
+      "model": "nano-banana-3",
+      "estimate": 0.070127,
+      "cost": 0.070127,
+      "sentAt": 1797992481472,
+      "doneAt": 1797992508331
+    },
+    {
+      "item": "clip-5-oil-wrong",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992482123,
+      "doneAt": 1797992498736
+    },
+    {
+      "item": "clip-5-oil-right",
+      "model": "minimax-h3-max-turbo",
+      "estimate": 0.2,
+      "cost": 0.2,
+      "sentAt": 1797992509042,
+      "doneAt": 1797992520677
+    }
+  ]
+}

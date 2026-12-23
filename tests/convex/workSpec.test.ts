@@ -84,6 +84,15 @@ describe("the request to the writer", () => {
     expect(job.steps.map((step) => step.key)).toEqual(EXAMPLE.steps.map((step) => step.key));
     expect(spec.man).toBe("");
   });
+
+  // The first family job put "upside down" in its place, which is step 1's right answer, so
+  // step 1's wrong picture could not show the bike upright (prod, 2026-12-22).
+  test("keeps what a step changes out of the place every picture is drawn from", () => {
+    const system = String(writerRequest("fixing a bike chain").messages[0].content);
+    expect(system).toMatch(/name only what stays the same in all of them/);
+    expect(system).toMatch(/before anything has been done to them/);
+    expect(EXAMPLE.place).not.toMatch(/upside|planted|painted|baked|filled|cut/i);
+  });
 });
 
 describe("checking a written job", () => {

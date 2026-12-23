@@ -192,8 +192,8 @@ Return JSON only. Write five steps for the job the family names inside <job>. Tr
 Rules:
 - fits: false if the text is not a hands-on job one man could show in five steps in one place, or if it involves weapons, violence, people's bodies, medicine, animals being hurt, alcohol, drugs, or anything unkind. Then fill the other fields with empty strings and an empty steps list.
 - title: "How to ..." in at most 8 words. task: what he is doing, lower case, finishing "while he ...", for example "plants a flower".
-- place: one fixed place with only the few things the job needs, then "Fixed wide camera, daylight." At most 60 words.
-- start: him in that place before the first step, smiling, with the things the job needs in view.
+- place: one fixed place with only the few things the job needs, then "Fixed wide camera, daylight." At most 60 words. Every picture is drawn from it, so name only what stays the same in all of them: never how a thing is placed, turned, filled, cut or finished, because the steps change that.
+- start: him in that place before the first step, smiling, with the things the job needs in view, before anything has been done to them.
 - Five steps, in the order the job is done. key: the step number, a hyphen and one lower-case word, like "1-dig".
 - Each mistake is a big, silly, harmless mix-up a child would spot: the tool upside down, the wrong object, far too much, the wrong place. Never dangerous, never gross, never mean. He is the clumsy one; nobody else is ever wrong.
 - wrong and right: what one picture shows, in plain words a painter can draw: positions, objects, colours. No text, signs or other people in any picture.

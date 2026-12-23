@@ -2227,91 +2227,6 @@
     ]
   },
   {
-    "id": "unfinished-microphone",
-    "text": "Tied the microphone to a real, unfinished visit",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "convex/speech.ts",
-        "pattern": "const visit = await openVisit\\(ctx, keys, job\\);"
-      },
-      {
-        "file": "convex/speech.ts",
-        "pattern": "if \\(visit\\.phase === \"done\"\\) throw new ConvexError"
-      },
-      {
-        "file": "convex/speech.ts",
-        "pattern": "await ctx\\.runMutation\\(internal\\.speech\\.allow, visit\\);"
-      }
-    ]
-  },
-  {
-    "id": "caller-groups",
-    "text": "gave every group of callers its own limits",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "convex/caller.ts",
-        "pattern": "const GROUPS = 4096;"
-      },
-      {
-        "file": "convex/caller.ts",
-        "pattern": "await ctx\\.meta\\.getRequestMetadata\\(\\)"
-      },
-      {
-        "file": "convex/caller.ts",
-        "pattern": "return String\\(sum % GROUPS\\);"
-      },
-      {
-        "file": "convex/limits.ts",
-        "pattern": "listenCaller: \\{ kind: \"fixed window\", rate: 24, period: DAY \\}"
-      },
-      {
-        "file": "convex/limits.ts",
-        "pattern": "newVisit: \\{ kind: \"token bucket\", rate: 60, period: HOUR, capacity: 40 \\}"
-      },
-      {
-        "file": "convex/visits.ts",
-        "pattern": "\"newVisit\", \\{ key: await callerGroup\\(ctx\\), throws: true \\}"
-      },
-      {
-        "file": "convex/speech.ts",
-        "pattern": "\"listenCaller\", \\{ key: await callerGroup\\(ctx\\), throws: true \\}"
-      }
-    ]
-  },
-  {
-    "id": "automation",
-    "text": "Added automatic checks, a deploy script and a check of the live site",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": ".github/workflows/ci.yml",
-        "pattern": "- run: npm run \\$\\{\\{ matrix\\.run \\}\\}"
-      },
-      {
-        "file": ".github/workflows/ci.yml",
-        "pattern": "\\{ name: Unit tests, run: test \\}"
-      },
-      {
-        "file": "scripts/deploy.sh",
-        "pattern": "npx convex deploy -y"
-      },
-      {
-        "file": "scripts/deploy.sh",
-        "pattern": "LIVE_URL=\"\\$SITE_URL\" npx playwright test --config playwright\\.smoke\\.config\\.ts"
-      },
-      {
-        "file": "e2e-live/smoke.spec.ts",
-        "pattern": "for \\(const \\{ doing, taps \\} of garden\\.steps\\)"
-      },
-      {
-        "file": "e2e-live/smoke.spec.ts",
-        "pattern": "name: \"Erase all of it\""
-      }
-    ]
-  },
-  {
     "id": "stop-early",
     "text": "the microphone lets go when somebody stops\nit early",
     "docs": ["hackathon.md"],
@@ -2534,75 +2449,6 @@
       {
         "file": "e2e-live/talk.spec.ts",
         "pattern": "console\\.log\\(\"written down after ms\", Date\\.now\\(\\) - started\\)"
-      }
-    ]
-  },
-  {
-    "id": "failed-send",
-    "text": "Words that fail to send now have a test: the browser test refuses one send the way the server would,\nthen checks the words are back in the box and the next try lands in his notebook",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "setDraft\\(\\(now\\) =>\\s*now\\.step === step && now\\.words \\? now : \\{ step, words, typed: how === \"typed\" \\},?\\s*\\)"
-      },
-      {
-        "file": "e2e/trouble.spec.ts",
-        "pattern": "success:\\s+false,\\s+result:\\s+\"Refused\\s+by\\s+the\\s+test\""
-      },
-      {
-        "file": "e2e/trouble.spec.ts",
-        "pattern": "expect\\(refused\\)\\.toBe\\(1\\)"
-      },
-      {
-        "file": "e2e/trouble.spec.ts",
-        "pattern": "expect\\(box\\)\\.toHaveValue\\(\"Turn it round, son\"\\)"
-      },
-      {
-        "file": "e2e/trouble.spec.ts",
-        "pattern": "expect\\(page\\.getByLabel\\(\"His notebook\"\\)\\.getByText\\(\"Turn it round, son\"\\)\\)\\.toHaveCount\\(1\\)"
-      }
-    ]
-  },
-  {
-    "id": "main-region",
-    "text": "The page has a main region",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "src/App.tsx",
-        "pattern": "<main>\\s+<Choose\\s+onPick=\\{onPick\\}\\s+/>"
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<main>\\s+\\{phase\\s+===\\s+\"done\""
-      },
-      {
-        "file": "src/App.tsx",
-        "pattern": "<main>\\s+\\{film\\s+&&\\s+job\\s+&&\\s+\\("
-      },
-      {
-        "file": "src/Made.tsx",
-        "pattern": "<main>\\s+<h1>How\\s+he\\s+was\\s+made</h1>"
-      }
-    ]
-  },
-  {
-    "id": "backend-tests",
-    "text": "Backend tests moved\nto `tests/convex`",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "vitest.config.ts",
-        "pattern": "include: \\[\"tests/convex/\\*\\*/\\*\\.test\\.ts\"\\]"
-      },
-      {
-        "file": "vitest.config.ts",
-        "pattern": "environment: \"edge-runtime\""
-      },
-      {
-        "file": "package.json",
-        "pattern": "tsc -p tests/convex/tsconfig\\.json --noEmit"
       }
     ]
   },
@@ -3371,29 +3217,6 @@
       {
         "file": "e2e/finale.spec.ts",
         "pattern": "expect\\.poll\\(\\(\\) => page\\.evaluate\\(\\(\\) => scrollY\\)\\)\\.toBe\\(0\\)"
-      }
-    ]
-  },
-  {
-    "id": "tone-check",
-    "text": "The text check also fails on words that tell somebody they were not understood, such as \"say that\nagain\" or \"wrong answer\"",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "scripts/check-text.mjs",
-        "pattern": "\\\\bnot understood\\\\b\\|\\\\bsay \\(that\\|it\\) again\\\\b"
-      },
-      {
-        "file": "scripts/check-text.mjs",
-        "pattern": "wrong answer"
-      },
-      {
-        "file": "scripts/check-text.mjs",
-        "pattern": "\\.\\.\\.flat\\(readFileSync\\(f, \"utf8\"\\)\\)\\.matchAll\\(unkind\\)"
-      },
-      {
-        "file": "scripts/check-text.mjs",
-        "pattern": "if \\(harsh.length\\) \\{[\\s\\S]*?process\\.exit\\(1\\)"
       }
     ]
   },
@@ -4379,33 +4202,6 @@
     ]
   },
   {
-    "id": "shared-allowance",
-    "text": "callers from one address can't use up what everybody shares",
-    "docs": ["hackathon.md"],
-    "evidence": [
-      {
-        "file": "convex/limits.ts",
-        "pattern": "newVisit: \\{ kind: \"token bucket\", rate: 60, period: HOUR, capacity: 40 \\}"
-      },
-      {
-        "file": "convex/limits.ts",
-        "pattern": "newVisitAll: \\{ kind: \"token bucket\", rate: 3000, period: HOUR, capacity: 600"
-      },
-      {
-        "file": "convex/limits.ts",
-        "pattern": "listenCaller: \\{ kind: \"fixed window\", rate: 24, period: DAY \\}"
-      },
-      {
-        "file": "convex/limits.ts",
-        "pattern": "listenAll: \\{ kind: \"fixed window\", rate: 100, period: DAY \\}"
-      },
-      {
-        "file": "convex/caller.ts",
-        "pattern": "export function homeOf\\(ip: string\\)"
-      }
-    ]
-  },
-  {
     "id": "made-retries",
     "text": "totals that count the 2 retries too: 65 jobs, $8.18",
     "docs": ["hackathon.md"],
@@ -4453,7 +4249,7 @@
   },
   {
     "id": "hedra-backend-cap",
-    "text": "For new jobs, the backend can make pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it limits what the backend holds back, not Hedra's bill.",
+    "text": "For a job a family types, the backend makes its pictures and clips with Hedra under a spending cap (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it limits what the backend holds back, not Hedra's bill.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -4933,6 +4729,132 @@
       {
         "file": "e2e/finale.spec.ts",
         "pattern": "never covers the edge of the card"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-gateway",
+    "text": "the five steps of a job a family types, written by claude-sonnet-4-6 through AssemblyAI's LLM Gateway with a strict JSON schema",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/workSpec.ts",
+        "pattern": "WRITER = \"claude-sonnet-4-6\""
+      },
+      {
+        "file": "convex/workSpec.ts",
+        "pattern": "strict: true, schema: SCHEMA"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "llm-gateway\\.assemblyai\\.com/v1/chat/completions"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-hedra",
+    "text": "the backend sends its 11 pictures and 10 clips to Hedra one at a time, under a dollar cap and a daily limit, and copies each file into Convex storage",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "One submission at a time"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "export async function capRoom"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "process\\.env\\.HEDRA_CAP_USD"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "process\\.env\\.HEDRA_MADE_PER_DAY"
+      },
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "await ctx\\.storage\\.store\\(blob\\)"
+      },
+      {
+        "file": "tests/convex/workSpec.test.ts",
+        "pattern": "21-item plan"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-owner",
+    "text": "Only the browser that\ntyped it can play it",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/workStore.ts",
+        "pattern": "export async function canPlay\\(ctx: QueryCtx \\| MutationCtx, slug: string, token: string\\)"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "canPlay\\(ctx, job, keys\\.token\\)"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-first-run",
+    "text": "all 21\nwere drawn 4.1 minutes after the first was sent, and Hedra charged $2.77",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "docs/first-typed-job.json",
+        "pattern": "\"charged_usd\": 2\\.7657"
+      },
+      {
+        "file": "docs/first-typed-job.json",
+        "pattern": "\"minutes_first_send_to_last_done\": 4\\.1"
+      },
+      {
+        "file": "docs/first-typed-job.json",
+        "pattern": "\"pictures\": 11"
+      },
+      {
+        "file": "docs/first-typed-job.json",
+        "pattern": "\"clips\": 10"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-from-words",
+    "text": "so a job starts from words",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/hedra.ts",
+        "pattern": "const fromWords = isMade\\(slug\\);"
+      },
+      {
+        "file": "tests/convex/work.test.ts",
+        "pattern": "expect\\(first\\.input\\)\\.not\\.toHaveProperty\\(\"images\"\\)"
+      }
+    ]
+  },
+  {
+    "id": "typed-job-kept",
+    "text": "A job you type, with its steps, pictures and clips, goes with the visit that used it, or after\n  about 30 days if no visit did.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/visits.ts",
+        "pattern": "await forgetOwnedBy\\(ctx, visit\\.token\\);"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "export const KEEP_MADE_DAYS = 30;"
+      },
+      {
+        "file": "convex/work.ts",
+        "pattern": "\\.withIndex\\(\"by_job\", \\(q\\) => q\\.eq\\(\"job\", row\\.slug\\)\\)"
+      },
+      {
+        "file": "convex/crons.ts",
+        "pattern": "internal\\.work\\.sweep"
       }
     ]
   }
