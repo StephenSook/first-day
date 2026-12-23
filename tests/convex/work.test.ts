@@ -707,4 +707,13 @@ describe("the fixes from review", () => {
     );
     expect(again).toHaveLength(0);
   });
+
+  test("a bad key is tried again, so a held send is never stranded", async () => {
+    const t = start();
+    const slug = await asked(t);
+    fetchMock.mockResolvedValueOnce(Response.json({ error: {} }, { status: 401 }));
+    await t.action(internal.hedra.advance, { slug });
+    expect(await rowOf(t, slug)).toMatchObject({ status: "making" });
+    expect((await rowOf(t, slug))!.retryAt).toBeGreaterThan(0);
+  });
 });

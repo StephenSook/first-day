@@ -555,9 +555,14 @@ export const advance = internalAction({
         await ctx.runAction(internal.hedra.make, item);
       } catch (error) {
         const text = error instanceof ConvexError ? String(error.data) : String(error);
-        // Over the cap, or an answer Hedra says is final (a bad request, a bad key, something
-        // not found): trying again cannot help, so the job ends and the screen says so.
-        if (text.includes("over the Hedra cap") || /HTTP (400|401|403|404|422)\./.test(text)) {
+        // Over the cap, or an estimate Hedra refuses (a bad request, something not found): the
+        // same input gets the same answer, so the job ends and the screen says so. A refused send
+        // already ended it in submitError. A bad key (401, 403) is retried: the send keeps its
+        // hold until the key is fixed, so ending the job here would strand that hold.
+        if (
+          text.includes("over the Hedra cap") ||
+          /^Hedra returned HTTP (400|404|422)\.$/.test(text)
+        ) {
           await ctx.runMutation(internal.work.failed, { slug, reason: "busy" });
           return;
         }
