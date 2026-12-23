@@ -55,11 +55,21 @@ function perDay() {
   const raw = process.env.HEDRA_MADE_PER_DAY?.trim() ?? "";
   const n = /^\d+$/.test(raw) ? Number(raw) : 0;
   if (!n || !process.env.HEDRA_API_KEY?.trim() || !process.env.ASSEMBLYAI_API_KEY?.trim()) return 0;
-  const more = /^(\d+) (\S+) (\S+)$/.exec(process.env.HEDRA_MADE_PER_DAY_MORE?.trim() ?? "");
+  const more = /^(\d{1,2}) (\S+) (\S+)$/.exec(process.env.HEDRA_MADE_PER_DAY_MORE?.trim() ?? "");
   if (!more) return n;
-  const [from, until] = [Date.parse(more[2]), Date.parse(more[3])];
+  const [from, until] = [utc(more[2]), utc(more[3])];
   const now = Date.now();
   return from < until && from <= now && now < until ? Number(more[1]) : n;
+}
+
+/** A time written in full in UTC, such as 2026-12-28T05:00:00Z, or NaN for anything else.
+ * Date.parse alone would move February 30 to March 2 and read "0" as the year 2000. */
+function utc(text: string) {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(text)) return NaN;
+  const ms = Date.parse(text);
+  return Number.isFinite(ms) && new Date(ms).toISOString() === text.replace("Z", ".000Z")
+    ? ms
+    : NaN;
 }
 
 /** Whether a new made job fits today's number and the cap, holding every one not yet made. */

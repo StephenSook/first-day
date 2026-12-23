@@ -158,6 +158,10 @@ describe("the door to a job of their own", () => {
       ["a word for a number", "four 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z"],
       ["a time it cannot read", "4 2026-12-28 soon"],
       ["the end before the start", "4 2026-12-30T05:00:00Z 2026-12-28T05:00:00Z"],
+      ["a day that does not exist", "4 2026-12-22T05:00:00Z 2027-02-30T05:00:00Z"],
+      ["bare numbers for times", "4 0 2027"],
+      ["times without a zone", "4 2026-12-28T05:00:00 2026-12-30T05:00:00"],
+      ["a number too big to count", `${"9".repeat(309)} 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z`],
     ])("keeps the usual number when it is given %s", async (_, value) => {
       vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
       vi.stubEnv("HEDRA_MADE_PER_DAY_MORE", value);
