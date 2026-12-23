@@ -18,6 +18,7 @@ type Props = {
 /** One question and three ways to answer it: say it, type it or tap it. */
 export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: Props) {
   const box = useRef<HTMLInputElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState(false);
   const off = ears.state === "off";
@@ -31,8 +32,36 @@ export function Tell({ taps, words, setWords, ready, ears, onTell, onLetHim }: P
     box.current?.focus({ preventScroll: true });
   }, [ready, taps]);
 
+  // On a phone his notebook is a sheet along the bottom, and on a short phone it sat over the short
+  // answers. Each new question lifts the ways to answer it above the sheet, but never so far that
+  // his words leave the top of the screen: on the smallest phones the first answers show and the
+  // rest are a short scroll away. The room kept above the sheet is the form's scroll-margin-bottom,
+  // which only the phone layout sets. While the picked job is still growing into the scene, it waits.
+  useEffect(() => {
+    const el = form.current;
+    if (!ready || !el) return;
+    const room = parseFloat(getComputedStyle(el).scrollMarginBottom) || 0;
+    if (room === 0) return;
+    const world = el.closest(".world");
+    const lift = () => {
+      if (world?.hasAttribute("data-arriving")) return false;
+      const need = el.getBoundingClientRect().bottom + room - innerHeight;
+      const words = document.querySelector(".says")?.getBoundingClientRect().top ?? need;
+      // Above the top already (the page was scrolled, or the phone turned): back to his words.
+      const by = words < 0 ? words : Math.max(0, Math.min(need, words));
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (by !== 0) scrollBy({ top: by, behavior: still ? "auto" : "smooth" });
+      return true;
+    };
+    if (lift() || !world) return;
+    const watch = new MutationObserver(() => lift() && watch.disconnect());
+    watch.observe(world, { attributes: true, attributeFilter: ["data-arriving"] });
+    return () => watch.disconnect();
+  }, [ready, taps]);
+
   return (
     <form
+      ref={form}
       className="tell"
       data-busy={!ready}
       onSubmit={(event) => {

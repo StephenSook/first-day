@@ -986,6 +986,11 @@ dialog img {
   .world[data-phase] {
     padding-bottom: 4.5rem;
   }
+  /* Tell.tsx scrolls the answers up by this much when a new question would leave them under the
+     sheet: its peek (3.75rem) and a gap. The page's own padding above leaves room to scroll. */
+  .tell {
+    scroll-margin-bottom: 4.5rem;
+  }
   .notebook {
     --peek: 3.75rem;
     position: fixed;

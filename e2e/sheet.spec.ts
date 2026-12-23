@@ -135,6 +135,43 @@ test("opening by itself, the notebook never covers him, even on a short or sidew
   }
 });
 
+test("on a short phone, every short answer shows above his notebook, not under it", async ({
+  page,
+}) => {
+  await hurry(page);
+  /** True when nothing covers the button's middle or its bottom edge: a person sees it whole. */
+  const uncovered = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return [r.y + r.height / 2, r.bottom - 2].every((y) => {
+      const hit = document.elementFromPoint(r.x + r.width / 2, y);
+      return !!hit && el.contains(hit);
+    });
+  };
+  // One visit (the suite shares one limit on new visits). An iPhone 15 Pro in Safari, whose short
+  // answers sat under the sheet (2026-12-23), shows every answer for steps 1 and 2. Then the smallest
+  // phone the layout supports, with no room for all of it: for step 3 his words and the picture stay
+  // in view and the first answer shows. The test never scrolls: the page has to.
+  await page.setViewportSize({ width: 393, height: 659 });
+  await start(page, garden);
+  await expect(page.locator(".world[data-arriving]")).toHaveCount(0, { timeout: 3000 });
+  for (const [k, step] of garden.steps.slice(0, 3).entries()) {
+    const all = k < 2;
+    if (!all) await page.setViewportSize({ width: 320, height: 568 });
+    const taps = page.locator(".tell .taps button");
+    await expect(taps.first()).toHaveText(step.taps[0], { timeout: 20_000 });
+    await expect(taps.first()).toBeEnabled({ timeout: 20_000 });
+    await settled(page);
+    const label = `${page.viewportSize()!.width}x${page.viewportSize()!.height} step ${k + 1}`;
+    await expect(page.locator(".says"), label).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".picture"), label).toBeInViewport({ ratio: 1 });
+    for (const tap of all ? await taps.all() : [taps.first()])
+      expect(await tap.evaluate(uncovered), `${label} "${await tap.innerText()}"`).toBe(true);
+    // Step 2's answer is given at the small size, so step 3 arrives there.
+    if (k === 1) await page.setViewportSize({ width: 320, height: 568 });
+    if (k < 2) await taps.first().click();
+  }
+});
+
 test("on a tablet, on its side or upright, his notebook sits beside him in full", async ({
   page,
 }) => {

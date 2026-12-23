@@ -112,7 +112,9 @@ for (const reduced of [false, true])
     await expect(page.locator(".says")).toContainText(fence.steps[0].doing);
     await page.waitForTimeout(800);
     await expect(page.locator(".picture")).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    // Back up from the chooser to his words. (A short phone then scrolls a little further down to
+    // lift the answers above his notebook, never past his words; sheet.spec.ts checks that part.)
+    await expect(page.locator(".says")).toBeInViewport({ ratio: 1 });
     if (reduced) return;
     // The growth still starts where the card was on screen, though the page moved under it.
     const [first] = await frames(page);
