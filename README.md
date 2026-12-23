@@ -50,15 +50,15 @@ is `.revyl/tests/first-day-garden-visit.yaml`, and the runs are listed in `docs/
 
 ## How it works
 
-| What you see                                             | Where it is                                                                                                          |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                                                     |
-| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                                                          |
-| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                                           |
-| His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                                                    |
-| Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged                         |
-| A job the family types, like Dad's own                   | `convex/work.ts` asks AssemblyAI's LLM Gateway for five steps; `convex/hedra.ts` has Hedra draw them while they wait |
-| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once                   |
+| What you see                                             | Where it is                                                                                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The visit, live on every screen that joins it            | `convex/visits.ts`, a Convex query and mutations                                                                                                  |
+| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too, and claude-haiku-4-5 on AssemblyAI's LLM Gateway when they miss (`convex/visits.ts`) |
+| Words appearing while somebody talks                     | `src/ears.ts`, AssemblyAI streaming with a 15-second token                                                                                        |
+| His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                                                                                 |
+| Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged                                                      |
+| A job the family types, like Dad's own                   | `convex/work.ts` asks AssemblyAI's LLM Gateway for five steps; `convex/hedra.ts` has Hedra draw them while they wait                              |
+| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once                                                |
 
 For a job a family types, the backend makes its pictures and clips with Hedra under a spending cap
 (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it
@@ -76,6 +76,8 @@ limits what the backend holds back, not Hedra's bill.
 - A job you type, with its steps, pictures and clips, goes with the visit that used it, or after
   about 30 days if no visit did.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
+- Sentences said or typed to him can go to AssemblyAI's LLM Gateway, which answers yes or no. The
+  backend keeps none of them, except what goes in his notebook.
 - To text you the film, it keeps a keyed hash of your phone number, never the number, until Photon
   frees the line. It never keeps what a text says. Photon keeps its own record of the number.
 - A visit can be opened only in the browser that started it or with its link. The film link can't
@@ -92,8 +94,16 @@ sentences in `tests/convex/sentences.fixture.tsv` were written by two AI models,
 and the garden's words were tuned on them.
 
 Gemini then wrote 180 sentences for each job that no word list was tuned on, apart from three short
-ones a tuning set also has ("Wrong way up!", "Not down there!" and "Wrong one!"). Scored once, he acted
+ones a tuning set also has ("Wrong way up!", "Not down there!" and "Wrong one!"). Scored once, his word lists acted
 on 79 to 88 percent of the corrections and left 85 to 90 percent of the chat alone
 (`tests/convex/heldout-*.fixture.tsv`). Without those three, the garden acts on 103 of its 119 corrections and fence on 93 of its 118.
-When a sentence sent to him doesn't name the mistake, he asks which bit to change, once. A spoken
-sentence he can't place waits in the box until somebody sends it.
+When his word lists miss a sentence, he asks claude-haiku-4-5 on AssemblyAI's LLM Gateway if it
+corrects him. It was asked once about each held-out sentence on its step: 750 tests, the faucet job
+a family might type included. For a sentence somebody sends, the lists and the gateway together act
+on 418 of 420 corrections, against 342 with the lists alone. A sentence the microphone overhears
+goes by the gateway alone: it writes down 414 of 420 corrections, and in 330 tests of chat the
+gateway took none for a correction, against 24 for the lists (`tests/convex/hearing.test.ts`,
+`tests/convex/hearing.fixture.json`). When it doesn't answer within 2.5 seconds, or a limit is
+reached, the lists decide, so chat they mistake for a correction can then go in his notebook.
+When a sentence sent to him still doesn't seem to correct him, he asks which bit to change, once. A
+spoken sentence that isn't taken for a correction waits in the box until somebody sends it.

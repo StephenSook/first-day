@@ -3,6 +3,53 @@ import type { Step } from "../jobs/types";
 /** Longest correction he can fit on a line of the notebook. */
 export const MAX_WORDS = 200;
 
+/**
+ * How he hears a sentence: the word lists below decide most at once. When they miss, the backend
+ * asks this model on AssemblyAI's LLM Gateway (`hear` in convex/visits.ts), and the lists decide
+ * again if it can't answer.
+ */
+export const HEARING_MODEL = "claude-haiku-4-5-20251001";
+
+/**
+ * The question for AssemblyAI's LLM Gateway about one sentence: does it correct him on this step?
+ * The verdicts in `tests/convex/hearing.fixture.json` came from these exact words, so a change here
+ * means asking again with `scripts/hearing.mjs`.
+ */
+export function hearingRequest(task: string, step: Step, words: string) {
+  return {
+    model: HEARING_MODEL,
+    max_tokens: 3,
+    temperature: 0,
+    messages: [
+      {
+        role: "system",
+        content:
+          "You decide whether a sentence said out loud in a living room is somebody correcting a cartoon beginner on a screen. Answer with one word: yes or no.",
+      },
+      {
+        role: "user",
+        content:
+          `The beginner is learning this job: ${task}.\n` +
+          `What he is doing wrong right now: ${step.seen}\n` +
+          `What doing it right looks like: ${step.fixed}\n` +
+          `Somebody in the room just said: "${words}"\n` +
+          "Is this person telling him he has this step wrong, or how to do it right? " +
+          "Chat about other things, memories, the room, questions about something else or praise is no. Answer yes or no.",
+      },
+    ],
+  };
+}
+
+/** The gateway's one word as a verdict, or undefined when it said something else. */
+export function verdictOf(reply: unknown): boolean | undefined {
+  const said = (reply as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]
+    ?.message?.content;
+  if (typeof said !== "string") return undefined;
+  // Only the whole word counts: "Yesterday" is not a yes and "Not sure" is not a no.
+  const word = said.trim().toLowerCase().replace(/[.!]$/, "");
+  return word === "yes" ? true : word === "no" ? false : undefined;
+}
+
 /** Ways people correct somebody without naming a thing: "other way up", "not like that". */
 const CORRECTIONS = [
   "upside down",

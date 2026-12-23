@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import type { OptimisticLocalStore } from "convex/browser";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../convex/_generated/api";
@@ -72,6 +72,7 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: st
   const open = useMutation(api.visits.open);
   const sign = useMutation(api.visits.sign);
   const erase = useMutation(api.visits.erase);
+  const hear = useAction(api.visits.hear);
 
   return {
     /**
@@ -83,6 +84,9 @@ export function useVisit({ token, filmKey }: Keys, resumed: boolean, picked?: st
     missing: live === null,
     tell: (step: number, asides: number, words: string, how: How) =>
       tell({ token, filmKey, job, step, asides, words, how }),
+    /** Like `tell`, but he asks the LLM Gateway first. Nothing changes on screen until it answers. */
+    hear: (step: number, asides: number, words: string, how: How, overheard = false) =>
+      hear({ token, filmKey, job, step, asides, words, how, overheard }),
     letHim: (step: number) => letHim({ token, filmKey, job, step }),
     next: (step: number) => next({ token, step }),
     open: () => open({ token, filmKey, job }),

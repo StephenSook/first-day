@@ -466,6 +466,92 @@ test("speech leaves words somebody typed in the box alone", () => {
   act(() => ears.heard!.onSentence("The flour goes in the bowl."));
   expect(box.value).toBe("In the bowl, not on your head");
   expect(write.mock.calls.length).toBe(sent);
+  expect(ask).not.toHaveBeenCalled();
+});
+
+describe("when his word lists miss a sentence", () => {
+  const breadVisit = () => {
+    keepJob(keys, bread.slug);
+    get.mockImplementation((token) => (token === keys.token ? visit(bread.slug) : null));
+    render(<App />);
+    return screen.getByLabelText<HTMLInputElement>("What did he get wrong?");
+  };
+  const later = () => {
+    let answer!: (became: string) => void;
+    ask.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    return (became: string) => act(async () => answer(became));
+  };
+
+  test("a sentence his lists catch goes straight to him, and the gateway is not asked", () => {
+    write.mockResolvedValue(null);
+    breadVisit();
+    fireEvent.click(button(bread.steps[0].taps[0]));
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ words: bread.steps[0].taps[0] }));
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  test("a typed one goes to the gateway, and nobody can send again until it answers", async () => {
+    const answer = later();
+    const box = breadVisit();
+    fireEvent.change(box, { target: { value: "A bit lower, love." } });
+    fireEvent.click(button("Tell him"));
+    expect(ask).toHaveBeenCalledWith({
+      ...keys,
+      job: bread.slug,
+      step: 0,
+      asides: 0,
+      words: "A bit lower, love.",
+      how: "typed",
+      overheard: false,
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(button("Tell him").hasAttribute("disabled")).toBe(true);
+    await answer("asked");
+    expect(button("Tell him").hasAttribute("disabled")).toBe(false);
+  });
+
+  test("a spoken one waits in the box while he decides, and stays there if it isn't for him", async () => {
+    const answer = later();
+    const box = breadVisit();
+    act(() => ears.heard!.onSentence("Lovely day for it"));
+    expect(box.value).toBe("Lovely day for it");
+    expect(ask).toHaveBeenCalledWith(
+      expect.objectContaining({ words: "Lovely day for it", how: "spoken", overheard: true }),
+    );
+    // Somebody can still type or talk while he decides.
+    expect(button("Tell him").hasAttribute("disabled")).toBe(false);
+    await answer("waits");
+    expect(box.value).toBe("Lovely day for it");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test("a spoken correction leaves the box once he writes it down", async () => {
+    const answer = later();
+    const box = breadVisit();
+    act(() => ears.heard!.onSentence("A bit lower, love."));
+    await answer("acted");
+    expect(box.value).toBe("");
+  });
+
+  test("words another screen beat to him go back in the box", async () => {
+    const answer = later();
+    const box = breadVisit();
+    fireEvent.change(box, { target: { value: "A bit lower, love." } });
+    fireEvent.click(button("Tell him"));
+    expect(box.value).toBe("");
+    await answer(null as never);
+    expect(box.value).toBe("A bit lower, love.");
+  });
+
+  test("words that don't reach him go back in the box", async () => {
+    ask.mockRejectedValue(new Error("offline"));
+    const box = breadVisit();
+    fireEvent.change(box, { target: { value: "A bit lower, love." } });
+    fireEvent.click(button("Tell him"));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(box.value).toBe("A bit lower, love.");
+    expect(button("Tell him").hasAttribute("disabled")).toBe(false);
+  });
 });
 
 test("Text it to my iPhone waits until the server has the finished visit", () => {

@@ -208,7 +208,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "say\\(heard, \"spoken\"\\)"
+        "pattern": "hear\\(step, asides, words, \"spoken\", true\\)"
       },
       {
         "file": "convex/schema.ts",
@@ -525,7 +525,7 @@
   },
   {
     "id": "listening-rules",
-    "text": "| Deciding if a sentence is about his mistake              | `convex/listen.ts`, plain rules that run in the browser too                         |",
+    "text": "| Deciding if a sentence is about his mistake | `convex/listen.ts`, plain rules that run in the browser too, and claude-haiku-4-5 on AssemblyAI's LLM Gateway when they miss (`convex/visits.ts`) |",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -541,12 +541,16 @@
         "pattern": "return pointsAt\\(step, text\\);"
       },
       {
-        "file": "convex/visits.ts",
-        "pattern": "landsOn\\(steps\\[step\\], said\\)"
-      },
-      {
         "file": "src/useVisit.ts",
         "pattern": "landsOn\\(jobNamed\\(now\\.job\\)\\.steps\\[args\\.step\\], words\\)"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "await write\\(ctx, said, landsOn\\);"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "now\\?\\.ask \\? await askGateway\\(ctx, now\\.task, now\\.step, words\\)"
       }
     ]
   },
@@ -900,7 +904,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -935,7 +943,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -2199,7 +2211,7 @@
       },
       {
         "file": "src/App.tsx",
-        "pattern": "say\\(heard, \"spoken\"\\)"
+        "pattern": "hear\\(step, asides, words, \"spoken\", true\\)"
       },
       {
         "file": "convex/schema.ts",
@@ -3420,7 +3432,7 @@
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "ready=\\{!right\\}"
+        "pattern": "ready=\\{!right && !thinking\\}"
       },
       {
         "file": "src/Tell.tsx",
@@ -3541,7 +3553,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -3611,7 +3627,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       }
     ]
   },
@@ -3622,7 +3642,11 @@
     "evidence": [
       {
         "file": "convex/visits.ts",
-        "pattern": "throw new ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "src/App.tsx",
@@ -4137,7 +4161,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "visit\\.asides\\s+>=\\s+ASIDES_BEFORE_HE_WORKS_IT_OUT\\s+\\|\\|\\s+landsOn"
+        "pattern": "visit\\.asides\\s+>=\\s+ASIDES_BEFORE_HE_WORKS_IT_OUT\\s+\\|\\|\\s+acts\\(steps\\[step\\], said\\)"
       },
       {
         "file": "convex/visits.ts",
@@ -4277,16 +4301,20 @@
   },
   {
     "id": "spoken-waits",
-    "text": "A spoken sentence he can't place waits in the box until somebody sends it.",
+    "text": "A spoken sentence that isn't taken for a correction waits in the box until somebody sends it.",
     "docs": ["README.md"],
     "evidence": [
       {
         "file": "src/App.tsx",
-        "pattern": "if \\(landsOn\\(current, heard\\)\\) say\\(heard, \"spoken\"\\);"
+        "pattern": "setWords\\(heard\\);\\s+overhear\\(heard\\);"
       },
       {
         "file": "src/App.tsx",
-        "pattern": "else setWords\\(heard\\);"
+        "pattern": "if \\(became !== \"acted\"\\) quiet\\(\\);"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "if \\(overheard && now && !\\(sure \\?\\? landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)\\) return \"waits\";"
       }
     ]
   },
@@ -4960,6 +4988,251 @@
       {
         "file": "convex/crons.ts",
         "pattern": "internal\\.work\\.sweep"
+      }
+    ]
+  },
+  {
+    "id": "hear-readme-ask",
+    "text": "When his word lists miss a sentence, he asks claude-haiku-4-5 on AssemblyAI's LLM Gateway if it corrects him.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/listen.ts",
+        "pattern": "HEARING_MODEL = \"claude-haiku-4-5-20251001\""
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "llm-gateway\\.assemblyai\\.com/v1/chat/completions"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "overheard \\|\\|\\s+\\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)"
+      }
+    ]
+  },
+  {
+    "id": "hear-readme-sent",
+    "text": "For a sentence somebody sends, the lists and the gateway together act on 418 of 420 corrections, against 342 with the lists alone.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[418, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[342, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "expect\\(await sha256\\(questions\\)\\)\\.toBe\\(asked\\.questions_sha256\\)"
+      }
+    ]
+  },
+  {
+    "id": "hear-readme-chat",
+    "text": "A sentence the microphone overhears goes by the gateway alone: it writes down 414 of 420 corrections, and in 330 tests of chat the gateway took none for a correction, against 24 for the lists",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[414, 420, 0, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[342, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "return \"waits\";"
+      }
+    ]
+  },
+  {
+    "id": "hear-readme-fallback",
+    "text": "When it doesn't answer within 2.5 seconds, or a limit is reached, the lists decide, so chat they mistake for a correction can then go in his notebook.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const HEARING_MS = 2500;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "signal: AbortSignal\\.timeout\\(HEARING_MS\\)"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearing: \\{ kind: \\\"token bucket\\\", rate: 20, period: MINUTE, capacity: 20 \\}"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingAll: \\{ kind: \\\"fixed window\\\", rate: 3000, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "sure \\?\\? landsOn"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingCaller: \\{ kind: \"fixed window\", rate: 300, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "\\(await limiter\\.limit\\(ctx, \"hearingCaller\", \\{ key: group \\}\\)\\)\\.ok"
+      }
+    ]
+  },
+  {
+    "id": "hear-readme-privacy",
+    "text": "Sentences said or typed to him can go to AssemblyAI's LLM Gateway, which answers yes or no. The backend keeps none of them, except what goes in his notebook.",
+    "docs": ["README.md"],
+    "evidence": [
+      {
+        "file": "convex/listen.ts",
+        "pattern": "Answer with one word: yes or no\\."
+      },
+      {
+        "file": "convex/listen.ts",
+        "pattern": "max_tokens: 3"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "return \"waits\";"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "ctx\\.db\\.insert\\(\"notes\", \\{ visitId: visit\\._id, step, words: said, how, acted \\}\\)"
+      }
+    ]
+  },
+  {
+    "id": "hear-made",
+    "text": "he acts on 418 of 420 corrections somebody sends, against 342 with the lists alone. For talk the microphone overhears, the gateway took none of 330 tests of chat for a correction, where the lists took 24.",
+    "docs": ["src/Made.tsx"],
+    "evidence": [
+      {
+        "file": "convex/listen.ts",
+        "pattern": "HEARING_MODEL = \"claude-haiku-4-5-20251001\""
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[418, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[342, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[414, 420, 0, 330\\]\\)"
+      }
+    ]
+  },
+  {
+    "id": "hear-made-fallback",
+    "text": "When it can&apos;t answer, the lists decide.",
+    "docs": ["src/Made.tsx"],
+    "evidence": [
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const HEARING_MS = 2500;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "signal: AbortSignal\\.timeout\\(HEARING_MS\\)"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearing: \\{ kind: \\\"token bucket\\\", rate: 20, period: MINUTE, capacity: 20 \\}"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingAll: \\{ kind: \\\"fixed window\\\", rate: 3000, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "sure \\?\\? landsOn"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingCaller: \\{ kind: \"fixed window\", rate: 300, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "\\(await limiter\\.limit\\(ctx, \"hearingCaller\", \\{ key: group \\}\\)\\)\\.ok"
+      }
+    ]
+  },
+  {
+    "id": "hear-consent",
+    "text": "and its LLM Gateway works out which words are meant for him.",
+    "docs": ["src/Tell.tsx"],
+    "evidence": [
+      {
+        "file": "src/App.tsx",
+        "pattern": "hear\\(step, asides, words, \"spoken\", true\\)"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "llm-gateway\\.assemblyai\\.com/v1/chat/completions"
+      }
+    ]
+  },
+  {
+    "id": "hear-about",
+    "text": "What you say or type to him can go to the LLM Gateway too, to tell a correction from chat.",
+    "docs": ["src/App.tsx"],
+    "evidence": [
+      {
+        "file": "convex/visits.ts",
+        "pattern": "llm-gateway\\.assemblyai\\.com/v1/chat/completions"
+      },
+      {
+        "file": "src/useVisit.ts",
+        "pattern": "useAction\\(api\\.visits\\.hear\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-hear-partner",
+    "text": "and claude-haiku-4-5 on it saying if a sentence his word lists miss corrects him (`convex/listen.ts`)",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "convex/listen.ts",
+        "pattern": "HEARING_MODEL = \"claude-haiku-4-5-20251001\""
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "llm-gateway\\.assemblyai\\.com/v1/chat/completions"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "overheard \\|\\|\\s+\\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)"
+      }
+    ]
+  },
+  {
+    "id": "hack-hear-log",
+    "text": "Sent: 418 of 420 held-out corrections, against 342 for the lists. Overheard: 414 of 420, and none of 330 chat tests against 24 for the lists",
+    "docs": ["hackathon.md"],
+    "evidence": [
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[418, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[342, 420, 24, 330\\]\\)"
+      },
+      {
+        "file": "tests/convex/hearing.test.ts",
+        "pattern": "toEqual\\(\\[414, 420, 0, 330\\]\\)"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "return \"waits\";"
       }
     ]
   }
