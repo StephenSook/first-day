@@ -52,6 +52,24 @@ describe("a visit", () => {
     expect((await film())?.notes.map((n) => n.words)).toEqual(garden.steps.map((s) => s.taps[0]));
   });
 
+  test("the film link carries the one line a step it shows, never the room's other sentences", async () => {
+    const { say, next, get, film } = start();
+    // Chat on the first step goes in his notebook as an aside, then a correction puts him right.
+    await say(0, "I like your apron");
+    await say(0, garden.steps[0].taps[0], 1);
+    await next(0);
+    for (const [step, { taps }] of garden.steps.entries()) {
+      if (step === 0) continue;
+      await say(step, taps[0]);
+      await next(step);
+    }
+    expect(await get()).toMatchObject({ phase: "done" });
+    expect((await get())?.notes).toHaveLength(garden.steps.length + 1);
+    const notes = (await film())?.notes ?? [];
+    expect(notes.map((n) => n.words)).toEqual(garden.steps.map((s) => s.taps[0]));
+    expect(JSON.stringify(notes)).not.toContain("apron");
+  });
+
   test("writes down a sentence that is not about the mistake, and asks once", async () => {
     const { say, get } = start();
     await say(0, "I like your apron");
@@ -386,7 +404,8 @@ describe("the job", () => {
       words: "That's your coffee",
       how: "tapped",
     });
-    expect(await get()).toMatchObject({ job: "fence", phase: "right" });
+    // The tell answered the garden, which this visit never asked, so it changes nothing.
+    expect(await get()).toMatchObject({ job: "fence", phase: "wrong", asides: 0, notes: [] });
   });
 
   test("an old visit from before there was a choice is still the garden", async () => {

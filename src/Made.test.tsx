@@ -19,7 +19,7 @@ test("says how a typed job is made before its counts arrive, so the numbers unde
   const counts = lead.querySelector("span")!;
   expect(counts.style.visibility).toBe("hidden");
 
-  tally.mockReturnValue({ jobs: 3, ready: 2, dollars: 5.54 });
+  tally.mockReturnValue({ jobs: 3, made: 2, dollars: 5.54 });
   page.rerender(<MadePage />);
   expect(screen.getByText(/The one exception is a job a family types in/)).toBe(lead);
   expect(lead.textContent).toContain(

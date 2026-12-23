@@ -170,8 +170,42 @@ describe("a sentence somebody sends that his word lists miss", () => {
       await t.mutation(api.visits.open, { ...visit, job: "bread" });
       return says("yes")();
     };
-    expect(await hear(MISSED)).toBe("asked");
-    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, asides: 1 });
+    // The garden sentence is about a job no screen shows any more, so it is not written at all.
+    expect(await hear(MISSED)).toBeNull();
+    expect(await get()).toMatchObject({
+      job: "bread",
+      phase: "wrong",
+      step: 0,
+      asides: 0,
+      notes: [],
+    });
+  });
+
+  test("letting him try from a screen still on the garden doesn't move another job on", async () => {
+    const { t, visit, get } = start();
+    await t.mutation(api.visits.open, { ...visit, job: "bread" });
+    await t.mutation(api.visits.letHim, { ...visit, job: "garden", step: 0 });
+    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, notes: [] });
+  });
+
+  test("a tell from a screen still on the garden doesn't land in another job's notebook", async () => {
+    const { t, visit, get } = start();
+    await t.mutation(api.visits.open, { ...visit, job: "bread" });
+    await t.mutation(api.visits.tell, {
+      ...visit,
+      job: "garden",
+      step: 0,
+      asides: 0,
+      words: dig.taps[0],
+      how: "tapped",
+    });
+    expect(await get()).toMatchObject({
+      job: "bread",
+      phase: "wrong",
+      step: 0,
+      asides: 0,
+      notes: [],
+    });
   });
 
   test("with no key he asks nobody and goes by his word lists", async () => {

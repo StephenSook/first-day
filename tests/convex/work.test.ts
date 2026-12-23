@@ -5,12 +5,13 @@ import { api, internal } from "../../convex/_generated/api";
 import { planFor } from "../../convex/hedra";
 import type { LookSpec } from "../../convex/hedraSpecs";
 import { POLL_MS, RETRY_MS } from "../../convex/hedra";
-import { KEEP_MADE_DAYS, MAX_MS, STALL_MS, WATCH_MS, WRITE_MS } from "../../convex/work";
-import { EXAMPLE } from "../../convex/workSpec";
+import { ASKS_MAX, KEEP_MADE_DAYS, MAX_MS, STALL_MS, WATCH_MS, WRITE_MS } from "../../convex/work";
+import { EXAMPLE, MADE_ITEMS } from "../../convex/workSpec";
 import schema from "../../convex/schema";
 import { modules } from "./test.setup";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const GATEWAY = "https://llm-gateway.assemblyai.com/v1/chat/completions";
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -30,9 +31,13 @@ type T = ReturnType<typeof start>;
 const written = (content: unknown) =>
   Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] });
 
+/** The calls of family number n, from an address of their own. */
+const from = (t: T, n: number) => t.withRequestMetadata({ ip: `198.51.100.${n}` });
+
 /** Asks for a job and lets the stubbed writer answer with the garden example. */
 async function asked(t: T, n = 1, reply: Response = written(EXAMPLE)) {
-  const slug = await t.mutation(api.work.start, {
+  // Each family asks from its own address: one group of callers gets one job a day.
+  const slug = await from(t, n).mutation(api.work.start, {
     token: keys(n).token,
     words: "planting a sunflower",
   });
@@ -109,8 +114,8 @@ describe("the door to a job of their own", () => {
   test("shuts after the number a day, and holds every unfinished job against the cap", async () => {
     vi.stubEnv("HEDRA_MADE_PER_DAY", "2");
     const t = start();
-    await t.mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
-    await t.mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
+    await from(t, 1).mutation(api.work.start, { token: keys(1).token, words: "fixing a bike" });
+    await from(t, 2).mutation(api.work.start, { token: keys(2).token, words: "baking bread" });
     expect(await t.query(api.work.open, {})).toBe(false);
     vi.stubEnv("HEDRA_MADE_PER_DAY", "9");
     vi.stubEnv("HEDRA_CAP_USD", "10");
@@ -316,10 +321,13 @@ describe("the door to a job of their own", () => {
     await expect(
       t.mutation(api.work.start, { token: "short", words: "fixing a bike" }),
     ).rejects.toThrow("not complete");
-    await t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" });
+    // One group of callers gets one job a day, so nobody can use up everybody's day.
     await expect(
-      t.mutation(api.work.start, { token: keys(4).token, words: "mending socks" }),
-    ).rejects.toThrow();
+      t.mutation(api.work.start, { token: keys(3).token, words: "laying bricks" }),
+    ).rejects.toThrow(/RateLimited/);
+    await t
+      .withRequestMetadata({ ip: "198.51.100.9" })
+      .mutation(api.work.start, { token: keys(4).token, words: "mending socks" });
   });
 });
 
@@ -343,6 +351,7 @@ describe("writing the steps", () => {
       done: 0,
       total: 21,
       reason: undefined,
+      retry: false,
     });
   });
 
@@ -363,7 +372,6 @@ describe("writing the steps", () => {
     await t.action(internal.work.write, { slug });
     expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason, words: "" });
   });
-
   test("never calls the Gateway without a key", async () => {
     const t = start();
     const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
@@ -416,6 +424,176 @@ describe("writing the steps", () => {
   });
 });
 
+describe("a job the writer turned down", () => {
+  const turnDown = async (t: T, slug: string, reply = written({ ...EXAMPLE, fits: false })) => {
+    fetchMock.mockResolvedValueOnce(reply);
+    await t.action(internal.work.write, { slug });
+  };
+
+  test.each([
+    ["not a job", written({ ...EXAMPLE, fits: false })],
+    ["busy", new Response(null, { status: 503 })],
+  ])("(%s) gives its place in the day to the next one the visit names", async (reason, reply) => {
+    vi.stubEnv("HEDRA_MADE_PER_DAY", "1");
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first, reply);
+    expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      slug: first,
+      retry: true,
+    });
+    // It still holds the day's one place, so no other visit takes it.
+    expect(await t.query(api.work.open, {})).toBe(false);
+    // The same visit names another, from the same group of callers, and it starts.
+    const second = await t.mutation(api.work.start, {
+      token: keys().token,
+      words: "laying bricks",
+    });
+    expect(second).not.toBe(first);
+    expect(await rowOf(t, first)).toBeNull();
+    expect(await rowOf(t, second)).toMatchObject({ status: "writing", asks: 2 });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      slug: second,
+      status: "writing",
+    });
+    expect(await t.query(api.work.open, {})).toBe(false);
+    // The first one's stall timer finds nothing and leaves the new one alone.
+    await t.mutation(internal.work.stall, { slug: first });
+    expect(await rowOf(t, second)).toMatchObject({ status: "writing" });
+  });
+
+  test("is not a second job of the day for the group of callers", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    await t.mutation(api.work.start, { token: keys(1).token, words: "laying bricks" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
+  });
+
+  test(`can be named again until the visit has named ${ASKS_MAX} in all`, async () => {
+    const t = start();
+    let slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    for (let named = 2; named <= ASKS_MAX; named++) {
+      await turnDown(t, slug);
+      slug = await t.mutation(api.work.start, { token: keys().token, words: `job ${named}` });
+      expect(await rowOf(t, slug)).toMatchObject({ status: "writing", asks: named });
+    }
+    await turnDown(t, slug);
+    // The door is open, so the visit's own count is what refuses it, and the screen knows.
+    expect(await t.query(api.work.open, {})).toBe(true);
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      retry: false,
+    });
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "one more" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed" });
+  });
+
+  test("named on a later day is a new job of the day for the group of callers", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    vi.setSystemTime(Date.now() + 2 * DAY);
+    // A visit kept from an earlier day uses the home's one job of the new day.
+    await t.mutation(api.work.start, { token: keys(1).token, words: "laying bricks" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
+  });
+
+  test("stays when the cap leaves no room for the next one", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first);
+    vi.stubEnv("HEDRA_CAP_USD", "3");
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "laying bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, first)).toMatchObject({ status: "failed", reason: "not a job" });
+  });
+
+  test("a chain of jobs named over is free only within a day of the first one's charge", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys(1).token, words: "a job" });
+    await turnDown(t, first);
+    vi.setSystemTime(Date.now() + 23 * HOUR);
+    const second = await t.mutation(api.work.start, { token: keys(1).token, words: "job 2" });
+    await turnDown(t, second);
+    vi.setSystemTime(Date.now() + 2 * HOUR);
+    // A day has passed since the home was charged, so this one is the home's job of the new day.
+    await t.mutation(api.work.start, { token: keys(1).token, words: "job 3" });
+    await expect(
+      t.mutation(api.work.start, { token: keys(2).token, words: "mending socks" }),
+    ).rejects.toThrow(/RateLimited/);
+  });
+
+  test("a job that reached Hedra is never named over, even once it failed", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await t.mutation(internal.work.failed, { slug, reason: "busy" });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      status: "failed",
+      retry: false,
+    });
+    await expect(
+      from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a failed job with written steps is never named over, even with no advancedAt", async () => {
+    // Rows from before advancedAt existed could reach Hedra without it.
+    const t = start();
+    const slug = await asked(t);
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("madeJobs")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique();
+      await ctx.db.patch("madeJobs", row!._id, {
+        status: "failed",
+        reason: "busy",
+        advancedAt: undefined,
+      });
+    });
+    await expect(
+      from(t, 1).mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+    expect(await rowOf(t, slug)).toMatchObject({ status: "failed", reason: "busy" });
+  });
+
+  test("a failed job the pictures started is never named over, even with no steps kept", async () => {
+    const t = start();
+    const slug = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, slug);
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("madeJobs")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique();
+      await ctx.db.patch("madeJobs", row!._id, { advancedAt: Date.now() });
+    });
+    expect(await t.query(api.work.status, { token: keys().token })).toMatchObject({
+      retry: false,
+    });
+    await expect(
+      t.mutation(api.work.start, { token: keys().token, words: "bricks" }),
+    ).rejects.toThrow("He can't learn a new job today.");
+  });
+
+  test("counts on /made as each job the visit named", async () => {
+    const t = start();
+    const first = await t.mutation(api.work.start, { token: keys().token, words: "a job" });
+    await turnDown(t, first);
+    await t.mutation(api.work.start, { token: keys().token, words: "laying bricks" });
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 2, made: 0, dollars: 0 });
+  });
+});
+
 describe("a visit with their job", () => {
   test("cannot start until every picture and clip is made", async () => {
     const t = start();
@@ -459,6 +637,74 @@ describe("a visit with their job", () => {
       await t.mutation(api.visits.next, { token: visit.token, step });
     }
     expect(await t.query(api.visits.film, { filmKey: visit.filmKey })).toMatchObject({ job: slug });
+  });
+});
+
+describe("the totals on how he was made", () => {
+  test("a job counts as made once all its pictures and clips came back, erased or not", async () => {
+    const t = start();
+    const erased = await asked(t, 1);
+    await madeAll(t, erased);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    const ready = await asked(t, 2);
+    const names = await madeAll(t, ready);
+    expect(names).toHaveLength(MADE_ITEMS);
+    const two = start();
+    const half = await asked(two, 3);
+    const planned = await madeAll(two, half);
+    // Erased with only some of its items back, it was asked for and charged, never made.
+    await two.run(async (ctx) => {
+      for (const name of planned.slice(5)) {
+        const row = await ctx.db
+          .query("hedraJobs")
+          .withIndex("by_name", (q) => q.eq("name", name))
+          .unique();
+        await ctx.db.delete("hedraJobs", row!._id);
+      }
+    });
+    await two.mutation(api.visits.erase, { token: keys(3).token });
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 2, made: 2, dollars: 2.1 });
+    expect(await two.query(api.work.tally, {})).toEqual({ jobs: 1, made: 0, dollars: 0.25 });
+  });
+
+  test("a made job still counts after the nightly sweep takes its row", async () => {
+    const t = start();
+    const slug = await asked(t);
+    await madeAll(t, slug);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    vi.setSystemTime(Date.now() + (KEEP_MADE_DAYS + 1) * DAY);
+    await t.mutation(internal.work.sweep, {});
+    expect(await rowOf(t, slug)).toBeNull();
+    expect(await t.query(api.work.tally, {})).toEqual({ jobs: 1, made: 1, dollars: 1.05 });
+  });
+
+  test("a redone item's first try and a name with no slash never make up a missing item", async () => {
+    const t = start();
+    const slug = await asked(t);
+    const [missing, ...kept] = await madeAll(t, slug);
+    const extra = (name: string) =>
+      t.run(async (ctx) => {
+        await ctx.db.insert("hedraJobs", {
+          name,
+          model: "nano-banana-3",
+          input: "{}",
+          estimate: 0.05,
+          cost: 0.05,
+          idem: name,
+          status: "done",
+        });
+      });
+    await t.run(async (ctx) => {
+      const row = await ctx.db
+        .query("hedraJobs")
+        .withIndex("by_name", (q) => q.eq("name", missing))
+        .unique();
+      await ctx.db.delete("hedraJobs", row!._id);
+    });
+    await extra(`${kept[0]}-old-1`);
+    await extra(`${slug}x`);
+    await t.mutation(api.visits.erase, { token: keys(1).token });
+    expect(await t.query(api.work.tally, {})).toMatchObject({ jobs: 1, made: 0 });
   });
 });
 

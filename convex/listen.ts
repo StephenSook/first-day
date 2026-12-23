@@ -177,6 +177,9 @@ const pointsAt = (step: Step, text: string) =>
  */
 export function landsOn(step: Step, words: string): boolean {
   const text = plain(words);
+  // A tap is the step's own answer. A family's job gets its taps from the writer, and its word
+  // lists may not catch them, so a whole tap always counts.
+  if (step.taps.some((tap) => plain(tap) === text)) return true;
   if (PLAINLY_WRONG.some((phrase) => phrase.test(text))) return true;
   if (CHAT.some((chat) => chat.test(text))) return false;
   const room = ROOM.filter((thing) => !pointsAt(step, thing));

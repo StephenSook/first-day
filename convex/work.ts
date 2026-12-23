@@ -15,7 +15,7 @@ import { callerGroup } from "./caller";
 import { capRoom, MAX_TRIES, planFor, POLL_MS, RETRY_MS } from "./hedra";
 import type { LookSpec } from "./hedraSpecs";
 import { limiter } from "./limits";
-import { askFrom, checkMade, Refused, writerRequest } from "./workSpec";
+import { askFrom, checkMade, MADE_ITEMS, Refused, writerRequest } from "./workSpec";
 import { failMade, hashOf, madeOf, madeRow, ownedBy, replaced, wasErased } from "./workStore";
 import { ERASED } from "./text";
 import { reportFailure } from "./report";
@@ -152,9 +152,33 @@ export const open = query({
   handler: async (ctx) => (await door(ctx, Date.now())).open,
 });
 
+/** How many jobs a visit may name in all, when the writer turns the earlier ones down. */
+export const ASKS_MAX = 3;
+
+/**
+ * Whether a visit may name a new job in place of this one: the writer turned it down, so nothing
+ * of it reached Hedra (only work.written sets spec and advancedAt, and it starts the pictures),
+ * and the visit has asks left. Checking both fields keeps a row from before advancedAt existed,
+ * which may have reached Hedra, from being named over.
+ */
+export function nameAgain(row: Doc<"madeJobs"> | null) {
+  return (
+    row?.status === "failed" &&
+    row.spec === undefined &&
+    row.advancedAt === undefined &&
+    (row.asks ?? 1) < ASKS_MAX
+  );
+}
+
 /**
  * Starts a job of their own. The visit's key owns it, so the visit's "Erase all of it" also
  * erases the job, its steps and its pictures. Only a hash of the key is kept with it.
+ *
+ * A job the writer turned down (or could not write) never reached Hedra, so "Try another job"
+ * names a new one in its place, on the same keys. Within a day of the old one it takes the old
+ * one's place in the day and is not a second job of the day for the group of callers; later, it
+ * is a new job of the day like any other. A job that reached Hedra stays, and so does the last
+ * one a visit may name.
  */
 export const start = mutation({
   args: { token: v.string(), words: v.string() },
@@ -164,12 +188,25 @@ export const start = mutation({
     // An erased visit's key starts nothing, so erasing is the end of what it asked for.
     if (await wasErased(ctx, token)) throw new ConvexError(ERASED);
     const mine = await ownedBy(ctx, token);
-    if (mine) return mine.slug;
+    if (mine && !nameAgain(mine)) {
+      // A second tab pressing Teach him at the same time gets the job the first one started.
+      if (mine.status !== "failed") return mine.slug;
+      throw new ConvexError("He can't learn a new job today.");
+    }
     const ask = askFrom(words);
     if (!ask) throw new ConvexError("Name the job in a few words, like fixing a bike.");
-    if (!(await door(ctx, Date.now())).open)
-      throw new ConvexError("He can't learn a new job today.");
-    await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
+    const asks = (mine?.asks ?? 1) + (mine ? 1 : 0);
+    const now = Date.now();
+    // Nothing of a turned-down job is on Hedra or in storage, and its words are already gone. If
+    // the door is shut, the mutation fails and the old row stays as it was.
+    if (mine) await ctx.db.delete("madeJobs", mine._id);
+    if (!(await door(ctx, now)).open) throw new ConvexError("He can't learn a new job today.");
+    // A job named within a day of the charge for the first one it replaces takes that one's place
+    // in the day. Past that, a visit kept from an earlier day, or a chain of jobs named over, is
+    // no way around one job a day for each home: the charge time carries down the chain.
+    const charged = mine ? (mine.chargedAt ?? mine.at) : undefined;
+    const free = charged !== undefined && charged > now - DAY;
+    if (!free) await limiter.limit(ctx, "madeJob", { key: await callerGroup(ctx), throws: true });
     const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const random = Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => letters[b % 64]);
     const slug = `made-${random.join("")}`;
@@ -178,7 +215,8 @@ export const start = mutation({
       owner: await hashOf(token),
       words: ask,
       status: "writing",
-      at: Date.now(),
+      at: now,
+      ...(mine ? { asks, chargedAt: free ? charged : now } : {}),
     });
     await ctx.scheduler.runAfter(0, internal.work.write, { slug });
     await ctx.scheduler.runAfter(WATCH_MS, internal.work.stall, { slug });
@@ -205,6 +243,8 @@ export const status = query({
       done: v.number(),
       total: v.number(),
       reason: v.optional(v.string()),
+      /** Whether the visit can name another job in this one's place. */
+      retry: v.boolean(),
     }),
   ),
   handler: async (ctx, { token }) => {
@@ -222,7 +262,7 @@ export const status = query({
       if (job?.status === "done") done++;
     }
     const { slug, status, reason } = row;
-    return { slug, status, title, done, total: names.length, reason };
+    return { slug, status, title, done, total: names.length, reason, retry: nameAgain(row) };
   },
 });
 
@@ -558,19 +598,36 @@ export const sweepFiles = internalMutation({
 /** Made jobs and what Hedra charged for them, for /made. No words, titles or links. */
 export const tally = query({
   args: {},
-  returns: v.object({ jobs: v.number(), ready: v.number(), dollars: v.number() }),
+  returns: v.object({ jobs: v.number(), made: v.number(), dollars: v.number() }),
   handler: async (ctx) => {
-    // Erased jobs count: they were asked for and paid for.
+    // Erased jobs count: they were asked for and paid for. The dollar cap keeps these far under
+    // the limits: the first typed job cost $2.77 and left 21 Hedra rows (docs/first-typed-job.json).
     const rows = await ctx.db.query("madeJobs").take(500);
     const charged = await ctx.db
       .query("hedraJobs")
       .withIndex("by_name", (q) => q.gte("name", "made-").lt("name", "made."))
       .take(5000);
     const dollars = charged.reduce((sum, job) => sum + (job.cost ?? 0), 0);
-    return {
-      jobs: rows.length,
-      ready: rows.filter((row) => row.status === "ready").length,
-      dollars: Math.round(dollars * 100) / 100,
-    };
+    // Erasing keeps each Hedra row's name and status, and nothing deletes a Hedra row, so a job
+    // whose every picture and clip came back still counts as made after the family erased it and
+    // after the nightly sweep took its own row. Only the plan's own items count: a redone item's
+    // first try is kept as "<name>-old-N", and every plan name has a slash. A visit that named a
+    // new job in place of one the writer turned down asked for each of them. A turned-down job
+    // never reached Hedra, so it leaves the count with its row.
+    const asked = new Set(rows.map((row) => row.slug));
+    const namedOver = rows.reduce((sum, row) => sum + (row.asks ?? 1) - 1, 0);
+    const back = new Map<string, number>();
+    for (const { name, status } of charged) {
+      const cut = name.indexOf("/");
+      if (cut < 0 || /-old-\d+$/.test(name)) continue;
+      const slug = name.slice(0, cut);
+      asked.add(slug);
+      if (status === "done") back.set(slug, (back.get(slug) ?? 0) + 1);
+    }
+    const ready = new Set(rows.filter((row) => row.status === "ready").map((row) => row.slug));
+    const made = [...asked].filter(
+      (slug) => ready.has(slug) || (back.get(slug) ?? 0) >= MADE_ITEMS,
+    ).length;
+    return { jobs: asked.size + namedOver, made, dollars: Math.round(dollars * 100) / 100 };
   },
 });

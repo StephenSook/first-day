@@ -124,8 +124,7 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
         </header>
       </main>
     );
-  if (visit.now === null || job === null)
-    return <Front token={keys.token} onPick={onPick} onAnother={() => onStartAgain(keys.token)} />;
+  if (visit.now === null || job === null) return <Front token={keys.token} onPick={onPick} />;
   if (!job) return <main className="world" aria-busy="true" />;
   // Two tabs can pick different jobs for one visit. The visit keeps the first, and this screen
   // starts over from it, so no clip from the other job is left playing.
@@ -143,10 +142,10 @@ function Visiting({ keys, picked, resumed, joined, onPick, onStartAgain }: Visit
   );
 }
 
-type FrontProps = { token: string; onPick: (job: string) => void; onAnother: () => void };
+type FrontProps = { token: string; onPick: (job: string) => void };
 
 /** The first screen. Picking a job starts the visit. */
-function Front({ token, onPick, onAnother }: FrontProps) {
+function Front({ token, onPick }: FrontProps) {
   return (
     <div className="world front">
       <header>
@@ -155,7 +154,7 @@ function Front({ token, onPick, onAnother }: FrontProps) {
       </header>
       <main>
         <Choose onPick={onPick} />
-        <Teach token={token} onPick={onPick} onAnother={onAnother} />
+        <Teach token={token} onPick={onPick} />
         <About />
       </main>
     </div>

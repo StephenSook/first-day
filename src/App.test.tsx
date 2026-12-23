@@ -820,9 +820,67 @@ describe("a job of their own", () => {
     ["not a job", "He can't learn that one. Try a job done with the hands."],
     ["busy", "He couldn't learn it today."],
   ])("says kindly when it failed (%s) and lets them try another", (reason, said) => {
-    made.status.mockReturnValue({ slug, status: "failed", done: 0, total: 0, reason });
+    made.status.mockReturnValue({ slug, status: "failed", done: 0, total: 0, reason, retry: true });
     render(<App />);
     expect(screen.getByText(said)).toBeTruthy();
     expect(button("Try another job")).toBeTruthy();
+  });
+
+  test("offers no other job when the backend can't take one in its place", () => {
+    // It reached Hedra, or the visit has named all it may: a button would lead nowhere.
+    made.status.mockReturnValue({
+      slug,
+      status: "failed",
+      done: 3,
+      total: 21,
+      reason: "busy",
+      retry: false,
+    });
+    render(<App />);
+    expect(screen.getByText("He couldn't learn it today.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try another job" })).toBeNull();
+  });
+
+  test("after the last job the writer may turn down, asks for no other", () => {
+    made.status.mockReturnValue({
+      slug,
+      status: "failed",
+      done: 0,
+      total: 0,
+      reason: "not a job",
+      retry: false,
+    });
+    render(<App />);
+    expect(screen.getByText("He can't learn that one.")).toBeTruthy();
+    expect(screen.queryByText(/Try a job done with the hands/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try another job" })).toBeNull();
+  });
+
+  test("Try another job asks again on the same keys, in a box that takes the focus", async () => {
+    // The day reads as shut: the job named again keeps the turned-down one's place.
+    made.status.mockReturnValue({
+      slug,
+      status: "failed",
+      done: 0,
+      total: 0,
+      reason: "not a job",
+      retry: true,
+    });
+    const page = render(<App />);
+    const token = made.status.mock.calls.at(-1)?.[0];
+    fireEvent.click(button("Try another job"));
+    const box = screen.getByLabelText("Their job isn't here? Type it.");
+    expect(document.activeElement).toBe(box);
+    fireEvent.change(box, { target: { value: "laying bricks" } });
+    await act(async () => fireEvent.click(button("Teach him")));
+    expect(write).toHaveBeenCalledWith({ token, words: "laying bricks" });
+    // No new keys: the page still asks about the same visit's job.
+    expect(token).toEqual(expect.any(String));
+    expect(made.status).toHaveBeenLastCalledWith(token);
+    // The new job is the visit's job now, and the page shows it being written.
+    made.status.mockReturnValue({ slug: "made-new", status: "writing", done: 0, total: 0 });
+    page.rerender(<App />);
+    expect(screen.getByText("Writing his five steps.")).toBeTruthy();
+    expect(screen.queryByLabelText("Their job isn't here? Type it.")).toBeNull();
   });
 });

@@ -176,7 +176,9 @@ async function write(
   const said = tidy(words);
   if (!said) return null;
   const visit = await openVisit(ctx, { token, filmKey }, job);
-  // Two screens can answer at once. The first one counts and the second changes nothing.
+  // Two screens can answer at once. The first one counts and the second changes nothing. A
+  // screen still on another job is answering a question this visit no longer asks.
+  if (job !== undefined && visit.job !== job) return null;
   if (visit.phase !== "wrong" || visit.step !== step || visit.asides !== asides) return null;
   await limiter.limit(ctx, "tellHim", { key: visit._id, throws: true });
   const steps = (await jobOf(ctx, visit.job)).steps;
@@ -312,6 +314,8 @@ export const letHim = mutation({
   returns: v.null(),
   handler: async (ctx, { token, filmKey, step, job }) => {
     const visit = await openVisit(ctx, { token, filmKey }, job);
+    // A screen still showing another job is not answering this one, as in write.
+    if (job !== undefined && visit.job !== job) return null;
     if (visit.phase !== "wrong" || visit.step !== step) return null;
     await ctx.db.patch("visits", visit._id, { phase: "right", asides: 0, touchedAt: Date.now() });
     return null;
@@ -363,7 +367,15 @@ export const film = query({
       .withIndex("by_film", (q) => q.eq("filmKey", filmKey))
       .unique();
     if (visit?.phase !== "done") return null;
-    const notes = (await notesOf(ctx, visit)).map(noteView);
+    // The film and card show one line a step: the one that put him right, or else the last one
+    // said. The link carries only those, never the room's other sentences.
+    const all = (await notesOf(ctx, visit)).map(noteView);
+    const steps = [...new Set(all.map((note) => note.step))];
+    const notes = steps.map(
+      (step) =>
+        all.find((note) => note.step === step && note.acted) ??
+        all.findLast((note) => note.step === step)!,
+    );
     return { job: (await jobOf(ctx, visit.job)).slug, teacher: visit.teacher, notes };
   },
 });
