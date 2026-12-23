@@ -123,8 +123,7 @@ Claims about the code in this file, the README and the app's own pages are liste
 that backs them (`scripts/claims.json`), and a check fails when the words or the code change
 (`src/claims.test.ts`). A browser holding the keys of an erased visit now starts a new one before he
 says anything, and a second screen that joins early waits for the first and keeps its visit through
-reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has its own test
-(`e2e/erased.spec.ts`, `src/App.test.tsx`).
+reloads (`src/keys.ts`, `src/App.tsx`, `convex/visits.ts`). Each fix has a test (`e2e/erased.spec.ts`, `src/App.test.tsx`).
 
 ### 2026-12-22 - bb4e8e6 to fe6007e
 
@@ -150,14 +149,14 @@ On a real iPhone in Safari, on the live site: a whole sunflower visit, upright a
 where a spoken line landed in his notebook word for word and Stop listening turned the microphone
 off; and a VoiceOver pass, which read the notebook button as one run-together word, now fixed with a
 test (`src/Notebook.tsx`, `src/App.test.tsx`). Texting the code from that phone brought the film link
-back in about 5.3 seconds. Then Codex and Gemini read the whole repo, and our fixes after it, over
-three rounds: 16 fixes, each with its own test.
+back in about 5.3 seconds. Codex and Gemini then reviewed the whole repo over three rounds: 16 fixes,
+each with a test.
 
 ### 2026-12-22 - 6795349 to 6a15eb9
 
 A Claude agent new to the app walked a whole visit at phone size. Fixed from it, each with a test:
 a long typed line no longer runs onto his head in the film (`src/Film.tsx`), and Erase all of it
-asks once (`src/EraseAll.tsx`). A laptop still then showed the film's title over the card's edge. Fixed too.
+asks once (`src/EraseAll.tsx`). On a laptop the film's title no longer covers the card's edge.
 
 ### 2026-12-22 - 560a2b2 to 69dc5f8
 
@@ -165,9 +164,10 @@ A family can type their parent's own job. The LLM Gateway writes his five steps,
 them while they wait (`convex/work.ts`, `convex/hedra.ts`, `src/Teach.tsx`). Only the browser that
 typed it can play it (`convex/workStore.ts`). The first live one, fixing a bike chain: all 21
 were drawn 4.1 minutes after the first was sent, and Hedra charged $2.77 (`docs/first-typed-job.json`).
-A Hedra picture made the day before was gone, so a job starts from words.
+Hedra pictures expire within a day, so a job starts from words.
 
-### 2026-12-23 - a16403d
+### 2026-12-23 - a16403d to faf1552
 
-A typed job restarts a Hedra poll or step that stopped, ends at once on a Hedra answer that
-will repeat, and tells Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`).
+A typed job restarts a Hedra step that stopped, ends at once on an answer that will repeat, and
+tells Sentry when Hedra fails (`convex/work.ts`, `convex/hedra.ts`). Its box holds still as the
+page loads (`src/Teach.tsx`).

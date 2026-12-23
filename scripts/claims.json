@@ -4747,7 +4747,7 @@
   },
   {
     "id": "hack-walk-title-edge",
-    "text": "A laptop still then showed the film's title over the card's edge. Fixed too.",
+    "text": "On a laptop the film's title no longer covers the card's edge.",
     "docs": ["hackathon.md"],
     "evidence": [
       {
