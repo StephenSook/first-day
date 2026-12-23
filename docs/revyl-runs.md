@@ -2,7 +2,8 @@
 
 Revyl walks a whole garden visit on the live site, https://wary-mule-300.convex.site, on its cloud
 devices: pick the sunflower job, correct all five mistakes with one tap each, see the film and the
-card, then start again. Nothing is typed, spoken or sent, so a run leaves no words anywhere.
+card, then start again. Nothing is typed or spoken. Each run leaves the visit it walked, with the
+five tapped answers in its notebook, until the nightly erase about 30 days later.
 
 The test is `.revyl/tests/first-day-garden-visit.yaml` (11 steps). It is saved in Revyl as
 "First Day garden visit", on the Web app that `.revyl/config.yaml` names.

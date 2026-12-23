@@ -531,8 +531,7 @@ async function forget(ctx: MutationCtx, row: Doc<"madeJobs">) {
   });
 }
 
-/** Erases the job a visit key asked for, with everything made for it. */
-/** Erases the job this key asked for, if any. Returns whether there was one. */
+/** Erases the job this key asked for, with everything made for it, if any. Returns whether there was one. */
 export async function forgetOwnedBy(ctx: MutationCtx, token: string) {
   const row = await ownedBy(ctx, token);
   if (row) await forget(ctx, row);

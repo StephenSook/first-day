@@ -487,8 +487,9 @@ function About() {
       <p>
         The drawings were made with Hedra and his voice with AssemblyAI. Both are AI. A job you type
         in goes to AssemblyAI's LLM Gateway to write his steps and to Hedra to draw them, and is
-        erased with the visit. What you say or type to him can go to the LLM Gateway too, to tell a
-        correction from chat. <a href="/made">How he was made</a>
+        erased with the visit. Hedra keeps its own record of what it drew. What you say or type to
+        him can go to the LLM Gateway too, to tell a correction from chat.{" "}
+        <a href="/made">How he was made</a>
       </p>
     </section>
   );

@@ -3,9 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "description": "A cartoon beginner gets a simple job all wrong, Dad puts him right, and the family gets a short film and a card in Dad's words.",
   "license": "MIT",
+  "author": "Stephen Sookra",
+  "homepage": "https://wary-mule-300.convex.site",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StephenSook/first-day.git"
+  },
+  "bugs": {
+    "url": "https://github.com/StephenSook/first-day/issues"
+  },
   "engines": {
-    "node": ">=22.14.0"
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -16,7 +26,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "e2e": "playwright test",
+    "e2e": "npm run e2e:laptop && npm run e2e:phone",
+    "e2e:laptop": "playwright test --project=laptop",
+    "e2e:phone": "playwright test --project=phone",
     "check:text": "node scripts/check-text.mjs",
     "check:claims": "node scripts/check-claims.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run check:text && npm run check:claims"

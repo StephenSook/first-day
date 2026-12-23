@@ -651,8 +651,8 @@ export const advance = internalAction({
     const made = isMade(slug);
     if (made && (await ctx.runQuery(internal.work.row, { slug }))?.status !== "making") return;
     const items = await ctx.runQuery(internal.hedra.ready, { slug });
-    // One submission at a time, so ten clips never reach Hedra in one burst. Each make only
-    // estimates and submits; the waiting happens in scheduled polls.
+    // A run sends the items that are ready one call after another, never all in one burst. Each
+    // make only estimates and submits; the waiting happens in scheduled polls.
     let retry = false;
     for (const item of items) {
       if (!made) {

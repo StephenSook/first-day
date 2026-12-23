@@ -1,5 +1,7 @@
 # First Day
 
+[![CI](https://github.com/StephenSook/first-day/actions/workflows/ci.yml/badge.svg)](https://github.com/StephenSook/first-day/actions/workflows/ci.yml)
+
 Visits with Dad go quiet, so a cartoon beginner turns up and gets a simple job all wrong: planting a
 sunflower, baking bread or painting a fence. Dad tells him how it's really done. The beginner writes
 it down in Dad's words, then does it right. At the end the family gets a short film to send and a
@@ -32,25 +34,48 @@ A first visit, step by step:
 
 ## Run it
 
-You need Node 22.14 or later. No accounts are needed for typing and tapping.
+You need Node 22.18 or later on Node 22, or Node 24 or 26. No accounts are needed for typing and
+tapping.
 
 ```sh
-npm install
-npm run dev:backend   # a local Convex backend, first terminal
+npm ci
+npm run dev:backend   # a local Convex backend, first terminal; it writes .env.local
 npm run dev           # http://127.0.0.1:5173, second terminal
 ```
 
 Talking needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`.
 
+### Settings
+
+The backend reads these from its Convex deployment (`npx convex env set NAME`). Every one is
+optional: with none set, a visit works by typing and tapping, and the typed-job box stays shut.
+
+| Name                                                                                               | What it turns on                                                                                                   |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ASSEMBLYAI_API_KEY`                                                                               | Talking to him, and the LLM Gateway for sentences his word lists miss                                              |
+| `HEDRA_API_KEY`, `HEDRA_CAP_USD`                                                                   | Hedra drawing a typed job, never past the dollar cap                                                               |
+| `HEDRA_MADE_PER_DAY`                                                                               | How many typed jobs Hedra draws a day. Unset or 0 keeps the box shut                                               |
+| `HEDRA_MADE_PER_DAY_MORE`                                                                          | A higher number for set days, such as `4 2026-12-28T05:00:00Z 2026-12-30T05:00:00Z`                                |
+| `FD_TEXTING`, `PHOTON_API_KEY`, `PHOTON_PROJECT_ID`, `PHOTON_WEBHOOK_SECRET`, `FD_PHOTON_HMAC_KEY` | Texting the film link to a phone on Photon's shared iMessage line. `FD_TEXTING` must be `1` and the other four set |
+| `SENTRY_DSN`                                                                                       | Reports of backend steps that fail, with the step and its status only                                              |
+
+The browser reads only `VITE_CONVEX_URL`, which `npm run dev:backend` writes to `.env.local`.
+`.env.example` lists the same names with no values.
+
 ## Check it
 
 ```sh
-npm run check   # format, lint, types, unit tests, build, wording, claims against the code
-npm run e2e     # a whole visit in a real browser, on a laptop and a phone
+npm run check                 # format, lint, types, unit tests, build, wording, claims against the code
+npx playwright install chromium
+npm run e2e                   # a whole visit in a real browser, on a laptop and then a phone
 ```
 
 Revyl walks a whole visit on the live site on its cloud Chrome, iPhone and Android phone. The test
 is `.revyl/tests/first-day-garden-visit.yaml`, and the runs are listed in `docs/revyl-runs.md`.
+
+- `.revyl/` holds that test and the app it runs on.
+- `.entire/` and `.codex/hooks.json` let Entire record Codex review sessions as checkpoints in a
+  private repo (`docs/entire-checkpoints.md`).
 
 ## How it works
 
@@ -62,7 +87,7 @@ is `.revyl/tests/first-day-garden-visit.yaml`, and the runs are listed in `docs/
 | His voice                                                | `public/voice`, made ahead of time with AssemblyAI text to speech                                                                                 |
 | Each job's ten clips of him getting it wrong, then right | `public/clips`, made ahead of time with Hedra. `/made` shows each one and what Hedra charged                                                      |
 | A job the family types, like Dad's own                   | `convex/work.ts` asks AssemblyAI's LLM Gateway for five steps; `convex/hedra.ts` has Hedra draw them while they wait                              |
-| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once                                                |
+| The film link texted to a phone                          | `convex/texting/photonWebhook.ts`, Photon's shared iMessage line: you text a code, it replies once to each code                                   |
 
 For a job a family types, the backend makes its pictures and clips with Hedra under a spending cap
 (`convex/hedra.ts`). The cap counts what each job may cost until Hedra reports the charge, so it
@@ -77,8 +102,10 @@ limits what the backend holds back, not Hedra's bill.
 - Of an erased visit it keeps only a one-way hash of each of its two keys and when it was erased,
   for about 400 days. For that time an old link or an open screen can't start a visit under those
   keys, so a film link sent earlier can't show a newer visit.
-- A job you type, with its steps, pictures and clips, goes with the visit that used it, or after
-  about 30 days if no visit did.
+- A job you type, with its steps, pictures, clips and the prompts sent to Hedra, goes with the
+  visit that used it, or after about 30 days if no visit did. Each Hedra job it sent keeps a row
+  with its name (which holds a one-word step name such as `2-chain`), its model, its cost and
+  Hedra's ids, so the spending cap still counts it. Hedra keeps its own record of what it drew.
 - It never stores sound. The browser sends sound straight to AssemblyAI.
 - Sentences said or typed to him can go to AssemblyAI's LLM Gateway, which answers yes or no. The
   backend keeps none of them, except what goes in his notebook.
@@ -89,7 +116,8 @@ limits what the backend holds back, not Hedra's bill.
 - The live page reports errors to Sentry with the address cut at `?` or `#`, never the visit's keys
   or the words anyone types or says. A local copy sends nothing to Sentry.
 - When a call to AssemblyAI, Photon or Hedra fails, the backend tells Sentry which step failed and
-  the HTTP status, nothing else.
+  the HTTP status, nothing else. A Hedra job it is still waiting on is reported only once it stops
+  waiting.
 
 ## What it doesn't claim
 
