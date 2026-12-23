@@ -550,7 +550,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "ask \\?\\s+await askGateway\\(ctx, now\\.task, now\\.step, words\\)"
+        "pattern": "now\\?\\.ask \\? await askGateway\\(ctx, now\\.task, now\\.step, words\\)"
       }
     ]
   },
@@ -904,7 +904,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -939,7 +943,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -3545,7 +3553,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "convex/workStore.ts",
@@ -3615,7 +3627,11 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+\\{\\s+throw\\s+new\\s+ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       }
     ]
   },
@@ -3626,7 +3642,11 @@
     "evidence": [
       {
         "file": "convex/visits.ts",
-        "pattern": "throw new ConvexError\\(ERASED\\);"
+        "pattern": "if\\s+\\(\\(await\\s+wasErased\\(ctx,\\s+keys\\.token\\)\\)\\s+\\|\\|\\s+\\(await\\s+wasErased\\(ctx,\\s+keys\\.filmKey\\)\\)\\)\\s+return\\s+ERASED;"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "const refused = await refusedKeys\\(ctx, keys\\);\\s+if \\(refused\\) throw new ConvexError\\(refused\\);"
       },
       {
         "file": "src/App.tsx",
@@ -4294,7 +4314,7 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "if \\(now && !\\(verdict \\?\\? landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)\\) return \"waits\";"
+        "pattern": "if \\(overheard && now && !\\(sure \\?\\? landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)\\) return \"waits\";"
       }
     ]
   },
@@ -4986,13 +5006,13 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "overheard \\|\\| \\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, words\\)\\)"
+        "pattern": "overheard \\|\\|\\s+\\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)"
       }
     ]
   },
   {
     "id": "hear-readme-sent",
-    "text": "he acts on 418 of 420 corrections, against 342 with the lists alone.",
+    "text": "For a sentence somebody sends, the lists and the gateway together act on 418 of 420 corrections, against 342 with the lists alone.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -5011,7 +5031,7 @@
   },
   {
     "id": "hear-readme-chat",
-    "text": "In 330 tests of chat, the gateway took none for a correction, against 24 for the lists, so it decides on its own what the microphone overhears",
+    "text": "A sentence the microphone overhears goes by the gateway alone: it writes down 414 of 420 corrections, and in 330 tests of chat the gateway took none for a correction, against 24 for the lists",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -5030,7 +5050,7 @@
   },
   {
     "id": "hear-readme-fallback",
-    "text": "When it doesn't answer within 2.5 seconds, or a limit is reached, the lists decide.",
+    "text": "When it doesn't answer within 2.5 seconds, or a limit is reached, the lists decide, so chat they mistake for a correction can then go in his notebook.",
     "docs": ["README.md"],
     "evidence": [
       {
@@ -5051,7 +5071,15 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "verdict \\?\\? landsOn"
+        "pattern": "sure \\?\\? landsOn"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingCaller: \\{ kind: \"fixed window\", rate: 300, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "\\(await limiter\\.limit\\(ctx, \"hearingCaller\", \\{ key: group \\}\\)\\)\\.ok"
       }
     ]
   },
@@ -5080,7 +5108,7 @@
   },
   {
     "id": "hear-made",
-    "text": "he acts on 418 of 420 corrections, against 342 with the lists alone. It took none of 330 tests of chat for a correction",
+    "text": "he acts on 418 of 420 corrections somebody sends, against 342 with the lists alone. For talk the microphone overhears, the gateway took none of 330 tests of chat for a correction, where the lists took 24.",
     "docs": ["src/Made.tsx"],
     "evidence": [
       {
@@ -5103,7 +5131,7 @@
   },
   {
     "id": "hear-made-fallback",
-    "text": "and the lists decide when it can&apos;t answer.",
+    "text": "When it can&apos;t answer, the lists decide.",
     "docs": ["src/Made.tsx"],
     "evidence": [
       {
@@ -5124,7 +5152,15 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "verdict \\?\\? landsOn"
+        "pattern": "sure \\?\\? landsOn"
+      },
+      {
+        "file": "convex/limits.ts",
+        "pattern": "hearingCaller: \\{ kind: \"fixed window\", rate: 300, period: DAY \\}"
+      },
+      {
+        "file": "convex/visits.ts",
+        "pattern": "\\(await limiter\\.limit\\(ctx, \"hearingCaller\", \\{ key: group \\}\\)\\)\\.ok"
       }
     ]
   },
@@ -5173,13 +5209,13 @@
       },
       {
         "file": "convex/visits.ts",
-        "pattern": "overheard \\|\\| \\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, words\\)\\)"
+        "pattern": "overheard \\|\\|\\s+\\(now\\.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn\\(now\\.step, tidy\\(said\\.words\\)\\)\\)"
       }
     ]
   },
   {
     "id": "hack-hear-log",
-    "text": "418 of 420 held-out corrections, against 342 with the lists alone, and none of 330 chat tests, so the microphone writes only corrections",
+    "text": "Sent: 418 of 420 held-out corrections, against 342 for the lists. Overheard: 414 of 420, and none of 330 chat tests against 24 for the lists",
     "docs": ["hackathon.md"],
     "evidence": [
       {

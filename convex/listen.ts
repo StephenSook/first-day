@@ -45,8 +45,9 @@ export function verdictOf(reply: unknown): boolean | undefined {
   const said = (reply as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]
     ?.message?.content;
   if (typeof said !== "string") return undefined;
-  const word = said.trim().toLowerCase();
-  return word.startsWith("yes") ? true : word.startsWith("no") ? false : undefined;
+  // Only the whole word counts: "Yesterday" is not a yes and "Not sure" is not a no.
+  const word = said.trim().toLowerCase().replace(/[.!]$/, "");
+  return word === "yes" ? true : word === "no" ? false : undefined;
 }
 
 /** Ways people correct somebody without naming a thing: "other way up", "not like that". */

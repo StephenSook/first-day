@@ -13,7 +13,10 @@ const HERE = new URL("../tests/convex/", import.meta.url);
 const OUT = new URL("hearing.fixture.json", HERE);
 const key = process.env.ASSEMBLYAI_API_KEY?.trim();
 if (!key) throw new Error("ASSEMBLYAI_API_KEY is not set.");
-const check = process.argv[2] === "--check" ? Number(process.argv[3] ?? 8) : 0;
+// Check mode is its own flag, so a bad count can never turn a check into a full paid run.
+const args = process.argv.slice(2);
+const checking = args[0] === "--check";
+if (args.length > (checking ? 2 : 0)) throw new Error("Use no arguments, or --check <count>.");
 
 const faucet = JSON.parse(readFileSync(new URL("faucet.fixture.json", HERE), "utf8"));
 const rows = ["garden", "bread", "fence", "faucet"].flatMap((slug) => {
@@ -49,8 +52,12 @@ async function ask(question) {
   throw new Error("The gateway kept answering HTTP 429.");
 }
 
-const todo = check
-  ? rows.filter((_, i) => i % Math.floor(rows.length / check) === 0).slice(0, check)
+const count = checking ? Number(args[1] ?? 8) : rows.length;
+if (!Number.isInteger(count) || count < 1 || count > rows.length) {
+  throw new Error(`The count must be a whole number from 1 to ${rows.length}.`);
+}
+const todo = checking
+  ? rows.filter((_, i) => i % Math.floor(rows.length / count) === 0).slice(0, count)
   : rows;
 const verdicts = new Array(todo.length);
 let next = 0;
@@ -62,7 +69,7 @@ const worker = async () => {
 };
 await Promise.all([worker(), worker()]);
 
-if (check) {
+if (checking) {
   const kept = new Map(
     JSON.parse(readFileSync(OUT, "utf8")).verdicts.map((v) => [
       JSON.stringify([v.job, v.key, v.words]),

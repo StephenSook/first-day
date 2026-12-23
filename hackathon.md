@@ -166,6 +166,5 @@ Revyl ran a whole live visit on three cloud devices (`docs/revyl-runs.md`).
 
 ### 2026-12-23 - hear-gateway
 
-When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI's LLM Gateway says if it
-corrects him: 418 of 420 held-out corrections, against 342 with the lists alone, and none of 330 chat
-tests, so the microphone writes only corrections (`tests/convex/hearing.test.ts`).
+When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI's LLM Gateway says if it corrects him. Sent: 418 of 420 held-out corrections, against 342 for the lists. Overheard:
+414 of 420, and none of 330 chat tests against 24 for the lists (`tests/convex/hearing.test.ts`).

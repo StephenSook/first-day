@@ -4,7 +4,6 @@ import type { Doc } from "./_generated/dataModel";
 import {
   action,
   internalMutation,
-  internalQuery,
   mutation,
   query,
   type ActionCtx,
@@ -62,6 +61,19 @@ const notesOf = (ctx: QueryCtx, visit: Doc<"visits">) =>
 /** The job to start, for the call that starts the visit. A visit keeps its job to the end. */
 export const jobArg = v.optional(v.string());
 
+/** Why a new visit can't start under these keys, or null if it can. It writes nothing. */
+async function refusedKeys(ctx: QueryCtx, keys: { token: string; filmKey: string }) {
+  if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
+    return "This visit link is not complete.";
+  }
+  if ((await wasErased(ctx, keys.token)) || (await wasErased(ctx, keys.filmKey))) return ERASED;
+  const taken = await ctx.db
+    .query("visits")
+    .withIndex("by_film", (q) => q.eq("filmKey", keys.filmKey))
+    .first();
+  return taken ? "This visit link is not complete." : null;
+}
+
 /**
  * The browser makes both keys, so the first correction needs no round trip before it. Whichever
  * screen starts the visit picks the job. Calls without one are from before there was a choice.
@@ -74,17 +86,8 @@ export async function openVisit(
   if (!(await canPlay(ctx, job, keys.token))) throw new ConvexError("He doesn't know that job.");
   const found = await findVisit(ctx, keys.token);
   if (found) return found;
-  if (!KEY.test(keys.token) || !KEY.test(keys.filmKey) || keys.token === keys.filmKey) {
-    throw new ConvexError("This visit link is not complete.");
-  }
-  if ((await wasErased(ctx, keys.token)) || (await wasErased(ctx, keys.filmKey))) {
-    throw new ConvexError(ERASED);
-  }
-  const taken = await ctx.db
-    .query("visits")
-    .withIndex("by_film", (q) => q.eq("filmKey", keys.filmKey))
-    .first();
-  if (taken) throw new ConvexError("This visit link is not complete.");
+  const refused = await refusedKeys(ctx, keys);
+  if (refused) throw new ConvexError(refused);
   await limiter.limit(ctx, "newVisit", { key: await callerGroup(ctx), throws: true });
   await limiter.limit(ctx, "newVisitAll", { throws: true });
   const id = await ctx.db.insert("visits", {
@@ -157,7 +160,7 @@ const sentence = {
   job: jobArg,
 };
 type Sentence = Infer<ReturnType<typeof v.object<typeof sentence>>>;
-type Where = { token: string; job?: string; step: number; asides: number };
+type Where = { token: string; filmKey: string; job?: string; step: number; asides: number };
 
 /**
  * Writes the sentence in his notebook. He fixes the step if `acts` says it corrects him, and asks
@@ -197,15 +200,15 @@ export const tell = mutation({
 });
 
 /** The step a sentence is about and the job it belongs to, or null once the visit has moved on. */
-async function stepNow(ctx: QueryCtx, { token, job, step, asides }: Where) {
+async function stepNow(ctx: QueryCtx, { token, filmKey, job, step, asides }: Where) {
   const visit = await findVisit(ctx, token);
-  // `write` refuses an erased visit's keys, so there is nothing to ask about.
-  if (!visit && KEY.test(token) && (await wasErased(ctx, token))) return null;
+  // `write` refuses keys a new visit can't start under, so there is nothing to ask about.
+  if (!visit && (await refusedKeys(ctx, { token, filmKey }))) return null;
   const now = visit ?? { job: job ?? garden.slug, phase: "wrong", step: 0, asides: 0 };
   if (now.phase !== "wrong" || now.step !== step || now.asides !== asides) return null;
   if (job !== undefined && !(await canPlay(ctx, job, token))) return null;
   const { task, steps } = await jobOf(ctx, now.job);
-  return steps[step] ? { task, step: steps[step], asides } : null;
+  return steps[step] ? { job: now.job, task, step: steps[step], asides } : null;
 }
 
 /** What became of a sentence `hear` was given. "waits" means it stays in the box, unwritten. */
@@ -222,35 +225,59 @@ export const hear = action({
   returns: outcome,
   handler: async (ctx, { overheard = false, ...said }): Promise<Infer<typeof outcome>> => {
     const words = tidy(said.words);
-    const { token, job, step, asides } = said;
+    const group = await callerGroup(ctx);
     const now = words
-      ? await ctx.runQuery(internal.visits.stepFor, { token, job, step, asides })
+      ? await ctx.runMutation(internal.visits.askable, { ...said, overheard, group })
       : null;
-    // Once he has asked which bit, anything written moves him on, so there is nothing to ask.
-    const ask =
-      now &&
-      (overheard || (now.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn(now.step, words)));
-    const verdict = ask ? await askGateway(ctx, now.task, now.step, words) : undefined;
-    return await ctx.runMutation(internal.visits.heard, { ...said, overheard, verdict });
+    const verdict = now?.ask ? await askGateway(ctx, now.task, now.step, words) : undefined;
+    return await ctx.runMutation(internal.visits.heard, {
+      ...said,
+      overheard,
+      verdict,
+      askedJob: now?.job,
+    });
   },
 });
 
-/** For `hear`: the step a sentence is about, read before the gateway is asked. */
-export const stepFor = internalQuery({
-  args: { token: v.string(), job: jobArg, step: v.number(), asides: v.number() },
-  handler: (ctx, where) => stepNow(ctx, where),
+/**
+ * For `hear`: the step a sentence is about, and whether to ask the gateway about it. Each question
+ * is paid for, so it counts against the hearing limits here, before it goes out. Past any of them
+ * he goes by his word lists.
+ */
+export const askable = internalMutation({
+  args: { ...sentence, overheard: v.boolean(), group: v.string() },
+  handler: async (ctx, { overheard, group, ...said }) => {
+    const now = await stepNow(ctx, said);
+    if (!now) return null;
+    // Once he has asked which bit, anything written moves him on, so there is nothing to ask.
+    const wanted =
+      overheard ||
+      (now.asides < ASIDES_BEFORE_HE_WORKS_IT_OUT && !landsOn(now.step, tidy(said.words)));
+    const ask =
+      wanted &&
+      !!process.env.ASSEMBLYAI_API_KEY?.trim() &&
+      (await limiter.limit(ctx, "hearing", { key: group })).ok &&
+      (await limiter.limit(ctx, "hearingCaller", { key: group })).ok &&
+      (await limiter.limit(ctx, "hearingAll")).ok;
+    return { job: now.job, task: now.task, step: now.step, ask };
+  },
 });
 
 /** For `hear`: writes the sentence, with the gateway's verdict if it gave one. */
 export const heard = internalMutation({
-  args: { ...sentence, overheard: v.boolean(), verdict: v.optional(v.boolean()) },
+  args: {
+    ...sentence,
+    overheard: v.boolean(),
+    verdict: v.optional(v.boolean()),
+    askedJob: v.optional(v.string()),
+  },
   returns: outcome,
-  handler: async (ctx, { overheard, verdict, ...said }) => {
-    if (overheard) {
-      const now = await stepNow(ctx, said);
-      if (now && !(verdict ?? landsOn(now.step, tidy(said.words)))) return "waits";
-    }
-    return await write(ctx, said, (step, words) => verdict === true || landsOn(step, words));
+  handler: async (ctx, { overheard, verdict, askedJob, ...said }) => {
+    const now = await stepNow(ctx, said);
+    // A screen can start another job while the gateway thinks. Its verdict was about this one.
+    const sure = now?.job === askedJob ? verdict : undefined;
+    if (overheard && now && !(sure ?? landsOn(now.step, tidy(said.words)))) return "waits";
+    return await write(ctx, said, (step, words) => sure === true || landsOn(step, words));
   },
 });
 
@@ -258,9 +285,6 @@ export const heard = internalMutation({
 async function askGateway(ctx: ActionCtx, task: string, step: Step, words: string) {
   const key = process.env.ASSEMBLYAI_API_KEY?.trim();
   if (!key) return undefined;
-  // Each question is paid for, so a room or a script that talks a lot falls back to the word lists.
-  if (!(await limiter.limit(ctx, "hearing", { key: await callerGroup(ctx) })).ok) return undefined;
-  if (!(await limiter.limit(ctx, "hearingAll")).ok) return undefined;
   try {
     const answer = await fetch(GATEWAY, {
       method: "POST",

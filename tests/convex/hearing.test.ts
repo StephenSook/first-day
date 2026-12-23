@@ -2,6 +2,7 @@ import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../convex/_generated/api";
+import { callerGroup } from "../../convex/caller";
 import { HEARING_MODEL, hearingRequest, landsOn } from "../../convex/listen";
 import { limiter } from "../../convex/limits";
 import schema from "../../convex/schema";
@@ -137,6 +138,8 @@ describe("a sentence somebody sends that his word lists miss", () => {
     ["can't be reached", () => Promise.reject(new TypeError("network")), "assemblyai gateway"],
     ["answers with neither word", says("maybe"), "assemblyai reply"],
     ["answers with no words", async () => Response.json({ choices: [] }), "assemblyai reply"],
+    ["says a word that only starts like yes", says("Yesterday"), "assemblyai reply"],
+    ["says it isn't sure", says("Not sure"), "assemblyai reply"],
   ])(
     "when the gateway %s he goes by his word lists, and Sentry hears only the step",
     async (_, reply, step) => {
@@ -151,6 +154,25 @@ describe("a sentence somebody sends that his word lists miss", () => {
       expect(body).not.toMatch(/lower|love|shovel/i);
     },
   );
+
+  test("a yes or a no with a full stop still counts", async () => {
+    gateway = says("Yes.");
+    const { hear } = start();
+    expect(await hear(MISSED)).toBe("acted");
+    gateway = says("no.");
+    expect(await hear(MISSED, { n: 2 })).toBe("asked");
+  });
+
+  test("a screen that starts another job meanwhile doesn't get this job's verdict", async () => {
+    const { t, visit, hear, get } = start();
+    // The other screen opens bread under the same keys while the gateway thinks about the garden.
+    gateway = async () => {
+      await t.mutation(api.visits.open, { ...visit, job: "bread" });
+      return says("yes")();
+    };
+    expect(await hear(MISSED)).toBe("asked");
+    expect(await get()).toMatchObject({ job: "bread", phase: "wrong", step: 0, asides: 1 });
+  });
 
   test("with no key he asks nobody and goes by his word lists", async () => {
     vi.stubEnv("ASSEMBLYAI_API_KEY", "");
@@ -177,6 +199,28 @@ describe("a sentence somebody sends that his word lists miss", () => {
     expect(asked()).toHaveLength(0);
   });
 
+  test.each([
+    ["a film key another visit has", keys(1).filmKey],
+    ["the same key twice", keys(2).token],
+    ["a film key too short to be one", "short"],
+  ])("a new visit's keys are checked before he asks: %s", async (_, filmKey) => {
+    const { t, visit, hear } = start();
+    await t.mutation(api.visits.open, { ...visit, job: garden.slug });
+    expect(await hear(dig.taps[0])).toBe("acted");
+    await expect(
+      t.action(api.visits.hear, {
+        token: keys(2).token,
+        filmKey,
+        job: garden.slug,
+        step: 0,
+        asides: 0,
+        words: MISSED,
+        how: "typed",
+      }),
+    ).rejects.toThrow("This visit link is not complete.");
+    expect(asked()).toHaveLength(0);
+  });
+
   test("an empty sentence does nothing", async () => {
     const { hear, get } = start();
     expect(await hear("   ")).toBeNull();
@@ -193,6 +237,13 @@ describe("a sentence the microphone heard", () => {
       phase: "right",
       notes: [{ words: MISSED, how: "spoken", acted: true }],
     });
+  });
+
+  test("a reply that is neither yes nor no leaves talk his lists miss in the box", async () => {
+    gateway = says("Yesterday");
+    const { hear, get } = start();
+    expect(await hear(CHAT, { overheard: true })).toBe("waits");
+    expect(await get()).toBeNull();
   });
 
   test("talk about other things stays out of the notebook, even talk his lists would catch", async () => {
@@ -232,6 +283,17 @@ describe("limits", () => {
     expect(asked()).toHaveLength(20);
     expect(await hear(CHAT, { n: 21, ip: "198.51.100.9" })).toBe("asked");
     expect(asked()).toHaveLength(21);
+  });
+
+  test("past one home's daily limit he goes by his word lists, and other homes are still asked", async () => {
+    const { t, hear } = start();
+    const home = { meta: { getRequestMetadata: async () => ({ ip: "203.0.113.7" }) } };
+    const group = await callerGroup(home as Parameters<typeof callerGroup>[0]);
+    await t.run((ctx) => limiter.limit(ctx, "hearingCaller", { key: group, count: 300 }));
+    expect(await hear(MISSED, { ip: "203.0.113.7" })).toBe("asked");
+    expect(asked()).toHaveLength(0);
+    expect(await hear(MISSED, { n: 2, ip: "198.51.100.9" })).toBe("acted");
+    expect(asked()).toHaveLength(1);
   });
 
   test("past everybody's daily limit he asks nobody", async () => {

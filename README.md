@@ -98,8 +98,12 @@ ones a tuning set also has ("Wrong way up!", "Not down there!" and "Wrong one!")
 on 79 to 88 percent of the corrections and left 85 to 90 percent of the chat alone
 (`tests/convex/heldout-*.fixture.tsv`). Without those three, the garden acts on 103 of its 119 corrections and fence on 93 of its 118.
 When his word lists miss a sentence, he asks claude-haiku-4-5 on AssemblyAI's LLM Gateway if it
-corrects him. Asked once about each held-out sentence on its step, 750 tests with the faucet job a
-family might type included, he acts on 418 of 420 corrections, against 342 with the lists alone. In
-330 tests of chat, the gateway took none for a correction, against 24 for the lists, so it decides on its own what the microphone overhears (`tests/convex/hearing.test.ts`, `tests/convex/hearing.fixture.json`). When it doesn't answer within 2.5 seconds, or a limit is reached, the lists decide.
+corrects him. It was asked once about each held-out sentence on its step: 750 tests, the faucet job
+a family might type included. For a sentence somebody sends, the lists and the gateway together act
+on 418 of 420 corrections, against 342 with the lists alone. A sentence the microphone overhears
+goes by the gateway alone: it writes down 414 of 420 corrections, and in 330 tests of chat the
+gateway took none for a correction, against 24 for the lists (`tests/convex/hearing.test.ts`,
+`tests/convex/hearing.fixture.json`). When it doesn't answer within 2.5 seconds, or a limit is
+reached, the lists decide, so chat they mistake for a correction can then go in his notebook.
 When a sentence sent to him still doesn't seem to correct him, he asks which bit to change, once. A
 spoken sentence that isn't taken for a correction waits in the box until somebody sends it.

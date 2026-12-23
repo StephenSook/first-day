@@ -533,6 +533,16 @@ describe("when his word lists miss a sentence", () => {
     expect(box.value).toBe("");
   });
 
+  test("words another screen beat to him go back in the box", async () => {
+    const answer = later();
+    const box = breadVisit();
+    fireEvent.change(box, { target: { value: "A bit lower, love." } });
+    fireEvent.click(button("Tell him"));
+    expect(box.value).toBe("");
+    await answer(null as never);
+    expect(box.value).toBe("A bit lower, love.");
+  });
+
   test("words that don't reach him go back in the box", async () => {
     ask.mockRejectedValue(new Error("offline"));
     const box = breadVisit();

@@ -272,7 +272,9 @@ function Moment({ job, now, keys, joined, onStartAgain, onGone, ...visit }: Mome
     run(
       hear(step, asides, words, how)
         .then((became) => {
-          if (became !== "acted") answered.current = undefined;
+          // Null: another screen answered first, so these words were never written down.
+          if (became === null) back();
+          else if (became !== "acted") answered.current = undefined;
         })
         .finally(() => setThinking(false)),
       back,

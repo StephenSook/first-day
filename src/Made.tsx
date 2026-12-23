@@ -78,10 +78,10 @@ export function MadePage() {
           </li>
           <li>
             When his word lists miss a sentence, claude-haiku-4-5 on AssemblyAI&apos;s LLM Gateway
-            says whether it corrects him, and the lists decide when it can&apos;t answer. In 750
-            tests with sentences written by AI models, he acts on 418 of 420 corrections, against
-            342 with the lists alone. It took none of 330 tests of chat for a correction, so talk
-            the microphone overhears stays out of his notebook.
+            says whether it corrects him. In 750 tests with sentences written by AI models, he acts
+            on 418 of 420 corrections somebody sends, against 342 with the lists alone. For talk the
+            microphone overhears, the gateway took none of 330 tests of chat for a correction, where
+            the lists took 24. When it can&apos;t answer, the lists decide.
           </li>
         </ul>
         {scripted.map((job) => (
