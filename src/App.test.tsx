@@ -550,10 +550,40 @@ describe("a job of their own", () => {
     return all;
   };
 
-  test("stays hidden while the door is shut", () => {
+  test("stays in its place, plainly closed, while the door is shut", async () => {
     render(<App />);
-    expect(screen.queryByLabelText("Their job isn't here? Type it.")).toBeNull();
-    expect(screen.queryByText(/LLM Gateway/)).toBeNull();
+    const box = screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.");
+    expect(box.disabled).toBe(true);
+    expect(button("Teach him").hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText("He can't learn a new job right now.")).toBeTruthy();
+    // The page still says where a typed job would go.
+    expect(screen.getByText(/goes to AssemblyAI's LLM Gateway to write his steps/)).toBeTruthy();
+    write.mockClear();
+    await act(async () => fireEvent.submit(box.form!));
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test("holds its place while the backend answers, and sends nothing until it has", async () => {
+    made.open.mockReturnValue(undefined);
+    made.status.mockReturnValue(undefined);
+    const page = render(<App />);
+    const box = screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.");
+    expect(box.disabled).toBe(false);
+    expect(
+      screen.getByText("AI writes his steps and draws them. It takes a few minutes."),
+    ).toBeTruthy();
+    fireEvent.change(box, { target: { value: "fixing bikes" } });
+    write.mockClear();
+    await act(async () => fireEvent.click(button("Teach him")));
+    expect(write).not.toHaveBeenCalled();
+    // The same box, with the same words, once the door is open.
+    made.open.mockReturnValue(true);
+    made.status.mockReturnValue(null);
+    page.rerender(<App />);
+    expect(screen.getByLabelText<HTMLInputElement>("Their job isn't here? Type it.")).toBe(box);
+    expect(box.value).toBe("fixing bikes");
+    await act(async () => fireEvent.click(button("Teach him")));
+    expect(write).toHaveBeenCalledWith({ token: expect.any(String), words: "fixing bikes" });
   });
 
   test("is asked for in a few words, with the visit's key", async () => {

@@ -811,6 +811,11 @@ dialog img {
 .teach .line {
   margin-bottom: calc(var(--depth) + 0.6rem);
 }
+/* A shut door stays where it was, plainly closed, so nothing under it moves. */
+.teach .line :disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .teach progress {
   display: block;
   width: 100%;
